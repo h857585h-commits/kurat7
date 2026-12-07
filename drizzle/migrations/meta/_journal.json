@@ -1,41 +1,5 @@
 {
   "version": "7",
   "dialect": "postgresql",
-  "entries": [
-    {
-      "idx": 0,
-      "version": "7",
-      "when": 1793633798899,
-      "tag": "0000_manar_football_schema",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "7",
-      "when": 1794126700837,
-      "tag": "0001_referee_age",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "7",
-      "when": 1794128212089,
-      "tag": "0002_polls_people_suspensions_2026",
-      "breakpoints": true
-    },
-    {
-      "idx": 3,
-      "version": "7",
-      "when": 1795592823147,
-      "tag": "0003_match_clock",
-      "breakpoints": true
-    },
-    {
-      "idx": 4,
-      "version": "7",
-      "when": 1796626501299,
-      "tag": "0004_phone_push_notifications",
-      "breakpoints": true
-    }
-  ]
+  "entries": []
 }
