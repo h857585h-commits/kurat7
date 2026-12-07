@@ -1,10 +1,9 @@
-# منصة الفهود الرياضية
-
+# كرة المنار 
 /skill:migrate-external-project Source: Replit. Migrate the attached project into Lovable.
 
 This project was built with [Lovable](https://lovable.dev).
 
-**Live app**: https://fuhud.lovable.app
+**Live app**: https://Kurat7.lovable.app
 
 ## Build with Lovable
 
