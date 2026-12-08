@@ -14,14 +14,14 @@ export function shiftDate(days: number) {
 export function seedEnabled() { return true; }
 
 const TEAMS_DEF = [
-  { name: 'النسور', shortName: 'النسور', neighborhood: 'ناحية المنار', founded: 1981, stadium: 'ملعب المنار', manager: 'علي حازم', color: '#10b981', awayColor: '#ffffff' },
-  { name: 'الحدود', shortName: 'الحدود', neighborhood: 'ناحية المنار', founded: 2010, stadium: 'ملعب المنار', manager: 'علي جاسم', color: '#3b82f6', awayColor: '#ffffff' },
-  { name: 'الاتحاد', shortName: 'الاتحاد', neighborhood: 'ناحية المنار', founded: 2005, stadium: 'ملعب المنار', manager: 'حيدر كاظم', color: '#f59e0b', awayColor: '#ffffff' },
+  { name: 'النسور', shortName: 'النسور', neighborhood: 'ناحية المنار', founded: 1981, stadium: 'ملعب المنار الشعبي', manager: 'علي حازم', color: '#10b981', awayColor: '#ffffff' },
+  { name: 'الحدود', shortName: 'الحدود', neighborhood: 'ناحية المنار', founded: 2010, stadium: 'ملعب المنار', manager: 'إدارة الحدود', color: '#3b82f6', awayColor: '#ffffff' },
+  { name: 'الاتحاد', shortName: 'الاتحاد', neighborhood: 'ناحية المنار', founded: 2005, stadium: 'ملعب المنار', manager: 'إدارة الاتحاد', color: '#f59e0b', awayColor: '#ffffff' },
   { name: 'الصقر', shortName: 'الصقر', neighborhood: 'ناحية المنار', founded: 2012, stadium: 'ملعب المنار', manager: 'إدارة الصقر', color: '#ef4444', awayColor: '#ffffff' },
-  { name: 'النصر', shortName: 'النصر', neighborhood: 'ناحية المنار', founded: 2008, stadium: 'ملعب المنار', manager: 'مهدي عبدالحسين', color: '#8b5cf6', awayColor: '#ffffff' },
+  { name: 'النصر', shortName: 'النصر', neighborhood: 'ناحية المنار', founded: 2008, stadium: 'ملعب المنار', manager: 'إدارة النصر', color: '#8b5cf6', awayColor: '#ffffff' },
   { name: 'الميلاد', shortName: 'الميلاد', neighborhood: 'ناحية المنار', founded: 2015, stadium: 'ملعب المنار', manager: 'إدارة الميلاد', color: '#06b6d4', awayColor: '#ffffff' },
-  { name: 'السلام', shortName: 'السلام', neighborhood: 'ناحية المنار', founded: 2011, stadium: 'ملعب المنار', manager: 'فؤادكاظم, color: '#84cc16', awayColor: '#ffffff' },
-  { name: 'الوحدة', shortName: 'الوحدة', neighborhood: 'ناحية المنار', founded: 2014, stadium: 'ملعب المنار', manager: 'مرتضى عدنان, color: '#ec4899', awayColor: '#ffffff' },
+  { name: 'السلام', shortName: 'السلام', neighborhood: 'ناحية المنار', founded: 2011, stadium: 'ملعب المنار', manager: 'إدارة السلام', color: '#84cc16', awayColor: '#ffffff' },
+  { name: 'الوحدة', shortName: 'الوحدة', neighborhood: 'ناحية المنار', founded: 2014, stadium: 'ملعب المنار', manager: 'إدارة الوحدة', color: '#ec4899', awayColor: '#ffffff' },
   { name: 'الخلود', shortName: 'الخلود', neighborhood: 'ناحية المنار', founded: 2016, stadium: 'ملعب المنار', manager: 'إدارة الخلود', color: '#64748b', awayColor: '#ffffff' },
 ];
 
