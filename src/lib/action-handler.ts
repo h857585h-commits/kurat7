@@ -369,18 +369,13 @@ export async function POST(request: NextRequest) {
         else throw new Error('خطوة غير صالحة'); break;
       }
       case 'event.add': {
-       safePush('matches', { 
-  title: 'منصة الفهود الرياضية', 
-  body: `${label} ${player.name} (${addedEvent.minute}′)`, 
-  href: `/matches/${m.id}` 
-}, `match:${m.id}:${addedEvent.id}`);
         const matchIdForRef = num(p, 'matchId'); if (!can('canEditMatches') && !can('canRefereeAnyMatch') && !(await canOfficiate(matchIdForRef))) throw new Error('تعديل الأحداث متاح لمدير المنصة، أو من يملك صلاحية تعديل المباريات، أو حكم المباراة المعتمد');
         const m = await findMatch(matchIdForRef); const teamId = num(p, 'teamId'); if (![m.homeId, m.awayId].includes(teamId)) throw new Error('الفريق ليس طرفاً في المباراة');
         const type = text(p, 'type'); if (!['goal', 'yellow', 'red', 'own-goal', 'sub'].includes(type)) throw new Error('نوع الحدث غير صالح');
         const player = await findPlayer(num(p, 'playerId')); if (player.teamId !== teamId) throw new Error('اللاعب لا ينتمي إلى الفريق المحدد');
         const assistId = p.assistId ? num(p, 'assistId') : null; if (assistId && (await findPlayer(assistId)).teamId !== teamId) throw new Error('صانع الهدف لا ينتمي إلى الفريق');
         const addedEvent = await db.transaction(async tx => { const [row] = await tx.insert(s.matchEvents).values({ matchId: m.id, teamId, playerId: player.id, assistId: type === 'goal' ? assistId : null, type, minute: num(p, 'minute', 1, 120) }).returning(); if (type === 'goal' || type === 'own-goal') { const scoring = type === 'own-goal' ? (teamId === m.homeId ? 'awayScore' : 'homeScore') : teamId === m.homeId ? 'homeScore' : 'awayScore'; await tx.update(s.matches).set({ [scoring]: m[scoring] + 1, status: m.status === 'scheduled' ? 'live' : m.status }).where(eq(s.matches.id, m.id)); } return row; }); result.id = addedEvent.id;
-        { const fresh = await findMatch(m.id); const label = ({ goal: '⚽ هدف', 'own-goal': '⚽ هدف عكسي', yellow: '🟨 بطاقة صفراء', red: '🟥 بطاقة حمراء', sub: '🔁 تبديل' } as Record<string, string>)[type]; await broadcastMatch(m.id, `${label} ${player.name} (${addedEvent.minute}′) — ${await matchTitle(fresh)}`); }
+        { const fresh = await findMatch(m.id); const label = ({ goal: '⚽ هدف', 'own-goal': '⚽ هدف عكسي', yellow: '🟨 بطاقة صفراء', red: '🟥 بطاقة حمراء', sub: '🔁 تبديل' } as Record<string, string>)[type]; await broadcastMatch(m.id, `${label} ${player.name} (${addedEvent.minute}′) — ${await matchTitle(fresh)}`); await safePush('matches', { title: 'منصة الفهود الرياضية', body: `${label} ${player.name} (${addedEvent.minute}′)`, href: `/matches/${m.id}` }, `match:${m.id}:${addedEvent.id}`); }
         break;
       }
       case 'event.delete': {
@@ -399,14 +394,10 @@ export async function POST(request: NextRequest) {
         await db.insert(s.lineups).values(values).onConflictDoUpdate({ target: [s.lineups.matchId, s.lineups.teamId], set: { formation: values.formation, published, positions } }); break;
       }
       case 'news.save': {
-        safePush('news', { 
-  title: 'خبر جديد في منصة الفهود', 
-  body: values.title, 
-  href: `/news/${result.id || p.id}` 
-}, `news:${result.id || p.id}`);
         const teamId = p.teamId ? num(p, 'teamId') : null; if (!superAdmin && !can('canPublishNews') && (!teamId || me.teamId !== teamId)) throw new Error('يمكنك نشر أخبار فريقك فقط — أو اطلب صلاحية نشر الأخبار');
         const values = { title: text(p, 'title', 180), excerpt: text(p, 'excerpt', 400), body: text(p, 'body', 16000), image: mediaUrl(text(p, 'image', 1000000, false) || '/images/stadium.jpg'), category: text(p, 'category', 70), teamId };
-        if (p.id) { const [article] = await db.select().from(s.news).where(eq(s.news.id, num(p, 'id'))); if (!article) throw new Error('الخبر غير موجود'); if (!superAdmin) ownedTeam(article.teamId!); await db.update(s.news).set(values).where(eq(s.news.id, article.id)); } else { const [article] = await db.insert(s.news).values(values).returning(); result.id = article.id; } break;
+        if (p.id) { const [article] = await db.select().from(s.news).where(eq(s.news.id, num(p, 'id'))); if (!article) throw new Error('الخبر غير موجود'); if (!superAdmin) ownedTeam(article.teamId!); await db.update(s.news).set(values).where(eq(s.news.id, article.id)); } else { const [article] = await db.insert(s.news).values(values).returning(); result.id = article.id; }
+        await safePush('news', { title: 'خبر جديد في منصة الفهود', body: values.title, href: `/news/${result.id || p.id}` }, `news:${result.id || p.id}`); break;
       }
       case 'news.delete': { const [article] = await db.select().from(s.news).where(eq(s.news.id, num(p, 'id'))); if (article) { if (!superAdmin && !can('canPublishNews')) ownedTeam(article.teamId!); await db.delete(s.news).where(eq(s.news.id, article.id)); } break; }
       case 'gallery.save': { const teamId = num(p, 'teamId'); if (!can('canUploadHighlights')) ownedTeam(teamId); const type = text(p, 'type'); if (!['image', 'video'].includes(type)) throw new Error('نوع غير صالح'); await db.insert(s.gallery).values({ teamId, type, url: mediaUrl(text(p, 'url', 1000000)), caption: text(p, 'caption', 160) }); break; }
