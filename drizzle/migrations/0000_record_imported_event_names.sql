@@ -1,0 +1,2 @@
+ALTER TABLE public.match_events ADD COLUMN IF NOT EXISTS "recordedName" text NOT NULL DEFAULT '';
+COMMENT ON COLUMN public.match_events."recordedName" IS 'Name transcribed from an official sheet, including staff or unnamed own goals; does not imply a registered player.';

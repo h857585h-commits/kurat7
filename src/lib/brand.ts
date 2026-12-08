@@ -1,21 +1,21 @@
 /** Public identity defaults; saved dashboard values take precedence. */
 export const BRAND_DEFAULTS = {
-  siteName: 'منصة الفهود الرياضية',
-  siteNameEn: 'الفهود الرياضية',
+  siteName: 'منصة كرة المنار',
+  siteNameEn: 'كرة المنار',
   tagline: 'شغف الرياضة يجمعنا',
-  description: 'منصة الفهود الرياضية لمتابعة الفرق والمباريات والبطولات والأخبار ومشاركة شغف الجماهير.',
-  location: 'قضاء الفهود — ذي قار — العراق',
-  homeTitle: 'منصة الفهود الرياضية',
-  homeEyebrow: 'من قلب الفهود، إلى كل مدرّج',
-  heroSubtitle: 'تابع فريقك، عِش المواجهة، وشارك شغفك مع جماهير الفهود.',
-  onboardingWelcome: 'أهلاً بك في منصة الفهود الرياضية',
-  onboardingTagline: 'منصة الفرق والبطولات في قضاء الفهود',
+  description: 'منصة كرة المنار لمتابعة الفرق والمباريات والبطولات والأخبار ومشاركة شغف الجماهير.',
+  location: 'ناحية المنار — ذي قار — العراق',
+  homeTitle: 'منصة كرة المنار',
+  homeEyebrow: 'من قلب المنار، إلى كل مدرّج',
+  heroSubtitle: 'تابع فريقك، عِش المواجهة، وشارك شغفك مع جماهير المنار.',
+  onboardingWelcome: 'أهلاً بك في منصة كرة المنار',
+  onboardingTagline: 'منصة الفرق والبطولات في ناحية المنار',
   aboutTitle: 'حكايتنا من قلب المدرجات',
   aboutIntro: 'منصة تجمع الفرق واللاعبين والجماهير على شغف الرياضة.',
-  aboutBody: 'منصة الفهود الرياضية مساحة لأخبار الفرق ومتابعة المباريات والبطولات، وتوثيق النتائج والإنجازات. نشارك حكايات اللاعبين وشغف الجماهير، ونحفظ لحظات الملاعب بروح رياضية واحترام للجميع.',
-  studioName: 'استوديو الفهود',
+  aboutBody: 'منصة كرة المنار مساحة لأخبار الفرق ومتابعة المباريات والبطولات، وتوثيق النتائج والإنجازات. نشارك حكايات اللاعبين وشغف الجماهير، ونحفظ لحظات الملاعب بروح رياضية واحترام للجميع.',
+  studioName: 'استوديو المنار',
   timeZoneLabel: 'بتوقيت العراق',
-  scorersTitle: 'هدافو الفهود',
+  scorersTitle: 'هدافو المنار',
 };
 
 export function resolveBranding(saved: Record<string, string> = {}) {
@@ -39,7 +39,7 @@ export function brandMeta(meta: Meta[], matches: readonly { loaderData?: unknown
   const brand = resolveBranding(saved);
   return meta.map(item => ({
     ...item,
-    ...(item.title ? { title: item.title.replaceAll(BRAND_DEFAULTS.siteName, brand.siteName) } : {}),
-    ...(item.content ? { content: item.content.replaceAll(BRAND_DEFAULTS.siteName, brand.siteName) } : {}),
+    ...(item.title ? { title: item.title.replaceAll('منصة الفهود الرياضية', brand.siteName).replaceAll(BRAND_DEFAULTS.siteName, brand.siteName).replaceAll('الفهود', 'المنار') } : {}),
+    ...(item.content ? { content: item.content.replaceAll('منصة الفهود الرياضية', brand.siteName).replaceAll(BRAND_DEFAULTS.siteName, brand.siteName).replaceAll('الفهود', 'المنار') } : {}),
   }));
 }

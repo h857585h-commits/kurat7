@@ -40,11 +40,13 @@ export const matches = pgTable('matches', {
   status: text().notNull().default('scheduled'), homeScore: integer().notNull().default(0), awayScore: integer().notNull().default(0),
   minute: integer().notNull().default(0), penaltyHome: integer(), penaltyAway: integer(), round: text().notNull().default(''), stage: text().notNull().default('league'),
   group: text().notNull().default(''), bracketSlot: integer(), refereeId: integer(), report: text().notNull().default(''), views: integer().notNull().default(0),
+  sheetNumber: integer(), supervisor: text().notNull().default(''), refereeNames: jsonb().$type<string[]>().notNull().default([]),
   clockPeriod: text().notNull().default(''), clockStartedAt: timestamp({ withTimezone: true, mode: 'string' }), motmPlayerId: integer(),
 });
 export const matchEvents = pgTable('match_events', {
   id: integer().primaryKey().generatedByDefaultAsIdentity(), matchId: integer().notNull().references(() => matches.id, { onDelete: 'cascade' }),
   teamId: integer().notNull().references(() => teams.id), playerId: integer().references(() => players.id, { onDelete: 'set null' }),
+  recordedName: text().notNull().default(''),
   assistId: integer().references(() => players.id, { onDelete: 'set null' }), type: text().notNull(), minute: integer().notNull(),
 });
 export const lineups = pgTable('lineups', {

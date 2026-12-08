@@ -25,3 +25,7 @@
 - Player RP is computed client-side from finished matches in `src/lib/rp.ts` (no stored column). Why: always consistent with recorded results.
 
 - Player profiles and studio player exports share `DigitalPlayerCard`; recent appearances and tier progress live in `src/lib/player-card.ts`. Why: keep card statistics consistent and never infer player appearances from team fixtures alone.
+
+- Official sheet imports are explicit data operations, never page-load seeding; preserve fixture IDs and do not delete unrelated rows. Why: imported legacy seeds contain unrelated hard-coded IDs.
+- Imported event minute 0 means unreported, and recordedName preserves staff/unknown participants without a fake player record. Why: official sheets omit minutes and include staff cards.
+- Fixed reviewed source data is archived under scripts/manar-2026.json, not imported by runtime modules. Why: traceability without per-request memory cost.

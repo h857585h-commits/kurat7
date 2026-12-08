@@ -476,6 +476,7 @@ export type Database = {
           matchId: number
           minute: number
           playerId: number | null
+          recordedName: string
           teamId: number
           type: string
         }
@@ -486,6 +487,7 @@ export type Database = {
           matchId: number
           minute: number
           playerId?: number | null
+          recordedName?: string
           teamId: number
           type: string
         }
@@ -495,6 +497,7 @@ export type Database = {
           matchId?: number
           minute?: number
           playerId?: number | null
+          recordedName?: string
           teamId?: number
           type?: string
         }
