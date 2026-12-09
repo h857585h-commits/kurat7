@@ -7,10 +7,10 @@ import { fetchInvite } from "@/lib/app.functions";
 export const Route = createFileRoute("/_site/invite/$token")({
   head: ({ matches }) => ({
     meta: brandMeta([
-      { title: "دعوة إدارة فريق | منصة الفهود الرياضية" },
-      { name: "description", content: "قبول دعوة لإدارة فريق في منصة الفهود الرياضية." },
-      { property: "og:title", content: "دعوة إدارة فريق | منصة الفهود الرياضية" },
-      { property: "og:description", content: "قبول دعوة لإدارة فريق في منصة الفهود الرياضية." },
+      { title: "دعوة إدارة فريق | منصة المنار الرياضية" },
+      { name: "description", content: "قبول دعوة لإدارة فريق في منصة المنار الرياضية." },
+      { property: "og:title", content: "دعوة إدارة فريق | منصة المنار الرياضية" },
+      { property: "og:description", content: "قبول دعوة لإدارة فريق في منصة المنار الرياضية." },
       { name: "robots", content: "noindex" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
