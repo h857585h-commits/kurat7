@@ -7,10 +7,10 @@ import { supabase } from "@/integrations/supabase/client";
 export const Route = createFileRoute("/reset-password")({
   head: ({ matches }) => ({
     meta: brandMeta([
-      { title: "كلمة مرور جديدة | منصة الفهود الرياضية" },
-      { name: "description", content: "اختر كلمة مرور جديدة لحسابك في منصة الفهود الرياضية." },
-      { property: "og:title", content: "كلمة مرور جديدة | منصة الفهود الرياضية" },
-      { property: "og:description", content: "اختر كلمة مرور جديدة لحسابك في منصة الفهود الرياضية." },
+      { title: "كلمة مرور جديدة | منصة المنار الرياضية" },
+      { name: "description", content: "اختر كلمة مرور جديدة لحسابك في منصة المنار الرياضية." },
+      { property: "og:title", content: "كلمة مرور جديدة | منصة المنار الرياضية" },
+      { property: "og:description", content: "اختر كلمة مرور جديدة لحسابك في منصة المنار الرياضية." },
       { name: "robots", content: "noindex" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
