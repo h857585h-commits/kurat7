@@ -74,7 +74,7 @@ export async function testPush(endpoint: string) {
   const [cfg] = await db.select().from(config).where(eq(config.id, 1)); if (cfg?.enabled === false) throw new Error('الإشعارات موقوفة من الإدارة');
   const key = `test:${device.id}:${Math.floor(Date.now() / 60000)}`;
   const claim = await db.insert(sent).values({ key }).onConflictDoNothing().returning(); if (!claim.length) throw new Error('انتظر دقيقة قبل تجربة أخرى');
-  const payload = await encryptedPush(seed(), device, { title: 'إشعارات الفهود', body: 'تم تفعيل تنبيهات الهاتف بنجاح.', href: '/notifications', tag: key });
+  const payload = await encryptedPush(seed(), device, { title: 'إشعارات المنار', body: 'تم تفعيل تنبيهات الهاتف بنجاح.', href: '/notifications', tag: key });
   const response = await fetch(device.endpoint, { ...payload, redirect: 'error', signal: AbortSignal.timeout(8000) }); await response.arrayBuffer();
   if (!response.ok) throw new Error('لم يقبل الهاتف الإشعار؛ جرّب إلغاء التفعيل وإعادته');
   return { ok: true };
