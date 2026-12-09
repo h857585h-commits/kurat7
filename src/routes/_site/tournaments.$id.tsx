@@ -7,9 +7,9 @@ import { NotFoundView } from "@/components/not-found";
 export const Route = createFileRoute("/_site/tournaments/$id")({
   head: ({ matches }) => ({
     meta: brandMeta([
-      { title: "بطولة | منصة الفهود الرياضية" },
+      { title: "بطولة | منصة المنار الرياضية" },
       { name: "description", content: "جدول البطولة ومبارياتها." },
-      { property: "og:title", content: "بطولة | منصة الفهود الرياضية" },
+      { property: "og:title", content: "بطولة | منصة المنار الرياضية" },
       { property: "og:description", content: "جدول البطولة ومبارياتها." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
