@@ -39,7 +39,7 @@ export function brandMeta(meta: Meta[], matches: readonly { loaderData?: unknown
   const brand = resolveBranding(saved);
   return meta.map(item => ({
     ...item,
-    ...(item.title ? { title: item.title.replaceAll('منصة الفهود الرياضية', brand.siteName).replaceAll(BRAND_DEFAULTS.siteName, brand.siteName).replaceAll('الفهود', 'المنار') } : {}),
-    ...(item.content ? { content: item.content.replaceAll('منصة الفهود الرياضية', brand.siteName).replaceAll(BRAND_DEFAULTS.siteName, brand.siteName).replaceAll('الفهود', 'المنار') } : {}),
+    ...(item.title ? { title: item.title.replaceAll('منصة المنار الرياضية', brand.siteName).replaceAll(BRAND_DEFAULTS.siteName, brand.siteName).replaceAll('المنار', 'المنار') } : {}),
+    ...(item.content ? { content: item.content.replaceAll('منصة المنار الرياضية', brand.siteName).replaceAll(BRAND_DEFAULTS.siteName, brand.siteName).replaceAll('المنار', 'المنار') } : {}),
   }));
 }
