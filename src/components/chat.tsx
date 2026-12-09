@@ -28,7 +28,7 @@ export function ChatList() {
     .filter(r => tab === 'all' || (tab === 'requests' ? false : r.conv.kind === tab))
     .sort((a, b) => +new Date(b.last?.createdAt || b.conv.createdAt) - +new Date(a.last?.createdAt || a.conv.createdAt));
   const requests = data.requests.filter(r => r.status === 'pending');
-  if (!data.me) return <div className="panel"><EmptyState title="المراسلة للأعضاء" description="سجّل دخولك لتفتح محادثات مع جماهير وأعضاء منصة الفهود الرياضية." /></div>;
+  if (!data.me) return <div className="panel"><EmptyState title="المراسلة للأعضاء" description="سجّل دخولك لتفتح محادثات مع جماهير وأعضاء منصة المنار الرياضية." /></div>;
   return <>
     <div className="page-heading"><div><div className="tagline"><Send size={12} />مراسلات المدرجات</div><h1>الرسائل</h1><p>محادثة خاصة، مجموعات، streaks 🔥 وصوت — بواجهة نظيفة.</p></div>
       <div className="flex gap-2 flex-wrap">
@@ -234,4 +234,3 @@ export function JoinPage({ token }: { token: string }) {
   const { data, act } = useApp(); const [busy, setBusy] = useState(false);
   return <div className="panel max-w-md mx-auto my-12 p-8 text-center"><Link2 size={34} className="mint mx-auto mb-4" /><h1 className="text-xl">دعوة للانضمام إلى مجموعة</h1><p className="text-xs muted leading-7 mt-3">بمجرد الضغط سيُضاف حسابك إلى المجموعة وتفتح المحادثة مباشرة.</p>{data.me ? <button className="btn btn-primary mt-6 w-full" disabled={busy} onClick={async () => { setBusy(true); const r = await act('group.join', { token }); setBusy(false); if (r?.id) window.location.href = `/social/chat/${r.id}`; }}>{busy ? <Spinner /> : <Check size={15} />}انضم الآن</button> : <Link href="/profile" className="btn btn-primary mt-6">سجّل دخولك للانضمام</Link>}</div>;
 }
-
