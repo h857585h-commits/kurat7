@@ -36,11 +36,11 @@ export function PlayerProfile({ id }: { id: number }) {
           <div className="profile-meta">{team ? <Link to="/teams/$id" params={{ id: String(team.id) }}><TeamCrest team={team} size={26} />{team.name}</Link> : <span>لاعب حر</span>}<span><Shirt size={15} />القميص: {player.number || 'غير محدد'}</span>{player.age > 0 && <span>{player.age} سنة</span>}</div>
           <p className="body-copy mt-5">{player.bio || 'لم تُضف نبذة عن اللاعب بعد.'}</p>
         </section>
-        <section className="panel player-rank-panel"><div className="player-section-heading"><h2 className="panel-title"><Trophy size={19} className="gold" />سباق نجوم الفهود</h2><span className="badge badge-muted">التصنيف العام</span></div>
+        <section className="panel player-rank-panel"><div className="player-section-heading"><h2 className="panel-title"><Trophy size={19} className="gold" />سباق نجوم المنار</h2><span className="badge badge-muted">التصنيف العام</span></div>
           <div className="player-rank-numbers"><div><strong>{stats.rp > 0 ? `#${stats.rank}` : '—'}</strong><span>{stats.rp > 0 ? 'الترتيب العام' : 'لم يبدأ التصنيف بعد'}</span></div><div><strong>{stats.rp}</strong><span>نقاط التصنيف</span></div><div><strong>{stats.tier.label}</strong><span>الرتبة الحالية</span></div></div>
           <div className="player-section-heading text-xs"><span>{progress.target === null ? 'وصل إلى الرتبة الذهبية' : `متبقي ${progress.remaining} نقطة للرتبة ${progress.nextLabel}`}</span><span className="muted">{progress.target === null ? 'استمر بالمنافسة' : `${stats.rp} / ${progress.target}`}</span></div>
           <div className="rp-progress" role="progressbar" aria-label="التقدم نحو الرتبة التالية" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress.percent)}><span style={{ width: `${progress.percent}%` }} /></div>
-          <p className="muted text-xs mt-3">تُحسب النقاط من المباريات المنتهية. لقب نجم الفهود لأفضل عشرة لاعبين برصيد موجب.</p>
+          <p className="muted text-xs mt-3">تُحسب النقاط من المباريات المنتهية. لقب نجم المنار لأفضل عشرة لاعبين برصيد موجب.</p>
         </section>
       </div>
     </div>
