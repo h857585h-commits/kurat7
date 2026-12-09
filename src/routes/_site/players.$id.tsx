@@ -7,9 +7,9 @@ import { NotFoundView } from "@/components/not-found";
 export const Route = createFileRoute("/_site/players/$id")({
   head: ({ matches }) => ({
     meta: brandMeta([
-      { title: "لاعب | منصة الفهود الرياضية" },
+      { title: "لاعب | منصة المنار الرياضية" },
       { name: "description", content: "ملف اللاعب وإحصاءاته ومسيرته." },
-      { property: "og:title", content: "لاعب | منصة الفهود الرياضية" },
+      { property: "og:title", content: "لاعب | منصة المنار الرياضية" },
       { property: "og:description", content: "ملف اللاعب وإحصاءاته ومسيرته." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
