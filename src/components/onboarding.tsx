@@ -27,9 +27,9 @@ export function Onboarding() {
   const themePref = useLocalString('manar-theme');
   const [dark, setDark] = useState(themePref === null ? true : themePref !== 'light');
   const b = resolveBranding(data.branding);
-  const siteName = b.siteName?.trim() || 'منصة الفهود الرياضية';
-  const tagline = b.onboardingTagline?.trim() || 'منصة الفرق الشعبية في الفهود';
-  const heroLine = b.onboardingWelcome?.trim() || 'أهلاً بك في مدرّج الفهود';
+  const siteName = b.siteName?.trim() || 'منصة المنار الرياضية';
+  const tagline = b.onboardingTagline?.trim() || 'منصة الفرق الشعبية في المنار';
+  const heroLine = b.onboardingWelcome?.trim() || 'أهلاً بك في مدرّج المنار';
 
   function finish() {
     localSet(KEY, 'done');
