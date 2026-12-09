@@ -7,10 +7,10 @@ import { NotFoundView } from "@/components/not-found";
 export const Route = createFileRoute("/_site/news/$id")({
   head: ({ matches }) => ({
     meta: brandMeta([
-      { title: "خبر | منصة الفهود الرياضية" },
-      { name: "description", content: "خبر من قلب ملاعب الفهود." },
-      { property: "og:title", content: "خبر | منصة الفهود الرياضية" },
-      { property: "og:description", content: "خبر من قلب ملاعب الفهود." },
+      { title: "خبر | منصة المنار الرياضية" },
+      { name: "description", content: "خبر من قلب ملاعب المنار." },
+      { property: "og:title", content: "خبر | منصة المنار الرياضية" },
+      { property: "og:description", content: "خبر من قلب ملاعب المنار." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ], matches),
