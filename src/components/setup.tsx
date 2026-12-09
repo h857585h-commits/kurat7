@@ -21,7 +21,7 @@ export function SetupForm({ seedEnabled = false }: { seedEnabled?: boolean }) {
   return <div className="max-w-xl mx-auto py-6">
     <div className="text-center mb-7">
       <div className="w-16 h-16 mx-auto rounded-2xl bg-mint/10 border border-mint/25 flex items-center justify-center mb-4"><Crown size={30} className="mint" /></div>
-      <h1 className="text-2xl sm:text-3xl">إطلاق <span className="mint">{data.branding?.siteName || 'منصة الفهود الرياضية'}</span></h1>
+      <h1 className="text-2xl sm:text-3xl">إطلاق <span className="mint">{data.branding?.siteName || 'منصة المنار الرياضية'}</span></h1>
       <p className="text-xs muted leading-7 mt-3">{seedEnabled ? 'قاعدة البيانات تجريبية ومهيئة مسبقاً. لتجربة سريعة ادخل من «تسجيل الدخول» بالحسابات التجريبية، أو تابع لإنشاء مالك جديد.' : 'لا يوجد أي حساب بعد. أنشئ حساب مدير المنصة (حسن) — وهذا آخر خطوة قبل فتح الملعب.'}</p>
     </div>
     <div className="panel p-6 sm:p-7">
