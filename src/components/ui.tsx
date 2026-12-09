@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import { X, Shield, Sun, Star, Stars, Flame, Crown, Zap, Trophy, ArrowLeft, Inbox, LoaderCircle, type LucideIcon } from 'lucide-react';
 import type { Team } from '@/lib/data';
 
-export function Brand({ small = false }: { small?: boolean }) { return <div className="brand"><img src="/icon.svg" alt="شعار منصة الفهود الرياضية" width={small ? 34 : 42} height={small ? 38 : 46} /><div><div className="brand-name">منصة الفهود الرياضية</div><div className="brand-sub">الفهود الرياضية</div></div></div>; }
+export function Brand({ small = false }: { small?: boolean }) { return <div className="brand"><img src="/icon.svg" alt="شعار منصة المنار الرياضية" width={small ? 34 : 42} height={small ? 38 : 46} /><div><div className="brand-name">منصة المنار الرياضية</div><div className="brand-sub">المنار الرياضية</div></div></div>; }
 const emblems: Record<string, LucideIcon> = { shield: Shield, sun: Sun, star: Star, stars: Stars, flame: Flame, crown: Crown, zap: Zap, trophy: Trophy };
 export function TeamCrest({ team, size = 48, className = '' }: { team?: Partial<Pick<Team, 'name' | 'color' | 'emblem' | 'logo'>>; size?: number; className?: string }) {
   const color = team?.color || '#78dfab'; const Icon = emblems[team?.emblem || 'shield'] || Shield;
