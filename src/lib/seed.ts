@@ -13,7 +13,7 @@ export function shiftDate(days: number) {
 }
 
 // بعد التأكد من اكتمال الرفع وظهور البيانات، غيّرها إلى false لإيقاف المعالجة نهائياً
-export function seedEnabled() { return true; }
+export function seedEnabled() { return false; }
 
 // الفرق الـ 9 الرسمية لناحية المنار
 const TEAMS_DEF = [
