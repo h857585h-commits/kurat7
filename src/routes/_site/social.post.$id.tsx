@@ -9,10 +9,10 @@ import { NotFoundView } from "@/components/not-found";
 export const Route = createFileRoute("/_site/social/post/$id")({
   head: ({ matches }) => ({
     meta: brandMeta([
-      { title: "منشور | منصة الفهود الرياضية" },
-      { name: "description", content: "منشور وتعليقات من ساحة جماهير منصة الفهود الرياضية." },
-      { property: "og:title", content: "منشور | منصة الفهود الرياضية" },
-      { property: "og:description", content: "منشور وتعليقات من ساحة جماهير منصة الفهود الرياضية." },
+      { title: "منشور | منصة المنار الرياضية" },
+      { name: "description", content: "منشور وتعليقات من ساحة جماهير منصة المنار الرياضية." },
+      { property: "og:title", content: "منشور | منصة المنار الرياضية" },
+      { property: "og:description", content: "منشور وتعليقات من ساحة جماهير منصة المنار الرياضية." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ], matches),
