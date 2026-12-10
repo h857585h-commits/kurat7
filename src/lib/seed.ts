@@ -275,18 +275,14 @@ const OFFICIAL_ROSTERS: Record<string, { name: string; number: number; position:
     { name: 'حسن محمد', number: 16, position: 'GK' },
   ],
 };
-export async function ensureSeeded() {
 let executed = false;
 
 export async function ensureSeeded() {
   if (!seedEnabled()) return;
   if (executed) return;
   executed = true;
+
   try {
-    // 1. فحص هل تم التجهيز مسبقاً بنجاح (إذا وجدت مباريات نظيفة لا تعيد العمل)
-    const [existingMatch] = await db
-      .select({ count: sql<number>`count(*)` })
-      .from(s.matches);
 
     if (Number(existingMatch?.count || 0) === 21) {
       return; // البيانات موجودة ونظيفة بالكامل!
