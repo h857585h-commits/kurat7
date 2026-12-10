@@ -288,11 +288,11 @@ html[dir=rtl] .onb-switch.on span{transform:translateX(-24px)}
 @media(max-width:760px){.team-stat-strip,.team-stat-strip:has(>div:nth-child(6):last-child){grid-template-columns:repeat(4,minmax(0,1fr));row-gap:19px}.team-stat-strip>div:nth-child(4){border-left:0}.page-heading{flex-wrap:wrap}.page-heading>div:first-child{min-width:180px}.feature-team{min-width:75px}.studio-controls .input{font-size:11px}.profile-hero>.btn{margin-right:auto}}
 @media(max-width:430px){.theme-toggle{margin-right:auto}}
 /* ══ sunrise over Nasiriyah: daylight theme, keeping the crest dark ══ */
+[data-theme=light]{--bg:#eef3ef;--panel:#ffffff;--line:#d8e3dc;--muted:#5b7167}
 [data-theme=light] .text-white { color: #15241c !important; }
 [data-theme=light] .text-gray-100, [data-theme=light] .text-gray-200, [data-theme=light] .text-gray-300 { color: #1e2e25 !important; }
 [data-theme=light] .text-gray-400, [data-theme=light] .text-slate-400 { color: #50675c !important; }
 [data-theme=light] .bg-slate-900, [data-theme=light] .bg-slate-900\/60, [data-theme=light] .bg-emerald-950\/40 { background: #f4f8f5 !important; border-color: #d1e2d7 !important; }
-[data-theme=light]{--bg:#eef3ef;--panel:#ffffff;--line:#d8e3dc;--muted:#5b7167}
 [data-theme=light] body{background:#eef3ef;background-image:radial-gradient(ellipse at 80% 0%,#cfe8d355,transparent 55%);color:#1d2a23}
 [data-theme=light] h1,[data-theme=light] h2,[data-theme=light] h3,[data-theme=light] h4{color:#15241c}
 [data-theme=light] .muted{color:#5b7167}[data-theme=light] .panel{background:#fff;border-color:#dde7e0;box-shadow:0 4px 16px #2c4c3e0f}
