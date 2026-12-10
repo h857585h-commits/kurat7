@@ -275,7 +275,13 @@ const OFFICIAL_ROSTERS: Record<string, { name: string; number: number; position:
     { name: 'حسن محمد', number: 16, position: 'GK' },
   ],
 };
-
+export async function ensureSeeded() {
+  // إيقاف التجهيز فوراً لأن البيانات مدخلة ومكتملة بالفعل
+  if (!seedEnabled()) return;
+  
+  if (executed) return;
+  executed = true;
+  // باقي الكود كما هو...
 let executed = false;
 
 export async function ensureSeeded() {
