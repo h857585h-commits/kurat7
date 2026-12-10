@@ -2,13 +2,37 @@ export function todayKey() { return new Date(Date.now() + 3 * 3600000).toISOStri
 export function addDays(date: string, count: number) { const d = new Date(date + 'T12:00:00'); d.setDate(d.getDate() + count); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
 export function compactNumber(number: number) { return number >= 1000 ? `${(number / 1000).toFixed(1)} ألف` : String(number); }
 export async function imageFile(file: File): Promise<string> {
-  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) throw new Error('اختر صورة بصيغة JPG أو PNG أو WebP. تبقى الشفافية محفوظة لصور PNG وWebP.');
-  if (file.size > 10 * 1024 * 1024) throw new Error('يجب أن يكون حجم الصورة أقل من 8 ميغابايت');
+  const isImage = file.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|svg)$/i.test(file.name);
+  if (!isImage) throw new Error('اختر صورة بصيغة صالحة (JPG, PNG, WebP, GIF)');
+  if (file.size > 15 * 1024 * 1024) throw new Error('حجم الصورة كبير جداً، اختر صورة أقل من 15 ميغابايت');
+  
   const url = URL.createObjectURL(file);
-  try { const img = new Image(); img.src = url; await img.decode(); const canvas = document.createElement('canvas'); const scale = Math.min(1, 700 / Math.max(img.width, img.height)); canvas.width = Math.round(img.width * scale); canvas.height = Math.round(img.height * scale); const ctx = canvas.getContext('2d'); if (!ctx) throw new Error('تعذّرت معالجة الصورة'); const preserveAlpha = file.type !== 'image/jpeg';
-    if (preserveAlpha) ctx.clearRect(0, 0, canvas.width, canvas.height);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const canvas = document.createElement('canvas');
+    // تصغير الأبعاد لتناسب الشاشات والشعارات دون فقدان الجودة
+    const maxDim = 600;
+    const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+    canvas.width = Math.round(img.width * scale);
+    canvas.height = Math.round(img.height * scale);
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('تعذّرت معالجة الصورة');
+    
+    const isPng = file.type === 'image/png' || file.name.toLowerCase().endsWith('.png');
+    if (isPng) ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-    return preserveAlpha ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', .85); } finally { URL.revokeObjectURL(url); }
+    
+    // استخدام WebP للصور الشفافة أو JPEG بجودة ممتازة وخفيفة جداً
+    try {
+      return canvas.toDataURL(isPng ? 'image/webp' : 'image/jpeg', 0.82);
+    } catch {
+      return isPng ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', 0.85);
+    }
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 }
 export type MediaKind = 'image' | 'video' | 'audio' | 'file';
 /** Uploads keep their native container: PNG/WEBP stay transparent, video/audio stay as-is. */
