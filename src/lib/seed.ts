@@ -276,18 +276,14 @@ const OFFICIAL_ROSTERS: Record<string, { name: string; number: number; position:
   ],
 };
 export async function ensureSeeded() {
-  // إيقاف التجهيز فوراً لأن البيانات مدخلة ومكتملة بالفعل
-  if (!seedEnabled()) return;
-  
-  if (executed) return;
-  executed = true;
-  // باقي الكود كما هو...
 let executed = false;
 
 export async function ensureSeeded() {
+  if (!seedEnabled()) return;
   if (executed) return;
   executed = true;
 
+  try {
   try {
     // 1. فحص هل تم التجهيز مسبقاً بنجاح (إذا وجدت مباريات نظيفة لا تعيد العمل)
     const [existingMatch] = await db
