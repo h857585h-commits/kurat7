@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useApp } from './context';
 import { Bell, CheckCircle, Smartphone, AlertCircle, Loader2 } from 'lucide-react';
 import { getPushState, subscribePush, unsubscribePush } from '@/lib/push.functions';
+import { arabicDate } from '@/lib/stats';
 
 function urlB64ToUint8Array(base64String: string) {
   const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
@@ -88,7 +89,7 @@ export const NotificationsView: React.FC = () => {
         setIsSubscribed(true);
         setMessage('تم تفعيل إشعارات الهاتف بنجاح!');
       }
-    } catch (err: any) {
+    } catch {
       setMessage('حدث خطأ أثناء ضبط الإشعارات، حاول مجدداً');
     } finally {
       setLoading(false);
@@ -97,15 +98,15 @@ export const NotificationsView: React.FC = () => {
 
   return (
     <div className="space-y-6 max-w-2xl mx-auto p-4" dir="rtl">
-      {/* بطاقة تفعيل إشعارات الهاتف وشاشة القفل */}
-      <div className="bg-emerald-950/40 border border-emerald-500/30 rounded-2xl p-5 shadow-lg backdrop-blur-sm">
+      {/* بطاقة تفعيل إشعارات الهاتف */}
+      <div className="panel p-5 border border-mint/30 shadow-lg">
         <div className="flex items-start gap-4">
-          <div className="p-3 bg-emerald-500/20 text-emerald-400 rounded-xl">
+          <div className="p-3 bg-mint/15 text-mint rounded-xl">
             <Smartphone className="w-6 h-6" />
           </div>
           <div className="flex-1">
-            <h3 className="text-lg font-bold text-white mb-1">إشعارات الهاتف وشاشة القفل</h3>
-            <p className="text-sm text-gray-300 mb-4">
+            <h3 className="text-lg font-bold mb-1">إشعارات الهاتف وشاشة القفل</h3>
+            <p className="text-sm muted mb-4">
               فعّل التنبيهات لتصلك الأهداف، الأحداث المباشرة، والأخبار العاجلة إلى شاشة هاتفك مباشرة حتى والموقع مغلق.
             </p>
 
@@ -117,20 +118,20 @@ export const NotificationsView: React.FC = () => {
                   className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium transition-all ${
                     isSubscribed
                       ? 'bg-red-500/20 text-red-300 border border-red-500/30 hover:bg-red-500/30'
-                      : 'bg-emerald-500 text-slate-950 hover:bg-emerald-400 font-bold'
+                      : 'btn btn-primary font-bold'
                   }`}
                 >
                   {loading && <Loader2 className="w-4 h-4 animate-spin" />}
                   {isSubscribed ? 'إلغاء تنبيهات الهاتف' : 'تفعيل إشعارات الهاتف الآن'}
                 </button>
                 {message && (
-                  <p className="text-xs text-emerald-300 mt-2 flex items-center gap-1">
+                  <p className="text-xs mint mt-2 flex items-center gap-1">
                     <CheckCircle className="w-3.5 h-3.5 inline" /> {message}
                   </p>
                 )}
               </div>
             ) : (
-              <div className="flex items-center gap-2 text-xs text-amber-300 bg-amber-500/10 p-2.5 rounded-lg border border-amber-500/20">
+              <div className="flex items-center gap-2 text-xs text-amber-400 bg-amber-500/10 p-2.5 rounded-lg border border-amber-500/20">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 متصفحك الحالي لا يدعم إشعارات الويب المباشرة (على الآيفون تأكد من إضافة الموقع للشاشة الرئيسية أولاً).
               </div>
@@ -139,21 +140,29 @@ export const NotificationsView: React.FC = () => {
         </div>
       </div>
 
-      {/* قائمة الإشعارات السابقة للموقع */}
+      {/* قائمة سجل الإشعارات مع عرض النص الفعلي والتاريخ */}
       <div className="space-y-3">
-        <h4 className="text-sm font-semibold text-gray-400 px-1">سجل التنبيهات الأخيرة</h4>
+        <h4 className="text-sm font-semibold muted px-1">سجل التنبيهات الأخيرة</h4>
         {data.notifications && data.notifications.length > 0 ? (
           data.notifications.map((n: any) => (
-            <div key={n.id} className="bg-slate-900/60 border border-slate-800 p-4 rounded-xl flex gap-3">
-              <Bell className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
-              <div>
-                <p className="text-sm font-medium text-white">{n.title}</p>
-                <p className="text-xs text-gray-400 mt-1">{n.body}</p>
+            <div key={n.id} className="panel p-4 flex gap-3 items-start">
+              <div className="p-2 rounded-lg bg-mint/10 text-mint shrink-0 mt-0.5">
+                <Bell className="w-4 h-4" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium leading-relaxed">
+                  {n.text || n.title || 'إشعار جديد من المنصة'}
+                </p>
+                {n.createdAt && (
+                  <span className="text-[11px] muted mt-1.5 block">
+                    {arabicDate(n.createdAt)}
+                  </span>
+                )}
               </div>
             </div>
           ))
         ) : (
-          <p className="text-sm text-gray-500 text-center py-8">لا توجد إشعارات سابقة حتى الآن.</p>
+          <p className="text-sm muted text-center py-8">لا توجد إشعارات سابقة حتى الآن.</p>
         )}
       </div>
     </div>
