@@ -282,8 +282,6 @@ export async function ensureSeeded() {
   if (!seedEnabled()) return;
   if (executed) return;
   executed = true;
-
-  try {
   try {
     // 1. فحص هل تم التجهيز مسبقاً بنجاح (إذا وجدت مباريات نظيفة لا تعيد العمل)
     const [existingMatch] = await db
