@@ -1,15 +1,28 @@
 {
-  "name": "منصة كرةالمنار",
+  "name": "منصة كرة المنار",
   "short_name": "كرة المنار",
+  "description": "منصة الفرق الشعبية في المنار - مباريات مباشرة، نتائج وترتيب البطولات",
   "lang": "ar",
   "dir": "rtl",
+  "id": "/",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#10241e",
   "theme_color": "#10241e",
   "icons": [
-    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
   ]
 }
