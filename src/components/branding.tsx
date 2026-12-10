@@ -11,7 +11,7 @@ import { resolveBranding } from '@/lib/brand';
 export function BrandingEffects() {
   const { data } = useApp();
   const b = resolveBranding(data.branding);
-  const pathname = useRouterState({ select: state => state.location.pathname });
+  
   useEffect(() => {
     if (typeof document === 'undefined') return;
     const root = document.documentElement;
@@ -22,23 +22,9 @@ export function BrandingEffects() {
       if (b.panel) root.style.setProperty('--panel', b.panel);
     }
   }, [b.primary, b.secondary, b.background, b.panel]);
-  useEffect(() => {
-    const link = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
-    if (!link) return;
-    const icon = null;
-    const manifest = {
-      name: b.siteName, short_name: b.siteName, lang: 'ar', dir: 'rtl', start_url: '/', scope: '/', display: 'standalone',
-      background_color: b.background || '#10241e', theme_color: b.themeColor || b.background || '#10241e',
-      icons: icon ? [{ src: icon, sizes: 'any', purpose: 'any' }] : [{ src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' }, { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }],
-    };
-    const original = link.href;
-    const url = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' }));
-    link.href = url;
-    return () => { link.href = original; URL.revokeObjectURL(url); };
-  }, [b.siteName, b.thumbnail, b.background, b.themeColor]);
+
   return null;
 }
-
 export function SiteBrand({ small = false }: { small?: boolean }) {
   const { data } = useApp();
   const b = resolveBranding(data.branding);
