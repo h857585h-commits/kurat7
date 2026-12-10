@@ -13,21 +13,15 @@ export function BrandingEffects() {
   const b = resolveBranding(data.branding);
   const pathname = useRouterState({ select: state => state.location.pathname });
   useEffect(() => {
-    const pageTitle = pathname === '/' ? b.siteName : document.title.split('|')[0]?.trim();
-    document.title = pathname === '/' ? `${b.siteName} | ${b.tagline}` : `${pageTitle || b.siteName} | ${b.siteName}`;
-    document.querySelector('meta[property="og:title"]')?.setAttribute('content', document.title);
-    if (pathname === '/' || pathname === '/about') {
-      for (const selector of ['meta[name="description"]', 'meta[property="og:description"]']) document.querySelector(selector)?.setAttribute('content', b.description);
+    if (typeof document === 'undefined') return;
+    const root = document.documentElement;
+    if (b.primary) root.style.setProperty('--mint', b.primary);
+    if (b.secondary) root.style.setProperty('--gold', b.secondary);
+    if (root.dataset.theme !== 'light') {
+      if (b.background) root.style.setProperty('--bg', b.background);
+      if (b.panel) root.style.setProperty('--panel', b.panel);
     }
-    document.querySelector('meta[name="apple-mobile-web-app-title"]')?.setAttribute('content', b.siteName);
-    if (b.favicon?.trim() || b.logo?.trim()) {
-      const href = '/logo.png';
-      let link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
-      if (!link) { link = document.createElement('link'); link.rel = 'icon'; document.head.appendChild(link); }
-      link.href = href;
-    }
-    if (b.themeColor?.trim()) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', b.themeColor.trim());
-  }, [pathname, b.siteName, b.tagline, b.description, b.favicon, b.logo, b.themeColor]);
+  }, [b.primary, b.secondary, b.background, b.panel]);
   useEffect(() => {
     const link = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
     if (!link) return;
