@@ -53,7 +53,7 @@ export async function handleSocial(action: string, p: Payload, me: CurrentUser |
     const body = str(p, 'body', 4000);
     // Multi-image carousel: up to 10 images in a single post, kept in order.
     const rawList = Array.isArray(p.mediaUrls) ? (p.mediaUrls as unknown[]).map(v => String(v)) : [];
-    const singleMedia = str(p, 'mediaUrl', 3000000);
+    const singleMedia = str(p, 'mediaUrl', 8000000);
     const mediaKind = type === 'reel' || type === 'video' ? 'video' : 'image';
     const mediaList = (rawList.length ? rawList : singleMedia ? [singleMedia] : []).map(u => media(u, mediaKind)).slice(0, 10);
     if (rawList.length > 10) throw new Error('الحد الأقصى 10 صور في المنشور الواحد');
