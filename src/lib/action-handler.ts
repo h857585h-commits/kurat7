@@ -16,7 +16,13 @@ type Payload = Record<string, unknown>;
 function text(p: Payload, key: string, max = 500, required = true) { const v = p[key]; if (v === undefined || v === null || v === '') { if (required) throw new Error('يرجى إكمال الحقل المطلوب: ' + key); return ''; } if (typeof v !== 'string' || v.length > max) throw new Error('قيمة غير صالحة أو طويلة جداً: ' + key); const result = v.trim(); if (required && !result) throw new Error('يرجى إكمال الحقل المطلوب'); return result; }
 function num(p: Payload, key: string, min: number = 0, max: number = 100000) { const v = Number(p[key]); if (!Number.isInteger(v) || v < min || v > max) throw new Error('يرجى إدخال رقم صحيح: ' + key); return v; }
 function ids(p: Payload, key: string, max = 100) { if (!Array.isArray(p[key]) || p[key].some(v => !Number.isInteger(v) || v < 1)) throw new Error('اختيارات غير صالحة'); return [...new Set(p[key] as number[])]; }
-function mediaUrl(value: string) { if (!value) return ''; if (!/^(https?:\/\/|\/|data:image\/(png|jpeg|webp);base64,)/i.test(value)) throw new Error('رابط الصورة أو الفيديو غير صالح'); return value; }
+function mediaUrl(value: string) {
+  if (!value) return '';
+  if (!/^(https?:\/\/|\/|data:(image\/(png|jpeg|jpg|webp|gif)|video\/(mp4|webm|quicktime|mov));base64,)/i.test(value)) {
+    throw new Error('رابط الصورة أو الفيديو غير صالح');
+  }
+  return value;
+}
 const attempts = new Map<string, { count: number; at: number }>();
 
 async function voter() { const jar = await cookies(); let token = jar.get('manar_voter')?.value; if (!token) { token = randomBytes(24).toString('hex'); jar.set('manar_voter', token, { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production' && process.env.COOKIE_SECURE !== 'false', maxAge: 31536000, path: '/' }); } return token; }
