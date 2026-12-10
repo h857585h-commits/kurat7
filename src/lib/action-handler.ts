@@ -401,7 +401,7 @@ export async function POST(request: NextRequest) {
       }
       case 'news.save': {
         const teamId = p.teamId ? num(p, 'teamId') : null; if (!superAdmin && !can('canPublishNews') && (!teamId || me.teamId !== teamId)) throw new Error('يمكنك نشر أخبار فريقك فقط — أو اطلب صلاحية نشر الأخبار');
-        const values = { title: text(p, 'title', 180), excerpt: text(p, 'excerpt', 400), body: text(p, 'body', 16000), image: mediaUrl(text(p, 'image: mediaUrl(text(p, 'image', 3000000, false) || '/images/stadium.jpg'), category: text(p, 'category', 70), teamId };
+                const values = { title: text(p, 'title', 180), excerpt: text(p, 'excerpt', 400), body: text(p, 'body', 16000), image: mediaUrl(text(p, 'image', 3000000, false) || '/images/stadium.jpg'), category: text(p, 'category', 70), teamId };
         if (p.id) { const [article] = await db.select().from(s.news).where(eq(s.news.id, num(p, 'id'))); if (!article) throw new Error('الخبر غير موجود'); if (!superAdmin) ownedTeam(article.teamId!); await db.update(s.news).set(values).where(eq(s.news.id, article.id)); } else { const [article] = await db.insert(s.news).values(values).returning(); result.id = article.id; }
         await safePush('news', { title: 'خبر جديد في منصة المنار', body: values.title, href: `/news/${result.id || p.id}` }, `news:${result.id || p.id}`); break;
       }
