@@ -281,9 +281,8 @@ export async function ensureSeeded() {
   if (!seedEnabled()) return;
   if (executed) return;
   executed = true;
-
+  
   try {
-
     if (Number(existingMatch?.count || 0) === 21) {
       return; // البيانات موجودة ونظيفة بالكامل!
     }
