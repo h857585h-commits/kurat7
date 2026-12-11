@@ -438,11 +438,16 @@ export function TournamentStatsOverview({ tournamentId }: { tournamentId?: numbe
         {topScorer && topScorer.goals > 0 && (
           <div className="panel p-5 bg-gradient-to-l from-[#1e342a] to-[#121f24] border-mint/30 flex items-center gap-5">
             <div className="avatar !w-16 !h-16 !text-2xl !bg-mint/10 !text-mint !border-mint/30">
+      {/* 4. نجوم البطولة الفردية */}
+      <div className="grid grid-cols-1 gap-4">
+        {topScorer && topScorer.goals > 0 && (
+          <div className="panel p-5 bg-gradient-to-l from-[#193229] to-[#121f24] border-mint/30 flex items-center gap-5">
+            <div className="avatar !w-16 !h-16 !text-2xl !bg-mint/10 !text-mint !border-mint/30">
               {topScorer.name.slice(0, 1)}
             </div>
             <div className="flex-1 min-w-0">
-              <span className="badge badge-green text-[10px] mb-1">
-                <Goal size={11} className="ml-1 inline" />هداف البطولة الحالي
+              <span className="badge badge-mint text-[10px] mb-1">
+                <Goal size={11} className="ml-1 inline" />هداف البطولة الأول
               </span>
               <Link href={`/players/${topScorer.id}`}>
                 <h3 className="text-lg font-bold hover:text-mint truncate">{topScorer.name}</h3>
@@ -457,33 +462,7 @@ export function TournamentStatsOverview({ tournamentId }: { tournamentId?: numbe
             </div>
           </div>
         )}
-
-        {topAssist && topAssist.assists > 0 && (
-          <div className="panel p-5 bg-gradient-to-l from-[#282f1e] to-[#151f22] border-gold/30 flex items-center gap-5">
-            <div className="avatar !w-16 !h-16 !text-2xl !bg-gold/10 !text-gold !border-gold/30">
-              {topAssist.name.slice(0, 1)}
-            </div>
-            <div className="flex-1 min-w-0">
-              <span className="badge badge-gold text-[10px] mb-1">
-                <Handshake size={11} className="ml-1 inline" />الأكثر صناعة للأهداف
-              </span>
-              <Link href={`/players/${topAssist.id}`}>
-                <h3 className="text-lg font-bold hover:text-mint truncate">{topAssist.name}</h3>
-              </Link>
-              <span className="text-xs muted block mt-1">
-                {data.teams.find(t => t.id === topAssist.teamId)?.name}
-              </span>
-            </div>
-            <div className="text-center px-4 border-r border-slate-700/50">
-              <strong className="block text-4xl font-black gold num">{topAssist.assists}</strong>
-              <span className="text-[10px] muted">صناعة</span>
-            </div>
-          </div>
-        )}
       </div>
-    </div>
-  );
-}
 
 export function StatisticsView() {
   const { data } = useApp();
