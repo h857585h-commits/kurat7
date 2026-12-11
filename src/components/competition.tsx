@@ -483,6 +483,8 @@ export function TournamentStatsOverview({ tournamentId }: { tournamentId?: numbe
           </div>
         )}
       </div>
+  );
+}
 
 export function StatisticsView() {
   const { data } = useApp();
