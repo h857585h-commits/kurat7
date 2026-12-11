@@ -496,11 +496,10 @@ export function StatisticsView() {
   const leader = sorted[0];
   const team = data.teams.find(t => t.id === leader?.teamId);
 
-  const tabs = [
+    const tabs = [
     { id: 'overview', label: 'ملخص وسجلات البطولة', icon: BarChart3 },
     { id: 'rp', label: 'ترتيب RP', icon: Medal },
     { id: 'goals', label: 'الهدافون', icon: Goal },
-    { id: 'assists', label: 'صنّاع الأهداف', icon: Handshake },
     { id: 'cleanSheets', label: 'الشباك النظيفة', icon: ShieldCheck },
     { id: 'yellow', label: 'البطاقات الصفراء', icon: Square },
     { id: 'red', label: 'البطاقات الحمراء', icon: Square },
