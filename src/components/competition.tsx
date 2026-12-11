@@ -438,6 +438,8 @@ export function TournamentStatsOverview({ tournamentId }: { tournamentId?: numbe
         {topScorer && topScorer.goals > 0 && (
           <div className="panel p-5 bg-gradient-to-l from-[#1e342a] to-[#121f24] border-mint/30 flex items-center gap-5">
             <div className="avatar !w-16 !h-16 !text-2xl !bg-mint/10 !text-mint !border-mint/30">
+              {topScorer.name.slice(0, 1)}
+            </div>
       {/* 4. نجوم البطولة الفردية */}
       <div className="grid grid-cols-1 gap-4">
         {topScorer && topScorer.goals > 0 && (
@@ -463,6 +465,9 @@ export function TournamentStatsOverview({ tournamentId }: { tournamentId?: numbe
           </div>
         )}
       </div>
+
+  );
+}
 
 export function StatisticsView() {
   const { data } = useApp();
@@ -929,4 +934,4 @@ export function TournamentDetail({ id }: { id: number }) {
       )}
     </>
   );
-}
+                                           }
