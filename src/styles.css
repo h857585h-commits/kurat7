@@ -337,3 +337,10 @@ html[dir=rtl] .onb-switch.on span{transform:translateX(-24px)}
 .player-poster-card{display:flex;justify-content:center}.digital-player-card.card-large{width:760px;max-width:none;padding:36px 38px 30px;border-radius:40px 40px 80px 80px;container-type:normal}.card-large .card-topline{font-size:22px}.card-large .card-identity{grid-template-columns:125px minmax(0,1fr) 100px;margin:22px 0 12px;gap:15px}.card-large .card-rating strong{font-size:68px}.card-large .card-rating span{font-size:17px}.card-large .card-rating b{font-size:21px}.card-large .card-portrait{height:280px}.card-large .card-portrait>svg{width:150px;height:150px}.card-large .card-portrait>span{font-size:17px}.card-large .card-team>span{font-size:45px}.card-large .card-player-name{margin:12px 0 22px}.card-large .card-player-name h2{font-size:36px;line-height:1.5}.card-large .card-player-name p{font-size:22px}.card-large .card-star{font-size:21px}.card-large .card-metrics{gap:18px 8px;padding-top:20px}.card-large .card-metrics strong{font-size:36px}.card-large .card-metrics span{font-size:18px}.card-large .card-footnote{font-size:15px;margin-top:22px}.player-poster-caption{text-align:center;font-size:20px;color:var(--card-muted);margin-top:24px}
 @media(max-width:1000px){.player-profile-layout{grid-template-columns:minmax(280px,360px) minmax(0,1fr);gap:20px}.player-rank-numbers strong{font-size:23px}}
 @media(max-width:760px){.player-profile-layout,.player-history-layout{grid-template-columns:minmax(0,1fr)}.player-profile-actions{width:100%}.player-profile-actions .btn{flex:1;font-size:12px;padding:10px}.player-card-column{width:100%}.player-rank-panel{padding:20px}.card-identity{grid-template-columns:65px minmax(0,1fr) 54px}.card-portrait{height:190px}.card-player-name h2{font-size:21px}}
+
+/* ضبط المسافة السفلية على الهواتف لتناسب شريط التنقل */
+@media (max-width: 768px) {
+  .page-content {
+    padding-bottom: 85px !important;
+  }
+}
