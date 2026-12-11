@@ -440,6 +440,24 @@ export function TournamentStatsOverview({ tournamentId }: { tournamentId?: numbe
             <div className="avatar !w-16 !h-16 !text-2xl !bg-mint/10 !text-mint !border-mint/30">
               {topScorer.name.slice(0, 1)}
             </div>
+            <div className="flex-1 min-w-0">
+              <span className="badge badge-green text-[10px] mb-1">
+                <Goal size={11} className="ml-1 inline" />هداف البطولة الحالي
+              </span>
+              <Link href={`/players/${topScorer.id}`}>
+                <h3 className="text-lg font-bold hover:text-mint truncate">{topScorer.name}</h3>
+              </Link>
+              <span className="text-xs muted block mt-1">
+                {data.teams.find(t => t.id === topScorer.teamId)?.name}
+              </span>
+            </div>
+            <div className="text-center px-4 border-r border-slate-700/50">
+              <strong className="block text-4xl font-black mint num">{topScorer.goals}</strong>
+              <span className="text-[10px] muted">أهداف</span>
+            </div>
+          </div>
+        )}
+
       {/* 4. نجوم البطولة الفردية */}
       <div className="grid grid-cols-1 gap-4">
         {topScorer && topScorer.goals > 0 && (
@@ -465,9 +483,6 @@ export function TournamentStatsOverview({ tournamentId }: { tournamentId?: numbe
           </div>
         )}
       </div>
-
-  );
-}
 
 export function StatisticsView() {
   const { data } = useApp();
@@ -934,4 +949,4 @@ export function TournamentDetail({ id }: { id: number }) {
       )}
     </>
   );
-                                           }
+            }
