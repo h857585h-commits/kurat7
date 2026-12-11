@@ -173,7 +173,6 @@ export function TeamDetail({ id }: { id: number }) {
     </>
   );
 }
-
 export function MatchDetail({ id }: { id: number }) {
   const { data, openForm, openExport, remove } = useApp();
   const match = data.matches.find(m => m.id === id);
@@ -182,7 +181,7 @@ export function MatchDetail({ id }: { id: number }) {
   const home = data.teams.find(t => t.id === match.homeId);
   const away = data.teams.find(t => t.id === match.awayId);
   const tournament = data.tournaments.find(t => t.id === match.tournamentId);
-  const events = data.matchEvents.filter(e => e.matchId === id).sort((a, b) => a.minute - b.minute);
+  const events = (data.events || []).filter(e => e.matchId === id).sort((a, b) => a.minute - b.minute);
   const motmPlayer = match.motmPlayerId ? data.players.find(p => p.id === match.motmPlayerId) : null;
   const canEdit = data.me?.role === 'super' || data.me?.role === 'referee';
 
@@ -228,7 +227,6 @@ export function MatchDetail({ id }: { id: number }) {
             </span>
           </div>
           {assist && <p className="text-[11px] text-slate-400 mt-0.5">صناعة: {assist.name}</p>}
-          {e.notes && <p className="text-[11px] text-slate-400 mt-0.5">{e.notes}</p>}
         </div>
         {canEdit && (
           <button
@@ -264,7 +262,7 @@ export function MatchDetail({ id }: { id: number }) {
           <span className="flex items-center gap-1.5 text-mint font-medium">
             <Trophy size={14} />{tournament?.name} · الجولة {match.round || '1'}
           </span>
-          <MatchStatus status={match.status} />
+          <MatchStatus match={match} />
         </div>
 
         <div className="grid grid-cols-3 items-center gap-2 md:gap-6 py-2">
@@ -293,7 +291,7 @@ export function MatchDetail({ id }: { id: number }) {
                 </div>
                 {match.status === 'live' && (
                   <div className="mt-2">
-                    <MatchClock match={match} />
+                    <MatchClock match={match} half={data.moderation?.halfMinutes || 45} />
                   </div>
                 )}
                 {match.penaltyHome !== null && match.penaltyAway !== null && (
@@ -314,107 +312,115 @@ export function MatchDetail({ id }: { id: number }) {
         </div>
 
         {motmPlayer && (
-          <div className="mt-6 pt-4 border-t border-white/10 flex items-center justify-between gap-3 bg-amber-500/10 border border-amber-500/20 rounded-xl p-3">
+          <div className="mt-6 pt-4 border-t border-white/10 flex items-center justify-between bg-gold/5 p-3 rounded-xl border border-gold/20">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-300">
-                <Star size={20} className="fill-amber-400" />
-              </div>
+              <span className="w-8 h-8 rounded-full bg-gold/20 text-gold flex items-center justify-center font-bold">
+                <Star size={16} />
+              </span>
               <div>
-                <span className="text-[10px] uppercase tracking-wider text-amber-300 font-bold block">رجل المباراة الرسمي</span>
-                <Link href={`/players/${motmPlayer.id}`} className="font-bold text-sm hover:text-mint text-white">
+                <span className="text-[10px] text-gold font-bold block">رجل المباراة الرسمي (MOTM)</span>
+                <Link href={`/players/${motmPlayer.id}`} className="font-bold text-sm hover:text-mint">
                   {motmPlayer.name}
                 </Link>
               </div>
             </div>
-            <span className="badge badge-gold flex items-center gap-1 text-xs">
-              <Sparkles size={12} />+15 RP
-            </span>
+            <span className="badge badge-gold text-[10px]">⭐ 15+ RP</span>
           </div>
         )}
       </section>
 
-      <div className="flex border-b border-[#233543] mb-6 gap-2 overflow-x-auto">
-        <button
-          onClick={() => setActiveTab('events')}
-          className={`px-4 py-2.5 text-sm font-bold border-b-2 transition-all flex items-center gap-2 shrink-0 ${
-            activeTab === 'events' ? 'border-mint text-mint' : 'border-transparent text-slate-400 hover:text-slate-200'
-          }`}
-        >
-          <Clock3 size={16} />أحداث اللقاء ({events.length})
-        </button>
-        <button
-          onClick={() => setActiveTab('info')}
-          className={`px-4 py-2.5 text-sm font-bold border-b-2 transition-all flex items-center gap-2 shrink-0 ${
-            activeTab === 'info' ? 'border-mint text-mint' : 'border-transparent text-slate-400 hover:text-slate-200'
-          }`}
-        >
-          <Info size={16} />معلومات اللقاء
-        </button>
-        <button
-          onClick={() => setActiveTab('lineup')}
-          className={`px-4 py-2.5 text-sm font-bold border-b-2 transition-all flex items-center gap-2 shrink-0 ${
-            activeTab === 'lineup' ? 'border-mint text-mint' : 'border-transparent text-slate-400 hover:text-slate-200'
-          }`}
-        >
-          <Shirt size={16} />التشكيلة والبوستر
-        </button>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-6">
-          {activeTab === 'events' && (
-            <div className="space-y-6">
-              {canEdit && (
-                <div className="flex justify-end">
-                  <button className="btn btn-primary btn-sm" onClick={() => openForm('event', { matchId: id, teamId: match.homeId, minute: 1, type: 'goal' })}>
-                    <Plus size={14} />تسجيل حدث جديد
-                  </button>
-                </div>
+          <div className="data-toolbar !mb-0">
+            <div className="tabs">
+              <button
+                className={`tab ${activeTab === 'events' ? 'active' : ''}`}
+                onClick={() => setActiveTab('events')}
+              >
+                مجريات اللقاء ({events.length})
+              </button>
+              <button
+                className={`tab ${activeTab === 'info' ? 'active' : ''}`}
+                onClick={() => setActiveTab('info')}
+              >
+                معلومات اللقاء
+              </button>
+              <button
+                className={`tab ${activeTab === 'lineup' ? 'active' : ''}`}
+                onClick={() => setActiveTab('lineup')}
+              >
+                التشكيلات
+              </button>
+              {match.report && (
+                <button
+                  className={`tab ${activeTab === 'report' ? 'active' : ''}`}
+                  onClick={() => setActiveTab('report')}
+                >
+                  التقرير الفني
+                </button>
               )}
+            </div>
+            {canEdit && (
+              <button
+                className="btn btn-primary btn-sm"
+                onClick={() => openForm('event', { matchId: id, teamId: match.homeId })}
+              >
+                <Plus size={14} />إضافة حدث
+              </button>
+            )}
+          </div>
 
+          {activeTab === 'events' && (
+            <div className="panel p-6 space-y-6">
               {events.length === 0 ? (
-                <div className="panel p-8 text-center">
-                  <EmptyState title="لا توجد أحداث مسجلة بعد" description="يتم تسجيل الأهداف والبطاقات والتبديلات مباشرة خلال مجريات المباراة." />
-                </div>
+                <p className="text-center text-sm text-slate-400 py-8">
+                  لم يتم تسجيل أحداث في هذه المواجهة بعد.
+                </p>
               ) : (
-                <>
-                  {secondHalfEvents.length > 0 && (
-                    <div className="panel p-4 space-y-3">
-                      <div className="flex items-center gap-2 text-xs font-bold text-mint pb-2 border-b border-white/5">
-                        <Clock3 size={14} />الشوط الثاني
-                      </div>
-                      {secondHalfEvents.map(renderEvent)}
-                    </div>
-                  )}
-
+                <div className="space-y-6">
                   {firstHalfEvents.length > 0 && (
-                    <div className="panel p-4 space-y-3">
-                      <div className="flex items-center gap-2 text-xs font-bold text-mint pb-2 border-b border-white/5">
-                        <Clock3 size={14} />الشوط الأول
+                    <div className="space-y-3">
+                      <div className="flex items-center gap-2 text-xs font-bold text-slate-400 pb-1 border-b border-white/5">
+                        <Clock3 size={14} className="text-mint" />الشوط الأول
                       </div>
                       {firstHalfEvents.map(renderEvent)}
                     </div>
                   )}
 
+                  {secondHalfEvents.length > 0 && (
+                    <div className="space-y-3">
+                      <div className="flex items-center gap-2 text-xs font-bold text-slate-400 pb-1 border-b border-white/5">
+                        <Clock3 size={14} className="text-mint" />الشوط الثاني
+                      </div>
+                      {secondHalfEvents.map(renderEvent)}
+                    </div>
+                  )}
+
                   {otherEvents.length > 0 && (
-                    <div className="panel p-4 space-y-3">
-                      <div className="flex items-center gap-2 text-xs font-bold text-slate-400 pb-2 border-b border-white/5">
-                        <Flag size={14} />وقائع إدارية أو أحداث غير محددة الدقيقة
+                    <div className="space-y-3">
+                      <div className="flex items-center gap-2 text-xs font-bold text-slate-400 pb-1 border-b border-white/5">
+                        <Flag size={14} className="text-gold" />أحداث ووقائع إدارية
                       </div>
                       {otherEvents.map(renderEvent)}
                     </div>
                   )}
-                </>
+                </div>
               )}
             </div>
           )}
 
           {activeTab === 'info' && (
             <div className="panel p-6 space-y-4">
-              <h3 className="font-bold text-base text-mint border-b border-white/10 pb-3 flex items-center gap-2">
-                <Info size={18} />بطاقة تفاصيل اللقاء
+              <h3 className="font-bold text-base text-slate-200 border-b border-white/10 pb-3 flex items-center gap-2">
+                <Info size={18} className="text-mint" />بطاقة المباراة الرسمية
               </h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+              <div className="grid sm:grid-cols-2 gap-4 text-sm">
+                <div className="p-3 bg-white/5 rounded-xl border border-white/5">
+                  <span className="text-xs text-slate-400 block mb-1">البطولة والمرحلة</span>
+                  <span className="font-bold text-slate-200">
+                    {tournament?.name} · {match.round || 'الجولة الأولى'}
+                  </span>
+                </div>
                 <div className="p-3 bg-white/5 rounded-xl border border-white/5">
                   <span className="text-xs text-slate-400 block mb-1">الملعب</span>
                   <span className="font-bold text-slate-200">{match.stadium || 'ملعب المنار الشعبي'}</span>
@@ -432,18 +438,18 @@ export function MatchDetail({ id }: { id: number }) {
                 <div className="p-3 bg-white/5 rounded-xl border border-white/5">
                   <span className="text-xs text-slate-400 block mb-1">مساعدو الحكم</span>
                   <span className="font-bold text-slate-200">
-                    {[match.assistant1, match.assistant2].filter(Boolean).join(' · ') || 'لم يحدد'}
+                    {match.refereeNames && match.refereeNames.length > 0 ? match.refereeNames.join(' · ') : 'لم يحدد'}
                   </span>
                 </div>
                 <div className="p-3 bg-white/5 rounded-xl border border-white/5">
-                  <span className="text-xs text-slate-400 block mb-1">الحكم الرابع والمشرف</span>
+                  <span className="text-xs text-slate-400 block mb-1">مشرف المباراة</span>
                   <span className="font-bold text-slate-200">
-                    {[match.fourthOfficial, match.supervisor].filter(Boolean).join(' · ') || 'لم يحدد'}
+                    {match.supervisor || 'لم يحدد'}
                   </span>
                 </div>
                 <div className="p-3 bg-white/5 rounded-xl border border-white/5">
                   <span className="text-xs text-slate-400 block mb-1">رقم الكشف الرسمي</span>
-                  <span className="font-bold text-mint font-mono">{match.sheetNo || '—'}</span>
+                  <span className="font-bold text-mint font-mono">{match.sheetNumber || '—'}</span>
                 </div>
               </div>
             </div>
@@ -466,6 +472,15 @@ export function MatchDetail({ id }: { id: number }) {
                 </button>
               </div>
               <LineupBuilder matchId={id} teamId={lineupTeam} />
+            </div>
+          )}
+
+          {activeTab === 'report' && match.report && (
+            <div className="panel p-6 space-y-3">
+              <h3 className="font-bold text-base text-slate-200">تقرير حكم ومراقب اللقاء</h3>
+              <p className="text-sm text-slate-300 leading-relaxed whitespace-pre-line bg-black/20 p-4 rounded-xl border border-white/5">
+                {match.report}
+              </p>
             </div>
           )}
 
