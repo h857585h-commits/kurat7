@@ -1,330 +1,954 @@
 'use client';
-import { MatchClock } from './times';
 import { useState } from 'react';
 import Link from '@/lib/next-shims/link';
-import { MapPin, CalendarDays, Trophy, Pencil, Plus, Download, UserRound, Shirt, ArrowLeft, Clock3, Flag, Goal, RectangleVertical, ArrowLeftRight, Trash2, Share2, ImagePlus, Users, History, Info, ListOrdered, Palette, Newspaper, Star } from 'lucide-react';
+import {
+  Trophy, Download, Plus, CalendarDays, ArrowLeft, Sparkles, Pencil, Goal, ShieldCheck,
+  Square, Handshake, Medal, ListOrdered, GitBranch, Info, Flame, BarChart3, Activity
+} from 'lucide-react';
 import { useApp } from './context';
-import { PageHeading, TeamCrest, EmptyState, Modal, FullLink } from './ui';
-import { MatchRow, MatchStatus, NewsCard, StandingsTable } from './cards';
-import { Comments, ViewCounter } from './engagement';
-import { LineupBuilder } from './lineup';
-import { PlayerProfile } from './player-profile';
-import { calculateTable, playerStats, positionLabels, arabicDate, arabicTime } from '@/lib/stats';
-import { copyText } from '@/lib/utils';
-function PlayerAvatar({ name, photo, className = '' }: { name: string; photo?: string; className?: string }) { return <div className={`player-avatar ${className}`}>{photo ? <img src={photo} alt={name} /> : <span>{name.split(' ').slice(0, 2).map(n => n[0]).join('')}</span>}</div>; }
-export function TeamDetail({ id }: { id: number }) {
-  const { data, openForm, openExport, remove } = useApp(); const team = data.teams.find(t => t.id === id)!; const [tab, setTab] = useState('players'); const [position, setPosition] = useState('all'); const [photo, setPhoto] = useState<{ url: string; caption: string } | null>(null); const canEdit = data.me?.role === 'super' || data.me?.role === 'team' && data.me.teamId === id;
-  const stats = calculateTable(data.matches, [team])[0]; const roster = data.players.filter(p => p.teamId === id && (position === 'all' || p.position === position)); const matches = data.matches.filter(m => m.homeId === id || m.awayId === id).sort((a, b) => b.date.localeCompare(a.date)); const gallery = data.gallery.filter(g => g.teamId === id); const articles = data.news.filter(n => n.teamId === id); const nextMatch = matches.find(m => m.status === 'scheduled');
-  return <><PageHeading eyebrow="هويتنا من هوية الحي" title={team.name}><div className="flex items-center gap-3"><ViewCounter type="team" id={id} views={team.views} />{canEdit && <button className="btn btn-secondary btn-sm" onClick={() => openForm('team', { ...team, achievements: team.achievements.join('\n') })}><Pencil size={14} />تعديل الفريق</button>}</div></PageHeading><section className="panel profile-hero" style={{ borderRight: `4px solid ${team.color}` }}><TeamCrest team={team} size={115} /><div className="flex-1"><div className="flex items-center gap-3"><h1>{team.name}</h1><span className="badge badge-green">فريق شعبي معتمد</span></div><p className="mt-1">{team.neighborhood} <span className="mx-2 opacity-40">•</span> منذ {team.founded}</p><div className="profile-meta"><span><MapPin size={14} />{team.stadium}</span><span><UserRound size={14} />{team.manager}</span><span><Users size={14} />{data.players.filter(p => p.teamId === id).length} لاعباً</span></div></div><div className="flex gap-2 flex-wrap"><button className="btn btn-secondary" onClick={() => openExport({ kind: 'team', teamId: id })}><Download size={15} />بطاقة الفريق</button><button className="btn btn-primary" onClick={() => openExport({ kind: 'lineup', id: nextMatch?.id || matches[0]?.id, teamId: id })}><Download size={16} />بوستر التشكيلة</button></div></section><div className="panel stat-strip team-stat-strip">{[[stats.played, 'لعب'], [stats.won, 'فوز'], [stats.drawn, 'تعادل'], [stats.lost, 'خسارة'], [stats.gf, 'له'], [stats.ga, 'عليه'], [stats.points, 'نقطة']].map(([value, label], i) => <div key={label}><strong className={i === 6 ? 'mint' : ''}>{value}</strong><span>{label}</span></div>)}</div><div className="data-toolbar"><div className="tabs">{[['players', 'اللاعبون'], ['about', 'قصة الفريق'], ['gallery', 'معرض الصور والفيديو'], ['matches', 'المواجهات']].map(([key, label]) => <button key={key} className={`tab ${tab === key ? 'active' : ''}`} onClick={() => setTab(key)}>{label}</button>)}</div>{canEdit && (tab === 'players' || tab === 'gallery') && <button className="btn btn-primary btn-sm" onClick={() => openForm(tab === 'players' ? 'player' : 'gallery', { teamId: id })}><Plus size={14} />{tab === 'players' ? 'إضافة لاعب' : 'إضافة لقطة'}</button>}{tab === 'players' && <select className="input !w-auto !min-h-9 !py-1" value={position} onChange={e => setPosition(e.target.value)} aria-label="مراكز اللاعبين"><option value="all">كل المراكز</option>{Object.entries(positionLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select>}</div>{tab === 'players' ? <div className="player-grid">{roster.map(p => <Link className="panel player-card" href={`/players/${p.id}`} key={p.id}><PlayerAvatar name={p.name} photo={p.photo} /><div><h3>{p.name}</h3><p>{positionLabels[p.position]} · {p.age > 0 ? `${p.age} سنة` : 'عمر غير محدد'}</p></div><span className="player-number">{p.number || '—'}</span></Link>)}</div> : tab === 'about' ? <div className="detail-grid"><div className="panel p-6"><h2 className="panel-title mb-5"><Shirt size={20} className="mint" />حكايتنا داخل الملعب وخارجه</h2><p className="body-copy">{team.bio || 'قصة الفريق تبدأ من شغف أبناء الحي بالكرة.'}</p><div className="flex gap-7 mt-7"><div><span className="text-xs muted block mb-2">القميص الأساسي</span><span className="w-12 h-9 rounded block border border-white/20" style={{ background: team.color }} /></div><div><span className="text-xs muted block mb-2">القميص الاحتياطي</span><span className="w-12 h-9 rounded block border border-white/20" style={{ background: team.awayColor }} /></div></div></div><div className="panel p-6"><h2 className="panel-title mb-5"><Trophy size={20} className="gold" />إنجازات نفخر بها</h2>{team.achievements.length ? team.achievements.map((a, i) => <div className="flex items-center gap-3 py-4 border-b border-slate-600/30 last:border-0" key={i}><Trophy size={20} className="gold" /><span className="text-sm">{a}</span></div>) : <p className="muted text-xs">الفريق يكتب أول فصول الإنجاز.</p>}</div></div> : tab === 'gallery' ? <div className="gallery-grid">{gallery.map(item => <div className="gallery-item" key={item.id}>{item.type === 'video' ? <video src={item.url} controls preload="metadata" aria-label={item.caption} /> : <button className="w-full h-full" onClick={() => setPhoto(item)}><img src={item.url} alt={item.caption} loading="lazy" /></button>}<p className="pointer-events-none">{item.caption}</p>{canEdit && <button className="icon-btn absolute top-2 left-2 !w-7 !h-7" aria-label="حذف اللقطة" onClick={() => remove('gallery.delete', item.id, 'هل تريد حذف هذه اللقطة من المعرض؟')}><Trash2 size={13} /></button>}</div>)}{!gallery.length && <div className="col-span-full panel"><EmptyState title="كل لقطة تحفظ ذكرى" description="أضف صور تدريبات الفريق ومبارياته، أو رابط فيديو من لحظة لا تُنسى." /></div>}</div> : <div className="match-list">{matches.map(m => <MatchRow key={m.id} match={m} />)}</div>}{tab === 'players' && !roster.length && <EmptyState title="لا يوجد لاعبون في هذا المركز" />}{articles.length > 0 && <div className="mt-8"><div className="section-head"><h2><Newspaper size={18} className="mint" />آخر أخبار {team.name}</h2><FullLink href="/news">كل الأخبار</FullLink></div><div className="news-grid">{articles.slice(0, 2).map(n => <NewsCard key={n.id} article={n} />)}</div></div>}{photo && <Modal title={photo.caption} onClose={() => setPhoto(null)} wide><img src={photo.url} alt={photo.caption} className="w-full max-h-[70vh] object-contain rounded-lg" /></Modal>}</>;
-}
-export function MatchDetail({ id }: { id: number }) {
-  const { data, act, openForm, openExport, remove } = useApp();
-  const match = data.matches.find(m => m.id === id)!;
-  const home = data.teams.find(t => t.id === match.homeId)!;
-  const away = data.teams.find(t => t.id === match.awayId)!;
-  const tournament = data.tournaments.find(t => t.id === match.tournamentId);
-  const [tab, setTab] = useState<'events' | 'info' | 'lineup' | 'report'>(match.status === 'scheduled' ? 'info' : 'events');
-  const [lineupTeam, setLineupTeam] = useState(match.homeId);
-  const events = data.events.filter(e => e.matchId === id && e.type !== 'score').sort((a, b) => a.minute - b.minute);
-  const isSuper = data.me?.role === 'super';
-  const officialRef = match.refereeId ? data.referees.find(r => r.id === match.refereeId) : undefined;
-  const canOfficiate = isSuper || Boolean(data.me?.permissions?.canEditMatches) || Boolean(data.me?.permissions?.canRefereeAnyMatch) || (data.me?.role === 'referee' && officialRef?.userId === data.me.id);
+import { PageHeading, TeamCrest, EmptyState, Modal, Spinner } from './ui';
+import { StandingsTable, MatchRow, PlayerTable } from './cards';
+import { arabicDate, playerStats, calculateTable } from '@/lib/stats';
+import type { Match } from '@/lib/data';
+import { roundByes } from '@/lib/fahud-fixtures';
+import { playerRp } from '@/lib/rp';
 
-  // تقسيم الأحداث لشوطين حسب الدقيقة كالتطبيقات العالمية
-  const firstHalfEvents = events.filter(e => e.minute > 0 && e.minute <= 45);
-  const secondHalfEvents = events.filter(e => e.minute > 45);
-  const otherEvents = events.filter(e => e.minute <= 0);
-
-  const motm = match.motmPlayerId ? data.players.find(p => p.id === match.motmPlayerId) : null;
-  const motmTeam = motm ? data.teams.find(t => t.id === motm.teamId) : null;
-
-  const renderEvent = (e: typeof events[0]) => {
-    const player = data.players.find(p => p.id === e.playerId);
-    const assist = data.players.find(p => p.id === e.assistId);
-    const team = data.teams.find(t => t.id === e.teamId);
-    const isHome = e.teamId === home.id;
-
-    return (
-      <div key={e.id} className={`flex items-center gap-3 p-3 rounded-xl border border-[#273a42] bg-[#142329]/80 transition-all hover:border-[#38535e] ${isHome ? 'border-r-4 border-r-mint' : 'border-l-4 border-l-gold'}`}>
-        <span className="w-10 h-10 rounded-full bg-[#1b2f37] border border-[#2d4652] flex items-center justify-center text-xs font-bold text-mint shrink-0 num">
-          {e.minute > 0 ? `${e.minute}′` : '—'}
-        </span>
-        <div className="shrink-0">
-          {e.type === 'goal' ? <span className="p-2 rounded-lg bg-emerald-500/10 text-emerald-400 inline-flex"><Goal size={18} /></span> :
-           e.type === 'yellow' ? <span className="p-2 rounded-lg bg-amber-500/10 text-amber-400 inline-flex"><RectangleVertical size={18} fill="#f59e0b" color="#f59e0b" /></span> :
-           e.type === 'red' ? <span className="p-2 rounded-lg bg-rose-500/10 text-rose-400 inline-flex"><RectangleVertical size={18} fill="#f43f5e" color="#f43f5e" /></span> :
-           e.type === 'sub' ? <span className="p-2 rounded-lg bg-sky-500/10 text-sky-400 inline-flex"><ArrowLeftRight size={18} /></span> :
-           <span className="p-2 rounded-lg bg-red-500/10 text-rose-400 inline-flex"><Goal size={18} /></span>}
-        </div>
-        <div className="flex-1 min-w-0 text-right">
-          <div className="flex items-center gap-2">
-            <Link href={player ? `/players/${player.id}` : '#'} className="text-xs font-bold hover:text-mint truncate">
-              {player?.name || e.recordedName || 'اسم غير مسجل'}
-            </Link>
-            <span className="text-[10px] text-[#8aa1ab]">({team?.name || 'فريق'})</span>
-          </div>
-          <div className="text-[10px] text-[#8aa1ab] mt-0.5">
-            {e.type === 'goal' ? 'هدف ملعوب' :
-             e.type === 'yellow' ? 'بطاقة صفراء' :
-             e.type === 'red' ? 'بطاقة حمراء' :
-             e.type === 'sub' ? 'تبديل' : 'هدف عكسي'}
-            {assist && <span className="mr-2 text-mint">· صناعة: {assist.name}</span>}
-          </div>
-        </div>
-        {canOfficiate && (
-          <button className="text-[#7d939e] hover:text-red-400 p-1" aria-label="حذف الحدث" onClick={() => remove('event.delete', e.id, 'هل تريد حذف هذا الحدث؟')}>
-            <Trash2 size={14} />
-          </button>
-        )}
-      </div>
-    );
-  };
+export function StandingsView() {
+  const { data, openExport } = useApp();
+  const options = data.tournaments.filter(t => t.format !== 'cup' && t.status !== 'archived');
+  const [tournamentId, setTournamentId] = useState<number | undefined>(options[0]?.id);
+  const [group, setGroup] = useState('');
+  const t = data.tournaments.find(t => t.id === Number(tournamentId));
+  const groups = [...new Set(data.matches.filter(m => m.tournamentId === t?.id && m.group).map(m => m.group))];
+  const lastFinished = data.matches
+    .filter(m => m.status === 'finished' && m.tournamentId === t?.id)
+    .sort((a, b) => b.date.localeCompare(a.date))[0];
 
   return (
     <>
-      <PageHeading eyebrow={`${tournament?.name || 'مباراة ودية'} · ${match.round || 'مواجهة الأحياء'}`} title={`${home.name} × ${away.name}`}>
-        <div className="flex gap-2 flex-wrap">
-          <button className="btn btn-primary" onClick={() => openExport({ kind: 'match', id })}><Download size={16} />بوستر المواجهة</button>
-          <button className="btn btn-secondary" onClick={() => openExport({ kind: 'report', id })}><Download size={15} />تقرير المباراة</button>
-          {(isSuper || Boolean(data.me?.permissions?.canEditMatches)) && (
-            <>
-              <button className="btn btn-secondary" onClick={() => openForm('score', match)}><Pencil size={15} />تحديث النتيجة</button>
-              {match.status !== 'finished' && (() => {
-                const p = match.clockPeriod || '';
-                const step = p === 'first' ? ['half', 'نهاية الشوط الأول'] : p === 'half' ? ['second', 'بدء الشوط الثاني'] : p === 'second' ? ['end', 'نهاية المباراة'] : ['first', 'بدء الشوط الأول'];
-                return <button className="btn btn-primary" onClick={() => act('match.clock', { id, step: step[0] })}><Clock3 size={15} />{step[1]}</button>;
-              })()}
-            </>
-          )}
-        </div>
+      <PageHeading
+        eyebrow="كل نقطة وراءها معركة"
+        title="جدول الترتيب"
+        description="النقاط، الأهداف، وفارق الأداء. صورة المنافسة كما هي في الملعب."
+      >
+        <button
+          className="btn btn-primary"
+          onClick={() => openExport({ kind: 'table', id: t?.id, group: group || undefined })}
+        >
+          <Download size={16} />حفظ الجدول كصورة
+        </button>
       </PageHeading>
 
-      {/* بطاقة اللقاء الرئيسية المطابقة لتطبيقات الهواتف */}
-      <section className="panel relative overflow-hidden mb-6 border border-[#2b3c44] shadow-lg">
-        <div className="absolute inset-0 opacity-[.06] bg-cover bg-center pointer-events-none" style={{ backgroundImage: 'url(/images/stadium.jpg)' }} />
-        <div className="relative p-5 sm:p-7">
-          <div className="flex justify-between items-center mb-4">
-            <span className="text-xs font-semibold text-[#8ea4ad] flex items-center gap-1.5"><Trophy size={14} className="gold" />{tournament?.name || 'مباراة ودية'} · {match.round || ''}</span>
-            <MatchStatus match={match} />
-          </div>
-
-          <div className="flex items-center justify-around gap-2 py-4 sm:py-6">
-            <Link href={`/teams/${home.id}`} className="flex flex-col items-center gap-2 flex-1 text-center">
-              <TeamCrest team={home} size={90} />
-              <h2 className="text-base sm:text-xl font-bold">{home.name}</h2>
-              <span className="text-[10px] text-[#7d939e]">{home.neighborhood}</span>
-            </Link>
-
-            <div className="text-center px-2">
-              <div className="text-4xl sm:text-6xl font-black num tracking-widest" dir="ltr">
-                {match.status === 'scheduled' ? <span className="text-2xl sm:text-3xl text-[#6b828c]">VS</span> : <>{match.awayScore}<span className="opacity-30 mx-2">:</span>{match.homeScore}</>}
-              </div>
-              <div className="text-xs font-bold text-mint mt-3">
-                {match.status === 'live' ? <>الدقيقة <MatchClock match={match} half={data.moderation?.halfMinutes || 45} /></> : match.status === 'finished' ? 'انتهت المباراة' : arabicTime(match.time)}
-              </div>
-              {match.penaltyHome !== null && <div className="text-[10px] text-[#8ea4ad] mt-1 num">ركلات الترجيح: {match.penaltyAway} - {match.penaltyHome}</div>}
-            </div>
-
-            <Link href={`/teams/${away.id}`} className="flex flex-col items-center gap-2 flex-1 text-center">
-              <TeamCrest team={away} size={90} />
-              <h2 className="text-base sm:text-xl font-bold">{away.name}</h2>
-              <span className="text-[10px] text-[#7d939e]">{away.neighborhood}</span>
-            </Link>
-          </div>
-
-          <div className="flex justify-center items-center flex-wrap gap-4 pt-4 border-t border-[#2a3c44] text-[11px] text-[#8ea4ad]">
-            <span className="flex items-center gap-1"><CalendarDays size={13} className="text-mint" />{arabicDate(match.date, { weekday: 'long', day: 'numeric', month: 'long' })}</span>
-            <span className="flex items-center gap-1"><Clock3 size={13} className="text-mint" />{arabicTime(match.time)}</span>
-            <span className="flex items-center gap-1"><MapPin size={13} className="text-gold" />{match.stadium || 'ملعب المنار'}</span>
-          </div>
-        </div>
-      </section>
-
-      {/* التبويبات والمحتوى التفصيلي */}
-      <div className="detail-grid">
-        <div>
-          <div className="panel border border-[#2b3c44] overflow-hidden mb-6">
-            <div className="tabs p-2 border-b border-[#2b3c44] bg-[#122127]">
-              {[
-                ['events', 'أحداث اللقاء'],
-                ['info', 'معلومات اللقاء'],
-                ['lineup', 'التشكيلة'],
-                ['report', 'التقرير النهائي']
-              ].map(([key, label]) => (
-                <button key={key} className={`tab flex-1 text-center font-bold text-xs py-2.5 ${tab === key ? 'active' : ''}`} onClick={() => setTab(key as any)}>
-                  {label}
-                </button>
+      <div className="data-toolbar">
+        <div className="flex gap-3 flex-wrap">
+          <select
+            className="input !w-auto !min-w-56"
+            value={tournamentId}
+            onChange={e => {
+              setTournamentId(Number(e.target.value));
+              setGroup('');
+            }}
+            aria-label="اختر البطولة"
+          >
+            {options.map(t => (
+              <option key={t.id} value={t.id}>
+                {t.name} · {t.season}
+              </option>
+            ))}
+          </select>
+          {groups.length > 0 && (
+            <select
+              className="input !w-auto"
+              value={group}
+              onChange={e => setGroup(e.target.value)}
+              aria-label="اختر المجموعة"
+            >
+              <option value="">كل المجموعات</option>
+              {groups.map(g => (
+                <option key={g}>{g}</option>
               ))}
-            </div>
-
-            <div className="p-4 sm:p-6">
-              {/* 1. تبويب الأحداث والـ Timeline */}
-              {tab === 'events' && (
-                <div>
-                  <div className="flex justify-between items-center mb-4">
-                    <h2 className="text-sm font-bold flex items-center gap-2"><Clock3 size={16} className="text-mint" />تسلسل وقائع المباراة</h2>
-                    {canOfficiate && (
-                      <button className="btn btn-secondary btn-sm" onClick={() => openForm('event', { matchId: id, teamId: home.id, playerId: data.players.find(p => p.teamId === home.id)?.id, type: 'goal', minute: match.minute || 1 })}>
-                        <Plus size={13} />تسجيل حدث
-                      </button>
-                    )}
-                  </div>
-
-                  {events.length > 0 ? (
-                    <div className="space-y-6">
-                      {/* الشوط الثاني */}
-                      {secondHalfEvents.length > 0 && (
-                        <div>
-                          <div className="flex items-center gap-3 my-3">
-                            <span className="h-px flex-1 bg-[#2b3c44]" />
-                            <span className="text-[11px] font-bold text-mint bg-[#172a31] px-3 py-1 rounded-full border border-mint/20">الشوط الثاني</span>
-                            <span className="h-px flex-1 bg-[#2b3c44]" />
-                          </div>
-                          <div className="space-y-2.5">
-                            {secondHalfEvents.map(renderEvent)}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* الشوط الأول */}
-                      {firstHalfEvents.length > 0 && (
-                        <div>
-                          <div className="flex items-center gap-3 my-3">
-                            <span className="h-px flex-1 bg-[#2b3c44]" />
-                            <span className="text-[11px] font-bold text-gold bg-[#172a31] px-3 py-1 rounded-full border border-gold/20">الشوط الأول</span>
-                            <span className="h-px flex-1 bg-[#2b3c44]" />
-                          </div>
-                          <div className="space-y-2.5">
-                            {firstHalfEvents.map(renderEvent)}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* وقائع عامة أو كشوفات */}
-                      {otherEvents.length > 0 && (
-                        <div>
-                          <div className="flex items-center gap-3 my-3">
-                            <span className="h-px flex-1 bg-[#2b3c44]" />
-                            <span className="text-[11px] font-bold text-[#8ea4ad] bg-[#172a31] px-3 py-1 rounded-full border border-[#2b3c44]">وقائع إدارية مسجلة</span>
-                            <span className="h-px flex-1 bg-[#2b3c44]" />
-                          </div>
-                          <div className="space-y-2.5">
-                            {otherEvents.map(renderEvent)}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  ) : (
-                    <EmptyState
-                      title={match.status === 'scheduled' ? 'كل الحكاية تبدأ بصافرة الحكم' : 'لم تُسجل أحداث تفصيلية بعد'}
-                      description={match.status === 'scheduled' ? 'ستظهر الأهداف والبطاقات هنا فور تسجيلها من إدارة المنصة.' : 'يمكن لمدير المنصة إضافة الهدافين والبطاقات من زر تسجيل حدث.'}
-                    />
-                  )}
-                </div>
-              )}
-
-              {/* 2. تبويب معلومات اللقاء المطابق للصورة رقم 2 */}
-              {tab === 'info' && (
-                <div className="space-y-3">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {[
-                      ['البطولة', tournament?.name || 'مباراة ودية'],
-                      ['الدور / الجولة', match.round || 'الجولة الرسمية'],
-                      ['ملعب اللقاء', match.stadium || 'ملعب ناحية المنار'],
-                      ['حكم المباراة (الساحة)', match.referee || 'يُحدد لاحقاً'],
-                      ['طاقم التحكيم المساعد', match.refereeNames?.length ? match.refereeNames.join('، ') : 'محدد من لجنة الحكام'],
-                      ['مشرف المباراة', match.supervisor || 'غير محدد'],
-                      ['رقم كشف المباراة', match.sheetNumber ? `كشف رقم #${match.sheetNumber}` : 'غير مدون'],
-                      ['توقيت المباراة', arabicTime(match.time)],
-                      ['تاريخ المباراة', arabicDate(match.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })],
-                    ].map(([label, val]) => (
-                      <div key={label} className="flex justify-between items-center p-3 rounded-xl bg-[#142329] border border-[#273a42]">
-                        <span className="text-xs text-[#8ea4ad]">{label}</span>
-                        <strong className="text-xs font-semibold text-white">{val}</strong>
-                      </div>
-                    ))}
-                  </div>
-
-                  {motm && (
-                    <div className="p-4 mt-4 rounded-xl border border-gold/40 bg-gold/5 flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <TeamCrest team={motmTeam || undefined} size={40} />
-                        <div>
-                          <div className="text-[11px] text-gold font-bold flex items-center gap-1"><Star size={13} />نجم المباراة المعتمد (MOTM)</div>
-                          <Link href={`/players/${motm.id}`} className="text-sm font-bold hover:underline text-white block mt-0.5">{motm.name}</Link>
-                          <span className="text-[10px] text-[#8ea4ad]">{motmTeam?.name}</span>
-                        </div>
-                      </div>
-                      <span className="badge badge-gold font-black">⭐ 15+ RP</span>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* 3. تبويب التشكيلة */}
-              {tab === 'lineup' && (
-                <div>
-                  <div className="flex justify-center gap-3 mb-6">
-                    {[home, away].map(t => (
-                      <button key={t.id} className={`tab flex items-center gap-2 ${lineupTeam === t.id ? 'active' : ''}`} onClick={() => setLineupTeam(t.id)}>
-                        <TeamCrest team={t} size={24} />{t.name}
-                      </button>
-                    ))}
-                  </div>
-                  <LineupBuilder key={lineupTeam} matchId={id} teamId={lineupTeam} />
-                </div>
-              )}
-
-              {/* 4. تبويب التقرير النهائي */}
-              {tab === 'report' && (
-                <div>
-                  <h2 className="panel-title mb-4"><Newspaper size={19} className="mint" />تقرير صافرة النهاية</h2>
-                  {match.status !== 'finished' ? (
-                    <EmptyState title="التقرير يُكتب بعد المباراة" description="النتيجة والملخص سيظهران هنا بعد نهاية المواجهة." />
-                  ) : (
-                    <p className="body-copy leading-relaxed">{match.report || 'انتهت المواجهة رسمياً. سيُضاف تقرير المشرف قريباً.'}</p>
-                  )}
-                  {(isSuper || Boolean(data.me?.permissions?.canEditMatches)) && match.status === 'finished' && (
-                    <button className="btn btn-secondary btn-sm mt-5" onClick={() => openForm('score', match)}><Pencil size={14} />تعديل التقرير</button>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-
-          <Comments targetType="match" targetId={id} />
-        </div>
-
-        {/* الشريط الجانبي للشاشات الكبيرة */}
-        <aside className="space-y-5">
-          <div className="panel p-5 border border-[#2b3c44]">
-            <h2 className="panel-title mb-4"><Info size={17} className="mint" />نظرة سريعة</h2>
-            <dl className="flex flex-col gap-3 text-xs">
-              <div className="flex justify-between"><dt className="text-[#8ea4ad]">البطولة</dt><dd className="font-semibold">{tournament?.name || 'مباراة ودية'}</dd></div>
-              <div className="flex justify-between"><dt className="text-[#8ea4ad]">الملعب</dt><dd className="font-semibold">{match.stadium || 'ملعب المنار'}</dd></div>
-              <div className="flex justify-between"><dt className="text-[#8ea4ad]">الحكم</dt><dd className="font-semibold text-gold">{match.referee || 'يُحدد لاحقاً'}</dd></div>
-            </dl>
-            <div className="mt-4 pt-3 border-t border-[#2b3c44] flex justify-between items-center">
-              <ViewCounter type="match" id={id} views={match.views} />
-              <button className="text-link !text-[11px]" onClick={() => openExport({ kind: 'match', id })}>احفظ البوستر<Download size={12} /></button>
-            </div>
-          </div>
-
-          {tournament && tournament.format !== 'cup' && (
-            <div className="panel border border-[#2b3c44]">
-              <div className="panel-head border-b border-[#2b3c44]"><h3 className="text-xs flex gap-2 items-center font-bold"><Trophy size={15} className="gold" />صورة الصدارة</h3></div>
-              <StandingsTable compact tournamentId={tournament.id} limit={5} teamIds={[home.id, away.id]} />
-              <div className="p-3 text-center"><FullLink href={`/tournaments/${tournament.id}`}>جدول ترتيب البطولة الكامل</FullLink></div>
-            </div>
+            </select>
           )}
-        </aside>
+        </div>
+        <span className="text-[11px] muted flex items-center gap-2">
+          <span className="live-dot mint !w-1 !h-1" />يتحدث تلقائياً بعد اعتماد النتائج
+        </span>
+      </div>
+
+      {t?.format === 'groups' && !group ? (
+        <div className="grid lg:grid-cols-2 gap-5">
+          {groups.map(g => (
+            <div className="panel" key={g}>
+              <div className="panel-head">
+                <h2 className="panel-title">
+                  <Trophy size={17} className="gold" />{g}
+                </h2>
+                <button
+                  className="icon-btn"
+                  aria-label={`تصدير ${g}`}
+                  onClick={() => openExport({ kind: 'table', id: t.id, group: g })}
+                >
+                  <Download size={15} />
+                </button>
+              </div>
+              <StandingsTable tournamentId={t.id} group={g} compact />
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="panel">
+          <div className="panel-head">
+            <h2 className="panel-title">
+              <Trophy size={20} className="gold" />{t?.name || 'دوري الأحياء'}
+              {group && <span className="badge badge-gold">{group}</span>}
+            </h2>
+            <span className="badge badge-muted">{t?.season || 'الموسم الحالي'}</span>
+          </div>
+          <StandingsTable tournamentId={t?.id} group={group || undefined} />
+          <div className="p-5 border-t border-slate-600/30 flex flex-wrap justify-between gap-3 text-[11px] muted">
+            <span className="flex items-center gap-2">
+              <span className="w-2 h-2 bg-mint rounded-sm" />مراكز الصدارة
+            </span>
+            <span>الفوز 3 نقاط · التعادل نقطة · الخسارة صفر</span>
+            <span>الترتيب: النقاط، فارق الأهداف، ثم الأهداف المسجلة</span>
+          </div>
+        </div>
+      )}
+
+      <div className="flex items-center gap-2 mt-5 text-[11px] muted">
+        <Info size={14} />
+        {lastFinished
+          ? `آخر نتيجة معتمدة: ${arabicDate(lastFinished.date)}`
+          : 'لم تُعتمد نتائج في هذه البطولة بعد.'}
+        <Link href={t ? `/tournaments/${t.id}` : '/tournaments'} className="text-link mr-auto">
+          كل تفاصيل البطولة<ArrowLeft size={13} />
+        </Link>
       </div>
     </>
   );
 }
 
-export function PlayerDetail({ id }: { id: number }) { return <PlayerProfile id={id} />; }
-export function NewsDetail({ id }: { id: number }) {
-  const { data, openForm, notify, remove } = useApp(); const article = data.news.find(n => n.id === id)!; const team = data.teams.find(t => t.id === article.teamId); const canEdit = data.me?.role === 'super' || data.me?.role === 'team' && data.me.teamId === article.teamId;
-  return <><div className="max-w-4xl mx-auto"><Link href="/news" className="text-link mb-5"><ArrowLeft size={14} className="rotate-180" />العودة إلى الأخبار</Link><div className="flex items-center justify-between mb-4"><span className="badge badge-green">{article.category}</span><ViewCounter type="news" id={id} views={article.views} /></div><h1 className="text-2xl sm:text-3xl leading-[1.9]">{article.title}</h1><p className="muted text-sm leading-8 mt-3">{article.excerpt}</p><div className="flex flex-wrap items-center gap-5 my-5 text-xs muted"><span className="flex items-center gap-2"><CalendarDays size={14} />{arabicDate(article.createdAt.toISOString(), { day: 'numeric', month: 'long', year: 'numeric' })}</span>{team && <Link href={`/teams/${team.id}`} className="flex items-center gap-2"><TeamCrest team={team} size={24} />{team.name}</Link>}<button className="text-link mr-auto" onClick={async () => { try { await copyText(window.location.href); notify('تم نسخ رابط الخبر. شاركه مع الجماهير!'); } catch { notify('تعذّر نسخ الرابط، انسخه من شريط العنوان', true); } }}><Share2 size={14} />مشاركة الخبر</button>{canEdit && <><button className="icon-btn" aria-label="تعديل الخبر" onClick={() => openForm('news', article)}><Pencil size={15} /></button><button className="icon-btn" aria-label="حذف الخبر" onClick={() => remove('news.delete', id, 'هل تريد حذف هذا الخبر وتعليقاته؟')}><Trash2 size={15} /></button></>}</div><img src={article.image} alt={article.title} className="w-full max-h-[440px] object-cover rounded-xl border border-slate-600/40" /><article className="panel p-6 sm:p-8 mt-6"><p className="body-copy !text-[15px] !leading-[2.5]">{article.body}</p><div className="mt-8 pt-5 border-t border-slate-600/30 flex items-center gap-3"><img src="/icon.svg" alt="منصة كرة المنار" width={32} height={36} /><div><strong className="text-xs">تحرير منصة كرة المنار</strong><p className="text-[10px] muted mt-1">من المنار، نروي حكاية الكرة الشعبية.</p></div></div></article><Comments targetType="news" targetId={id} /><div className="mt-8"><div className="section-head"><h2>اقرأ أيضاً</h2><FullLink href="/news">كل الحكايات</FullLink></div><div className="news-grid">{data.news.filter(n => n.id !== id).slice(0, 2).map(n => <NewsCard key={n.id} article={n} />)}</div></div></div></>;
+const tierClass: Record<string, string> = { gold: 'badge-gold', silver: 'badge-muted', bronze: 'badge-green' };
+
+function RpBoard({ tournamentId }: { tournamentId?: number }) {
+  const { data } = useApp();
+  const rows = playerRp(data, tournamentId).filter(r => r.rp !== 0 || r.played > 0).slice(0, 50);
+
+  return (
+    <div className="panel">
+      <div className="panel-head">
+        <h2 className="panel-title">
+          <Medal size={18} className="gold" />ترتيب نقاط اللاعبين RP
+        </h2>
+        <span className="text-[10px] muted">من المباريات المكتملة فقط</span>
+      </div>
+      {rows.length ? (
+        <div className="table-wrap">
+          <table className="standings-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th className="!text-right">اللاعب</th>
+                <th>الفريق</th>
+                <th>الرتبة</th>
+                <th>لعب</th>
+                <th className="mint">RP</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map(r => (
+                <tr key={r.id}>
+                  <td className={r.rank === 1 ? 'gold' : 'muted'}>{r.rank}</td>
+                  <td>
+                    <Link className="team-cell" href={`/players/${r.id}`}>
+                      <span className="avatar !w-8 !h-8 !text-xs">{r.name.slice(0, 1)}</span>
+                      <span>{r.name}</span>
+                    </Link>
+                  </td>
+                  <td className="muted">{data.teams.find(t => t.id === r.teamId)?.name || 'لاعب حر'}</td>
+                  <td>
+                    <span className={`badge ${tierClass[r.tier.id]}`}>{r.tier.label}</span>
+                    {r.star && (
+                      <span className="badge badge-gold mr-1">
+                        <Sparkles size={11} />نجم المنار
+                      </span>
+                    )}
+                  </td>
+                  <td className="muted">{r.played}</td>
+                  <td>
+                    <strong className="mint text-base">{r.rp}</strong>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <div className="empty">
+          <Medal size={30} />
+          <p>تظهر نقاط RP بعد اعتماد نتائج المباريات.</p>
+        </div>
+      )}
+      <p className="text-[11px] muted p-5 border-t border-slate-600/30 leading-7">
+        مشاركة +5 · هدف +10 (مدافع أو حارس +15) · صناعة +7 · رجل المباراة +15 · شباك نظيفة +10 · فوز +5 · صفراء −3 · حمراء −8 · هدف بالخطأ −5. الرتب: برونزي حتى 50، فضي حتى 150، ذهبي فوق 150، وأول 10 «نجم المنار».
+      </p>
+    </div>
+  );
+}
+
+export function TournamentStatsOverview({ tournamentId }: { tournamentId?: number }) {
+  const { data } = useApp();
+  const allMatches = data.matches.filter(m => !tournamentId || m.tournamentId === tournamentId);
+  const finished = allMatches.filter(m => m.status === 'finished');
+  const finishedIds = new Set(finished.map(m => m.id));
+
+  // أهداف وبطاقات
+  const totalGoals = finished.reduce((sum, m) => sum + m.homeScore + m.awayScore, 0);
+  const goalsPerMatch = finished.length ? (totalGoals / finished.length).toFixed(2) : '0.00';
+  const yellowCards = data.events.filter(e => e.type === 'yellow' && finishedIds.has(e.matchId)).length;
+  const redCards = data.events.filter(e => e.type === 'red' && finishedIds.has(e.matchId)).length;
+
+  // شباك نظيفة
+  const cleanSheetsMatches = finished.filter(m => m.homeScore === 0 || m.awayScore === 0).length;
+
+  // فرق البطولة
+  const tourney = tournamentId ? data.tournaments.find(t => t.id === tournamentId) : null;
+  const participatingTeams = tourney
+    ? data.teams.filter(t => tourney.teamIds.includes(t.id))
+    : data.teams.filter(t => t.approved);
+
+  const tableRows = calculateTable(data.matches, participatingTeams, tournamentId);
+  const playedRows = tableRows.filter(r => r.played > 0);
+
+  // الأقوى هجوماً ودفاعاً
+  const bestAttack = [...playedRows].sort((a, b) => b.gf - a.gf || (b.gf / (b.played || 1)) - (a.gf / (a.played || 1)))[0];
+  const bestDefense = [...playedRows].sort((a, b) => a.ga - b.ga || (a.ga / (a.played || 1)) - (b.ga / (b.played || 1)))[0];
+
+  // شباك نظيفة لكل فريق
+  const teamCleanSheets = playedRows.map(r => {
+    const cs = finished.filter(m => (m.homeId === r.teamId && m.awayScore === 0) || (m.awayId === r.teamId && m.homeScore === 0)).length;
+    return { teamId: r.teamId, cleanSheets: cs };
+  }).sort((a, b) => b.cleanSheets - a.cleanSheets);
+  const topCleanSheetTeam = teamCleanSheets[0];
+
+  // أكبر فوز
+  let biggestWin: { match: Match; diff: number; winnerId: number } | null = null;
+  finished.forEach(m => {
+    const diff = Math.abs(m.homeScore - m.awayScore);
+    if (diff > 0 && (!biggestWin || diff > biggestWin.diff)) {
+      biggestWin = {
+        match: m,
+        diff,
+        winnerId: m.homeScore > m.awayScore ? m.homeId : m.awayId,
+      };
+    }
+  });
+
+  // اللعب النظيف (أقل بطاقات)
+  const teamCards = playedRows.map(r => {
+    const teamEvents = data.events.filter(e => e.teamId === r.teamId && finishedIds.has(e.matchId));
+    const yellow = teamEvents.filter(e => e.type === 'yellow').length;
+    const red = teamEvents.filter(e => e.type === 'red').length;
+    const points = yellow * 1 + red * 3;
+    return { teamId: r.teamId, yellow, red, points, played: r.played, avg: points / (r.played || 1) };
+  }).sort((a, b) => a.avg - b.avg);
+  const fairPlayTeam = teamCards[0];
+
+  // هدافو البطولة
+  const pStats = playerStats(data, tournamentId);
+  const topScorer = [...pStats].sort((a, b) => b.goals - a.goals || b.played - a.played)[0];
+  const topAssist = [...pStats].sort((a, b) => b.assists - a.assists || b.played - a.played)[0];
+
+  const bestAttackTeam = bestAttack ? data.teams.find(t => t.id === bestAttack.teamId) : null;
+  const bestDefenseTeam = bestDefense ? data.teams.find(t => t.id === bestDefense.teamId) : null;
+  const csTeam = topCleanSheetTeam ? data.teams.find(t => t.id === topCleanSheetTeam.teamId) : null;
+  const fairTeam = fairPlayTeam ? data.teams.find(t => t.id === fairPlayTeam.teamId) : null;
+  const biggestWinTeam = biggestWin ? data.teams.find(t => t.id === biggestWin.winnerId) : null;
+
+  return (
+    <div className="flex flex-col gap-6">
+      {/* 1. أرقام ومؤشرات البطولة العامة */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="panel p-5 flex flex-col justify-between border-mint/20 bg-gradient-to-br from-[#12281f] to-[#0c1b15]">
+          <div className="flex items-center justify-between mb-3 text-xs muted">
+            <span>المواجهات المكتملة</span>
+            <Activity size={16} className="mint" />
+          </div>
+          <div>
+            <strong className="text-3xl font-black text-slate-100 num">{finished.length}</strong>
+            <span className="text-xs muted mr-2">من أصل {allMatches.length}</span>
+          </div>
+          <div className="mt-3 text-[10px] text-mint font-medium">
+            {allMatches.length ? Math.round((finished.length / allMatches.length) * 100) : 0}% نسبة الاكتمال
+          </div>
+        </div>
+
+        <div className="panel p-5 flex flex-col justify-between border-gold/20 bg-gradient-to-br from-[#232b1a] to-[#12190e]">
+          <div className="flex items-center justify-between mb-3 text-xs muted">
+            <span>إجمالي الأهداف</span>
+            <Goal size={16} className="gold" />
+          </div>
+          <div>
+            <strong className="text-3xl font-black text-gold num">{totalGoals}</strong>
+            <span className="text-xs muted mr-2">هدفاً مسجلاً</span>
+          </div>
+          <div className="mt-3 text-[10px] gold font-medium">
+            معدل {goalsPerMatch} هدف لكل مواجهة
+          </div>
+        </div>
+
+        <div className="panel p-5 flex flex-col justify-between border-slate-600/30 bg-[#122027]">
+          <div className="flex items-center justify-between mb-3 text-xs muted">
+            <span>الشباك النظيفة</span>
+            <ShieldCheck size={16} className="mint" />
+          </div>
+          <div>
+            <strong className="text-3xl font-black text-slate-100 num">{cleanSheetsMatches}</strong>
+            <span className="text-xs muted mr-2">مباراة</span>
+          </div>
+          <div className="mt-3 text-[10px] text-mint font-medium">
+            شباك نظيفة في {finished.length ? Math.round((cleanSheetsMatches / finished.length) * 100) : 0}% من المباريات
+          </div>
+        </div>
+
+        <div className="panel p-5 flex flex-col justify-between border-red-500/20 bg-gradient-to-br from-[#261617] to-[#180f10]">
+          <div className="flex items-center justify-between mb-3 text-xs muted">
+            <span>إجمالي البطاقات</span>
+            <Square size={15} className="text-red-400" />
+          </div>
+          <div>
+            <strong className="text-3xl font-black text-red-300 num">{yellowCards + redCards}</strong>
+            <span className="text-xs muted mr-2">بطاقة ملونة</span>
+          </div>
+          <div className="mt-3 text-[10px] text-red-300 flex items-center gap-2">
+            <span className="gold font-bold">{yellowCards} صفراء</span>
+            <span>·</span>
+            <span className="text-red-400 font-bold">{redCards} حمراء</span>
+          </div>
+        </div>
+      </div>
+
+      {/* 2. سجلات وأرقام قياسية للأندية */}
+      <div className="panel p-6">
+        <div className="panel-head mb-5">
+          <h2 className="panel-title flex items-center gap-2 text-base">
+            <Flame size={18} className="gold" />
+            سجلات وأرقام الأندية القياسية
+          </h2>
+          <span className="text-[11px] muted">تعتمد على المباريات المكتملة والمعتمدة</span>
+        </div>
+
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {/* أقوى هجوم */}
+          <div className="p-4 rounded-xl bg-[#16272e] border border-slate-700/50 flex items-center gap-4">
+            <TeamCrest team={bestAttackTeam} size={46} />
+            <div className="flex-1 min-w-0">
+              <span className="text-[10px] muted block mb-1">الأقوى هجوماً 🔥</span>
+              <Link href={bestAttackTeam ? `/teams/${bestAttackTeam.id}` : '#'} className="font-bold text-sm truncate hover:text-mint block">
+                {bestAttackTeam?.name || '—'}
+              </Link>
+              <div className="text-xs text-mint font-semibold mt-1">
+                {bestAttack?.gf || 0} أهداف <span className="text-[10px] text-slate-400 font-normal">({bestAttack?.played ? (bestAttack.gf / bestAttack.played).toFixed(1) : 0} / لقاء)</span>
+              </div>
+            </div>
+          </div>
+
+          {/* أقوى دفاع */}
+          <div className="p-4 rounded-xl bg-[#16272e] border border-slate-700/50 flex items-center gap-4">
+            <TeamCrest team={bestDefenseTeam} size={46} />
+            <div className="flex-1 min-w-0">
+              <span className="text-[10px] muted block mb-1">الأقوى دفاعاً 🛡️</span>
+              <Link href={bestDefenseTeam ? `/teams/${bestDefenseTeam.id}` : '#'} className="font-bold text-sm truncate hover:text-mint block">
+                {bestDefenseTeam?.name || '—'}
+              </Link>
+              <div className="text-xs text-mint font-semibold mt-1">
+                استقبل {bestDefense?.ga || 0} فقط <span className="text-[10px] text-slate-400 font-normal">({bestDefense?.played ? (bestDefense.ga / bestDefense.played).toFixed(1) : 0} / لقاء)</span>
+              </div>
+            </div>
+          </div>
+
+          {/* الأكثر شباكاً نظيفة */}
+          <div className="p-4 rounded-xl bg-[#16272e] border border-slate-700/50 flex items-center gap-4">
+            <TeamCrest team={csTeam} size={46} />
+            <div className="flex-1 min-w-0">
+              <span className="text-[10px] muted block mb-1">الأكثر شباكاً نظيفة 🧤</span>
+              <Link href={csTeam ? `/teams/${csTeam.id}` : '#'} className="font-bold text-sm truncate hover:text-mint block">
+                {csTeam?.name || '—'}
+              </Link>
+              <div className="text-xs gold font-semibold mt-1">
+                {topCleanSheetTeam?.cleanSheets || 0} شباك نظيفة
+              </div>
+            </div>
+          </div>
+
+          {/* أكبر فوز */}
+          <div className="p-4 rounded-xl bg-[#16272e] border border-slate-700/50 flex items-center gap-4">
+            <TeamCrest team={biggestWinTeam} size={46} />
+            <div className="flex-1 min-w-0">
+              <span className="text-[10px] muted block mb-1">أعلى نتيجة فوز ⚡</span>
+              {biggestWin ? (
+                <>
+                  <Link href={`/matches/${biggestWin.match.id}`} className="font-bold text-sm truncate hover:text-mint block">
+                    {data.teams.find(t => t.id === biggestWin?.match.homeId)?.name} {biggestWin.match.homeScore} : {biggestWin.match.awayScore} {data.teams.find(t => t.id === biggestWin?.match.awayId)?.name}
+                  </Link>
+                  <div className="text-xs gold font-semibold mt-1">
+                    فارق {biggestWin.diff} أهداف
+                  </div>
+                </>
+              ) : (
+                <span className="text-xs muted">لم تسجل نتائج بعد</span>
+              )}
+            </div>
+          </div>
+
+          {/* اللعب النظيف */}
+          <div className="p-4 rounded-xl bg-[#16272e] border border-slate-700/50 flex items-center gap-4">
+            <TeamCrest team={fairTeam} size={46} />
+            <div className="flex-1 min-w-0">
+              <span className="text-[10px] muted block mb-1">جائزة اللعب النظيف 🕊️</span>
+              <Link href={fairTeam ? `/teams/${fairTeam.id}` : '#'} className="font-bold text-sm truncate hover:text-mint block">
+                {fairTeam?.name || '—'}
+              </Link>
+              <div className="text-xs text-mint font-semibold mt-1">
+                {fairPlayTeam?.yellow || 0} صفراء · {fairPlayTeam?.red || 0} حمراء
+              </div>
+            </div>
+          </div>
+
+          {/* معدل التسجيل والتهديف */}
+          <div className="p-4 rounded-xl bg-[#16272e] border border-slate-700/50 flex items-center gap-4">
+            <div className="w-11 h-11 rounded-lg bg-gold/10 text-gold flex items-center justify-center font-black">
+              ⚽
+            </div>
+            <div className="flex-1 min-w-0">
+              <span className="text-[10px] muted block mb-1">غزارة الأهداف</span>
+              <span className="font-bold text-sm block text-slate-200">
+                {goalsPerMatch} هدفاً / مباراة
+              </span>
+              <span className="text-[11px] muted block mt-0.5">
+                معدل هجومي يعكس حماس المباريات
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* 3. نجوم البطولة الأوائل (الهداف + صانع اللعب) */}
+      <div className="grid md:grid-cols-2 gap-5">
+        {topScorer && topScorer.goals > 0 && (
+          <div className="panel p-5 bg-gradient-to-l from-[#1e342a] to-[#121f24] border-mint/30 flex items-center gap-5">
+            <div className="avatar !w-16 !h-16 !text-2xl !bg-mint/10 !text-mint !border-mint/30">
+              {topScorer.name.slice(0, 1)}
+            </div>
+            <div className="flex-1 min-w-0">
+              <span className="badge badge-green text-[10px] mb-1">
+                <Goal size={11} className="ml-1 inline" />هداف البطولة الحالي
+              </span>
+              <Link href={`/players/${topScorer.id}`}>
+                <h3 className="text-lg font-bold hover:text-mint truncate">{topScorer.name}</h3>
+              </Link>
+              <span className="text-xs muted block mt-1">
+                {data.teams.find(t => t.id === topScorer.teamId)?.name}
+              </span>
+            </div>
+            <div className="text-center px-4 border-r border-slate-700/50">
+              <strong className="block text-4xl font-black mint num">{topScorer.goals}</strong>
+              <span className="text-[10px] muted">أهداف</span>
+            </div>
+          </div>
+        )}
+
+        {topAssist && topAssist.assists > 0 && (
+          <div className="panel p-5 bg-gradient-to-l from-[#282f1e] to-[#151f22] border-gold/30 flex items-center gap-5">
+            <div className="avatar !w-16 !h-16 !text-2xl !bg-gold/10 !text-gold !border-gold/30">
+              {topAssist.name.slice(0, 1)}
+            </div>
+            <div className="flex-1 min-w-0">
+              <span className="badge badge-gold text-[10px] mb-1">
+                <Handshake size={11} className="ml-1 inline" />الأكثر صناعة للأهداف
+              </span>
+              <Link href={`/players/${topAssist.id}`}>
+                <h3 className="text-lg font-bold hover:text-mint truncate">{topAssist.name}</h3>
+              </Link>
+              <span className="text-xs muted block mt-1">
+                {data.teams.find(t => t.id === topAssist.teamId)?.name}
+              </span>
+            </div>
+            <div className="text-center px-4 border-r border-slate-700/50">
+              <strong className="block text-4xl font-black gold num">{topAssist.assists}</strong>
+              <span className="text-[10px] muted">صناعة</span>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function StatisticsView() {
+  const { data } = useApp();
+  const [mode, setMode] = useState('overview');
+  const [tournamentId, setTournamentId] = useState('all');
+
+  const selectedTourneyId = tournamentId === 'all' ? undefined : Number(tournamentId);
+  const stats = playerStats(data, selectedTourneyId);
+  const sorted = [...stats].sort((a, b) => Number(b[mode as keyof typeof b]) - Number(a[mode as keyof typeof a]));
+  const leader = sorted[0];
+  const team = data.teams.find(t => t.id === leader?.teamId);
+
+  const tabs = [
+    { id: 'overview', label: 'ملخص وسجلات البطولة', icon: BarChart3 },
+    { id: 'rp', label: 'ترتيب RP', icon: Medal },
+    { id: 'goals', label: 'الهدافون', icon: Goal },
+    { id: 'assists', label: 'صنّاع الأهداف', icon: Handshake },
+    { id: 'cleanSheets', label: 'الشباك النظيفة', icon: ShieldCheck },
+    { id: 'yellow', label: 'البطاقات الصفراء', icon: Square },
+    { id: 'red', label: 'البطاقات الحمراء', icon: Square },
+  ];
+
+  return (
+    <>
+      <PageHeading
+        eyebrow="الأرقام تحكي حكاية الميدان"
+        title="أبطال وإحصاءات البطولة"
+        description="سجلات الفرق، قائمة الهدافين، صلابة الدفاع، ونقاط تصنيف RP."
+      />
+
+      <div className="data-toolbar">
+        <div className="tabs overflow-x-auto scrollbar-none">
+          {tabs.map(tab => (
+            <button
+              key={tab.id}
+              className={`tab flex items-center gap-2 whitespace-nowrap ${mode === tab.id ? 'active' : ''}`}
+              onClick={() => setMode(tab.id)}
+            >
+              <tab.icon
+                size={14}
+                className={
+                  tab.id === 'yellow'
+                    ? 'gold'
+                    : tab.id === 'red'
+                    ? 'text-red-400'
+                    : tab.id === 'overview'
+                    ? 'mint'
+                    : ''
+                }
+              />
+              {tab.label}
+            </button>
+          ))}
+        </div>
+        <select
+          className="input !w-auto"
+          value={tournamentId}
+          onChange={e => setTournamentId(e.target.value)}
+          aria-label="إحصاءات البطولة"
+        >
+          <option value="all">كل البطولات</option>
+          {data.tournaments.map(t => (
+            <option key={t.id} value={t.id}>
+              {t.name}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {mode === 'overview' ? (
+        <TournamentStatsOverview tournamentId={selectedTourneyId} />
+      ) : mode === 'rp' ? (
+        <RpBoard tournamentId={selectedTourneyId} />
+      ) : (
+        <>
+          {leader && Number(leader[mode as keyof typeof leader]) > 0 && (
+            <div className="panel p-6 mb-6 flex flex-wrap items-center gap-6 bg-gradient-to-l from-[#20392e] to-[#19272e]">
+              <div className="avatar !w-20 !h-20 !text-3xl !border-gold/40 !bg-gold/10 !text-gold">
+                {leader.name.slice(0, 1)}
+              </div>
+              <div className="flex-1">
+                <span className="badge badge-gold mb-2">
+                  <Medal size={12} />
+                  {tabs.find(t => t.id === mode)?.label} · المركز الأول
+                </span>
+                <Link href={`/players/${leader.id}`}>
+                  <h2 className="text-2xl hover:text-mint">{leader.name}</h2>
+                </Link>
+                <span className="flex items-center gap-2 text-xs muted mt-2">
+                  <TeamCrest team={team} size={23} />
+                  {team?.name}
+                </span>
+              </div>
+              <div className="text-center px-8">
+                <strong className="block text-5xl font-black mint num">
+                  {String(leader[mode as keyof typeof leader])}
+                </strong>
+                <span className="text-xs muted">{tabs.find(t => t.id === mode)?.label}</span>
+              </div>
+            </div>
+          )}
+
+          <div className="panel">
+            <div className="panel-head">
+              <h2 className="panel-title">
+                <ListOrdered size={18} className="mint" />
+                ترتيب {tabs.find(t => t.id === mode)?.label}
+              </h2>
+              <span className="text-[10px] muted">من المباريات المكتملة فقط</span>
+            </div>
+            <PlayerTable players={stats} mode={mode} limit={25} />
+          </div>
+        </>
+      )}
+
+      <p className="text-[11px] muted mt-4 flex items-center gap-2">
+        <Info size={14} />
+        تُحتسب الإحصاءات والأرقام القياسية تلقائياً من تقارير المباريات المكتملة والمعتمدة.
+      </p>
+    </>
+  );
+}
+
+function BracketMatch({ match, pending, pendingLabels }: { match: Match; pending: boolean; pendingLabels?: string[] }) {
+  const { data } = useApp();
+  const home = data.teams.find(t => t.id === match.homeId);
+  const away = data.teams.find(t => t.id === match.awayId);
+  const bye = match.homeId === match.awayId;
+  const winner =
+    match.homeScore > match.awayScore
+      ? match.homeId
+      : match.awayScore > match.homeScore
+      ? match.awayId
+      : (match.penaltyHome || 0) > (match.penaltyAway || 0)
+      ? match.homeId
+      : match.awayId;
+
+  return (
+    <Link href={`/matches/${match.id}`} className="bracket-match hover:border-mint/60 transition-colors">
+      <div className="text-[9px] muted flex justify-between mb-2">
+        <span>{pending ? 'بانتظار نتائج المجموعات' : arabicDate(match.date)}</span>
+        <span>{match.status === 'finished' ? 'انتهت' : match.status === 'live' ? 'مباشر' : 'لم تبدأ'}</span>
+      </div>
+      {[home, away].map((t, i) => (
+        <div key={i} className={`bracket-team ${match.status === 'finished' && winner === t?.id ? 'mint' : ''}`}>
+          <TeamCrest team={pending ? undefined : t} size={26} />
+          <span>{pending ? pendingLabels?.[i] : t?.name}</span>
+          <strong>{match.status === 'scheduled' || pending ? '–' : i === 0 ? match.homeScore : match.awayScore}</strong>
+        </div>
+      ))}
+      {bye && <div className="text-[9px] gold mt-2">تأهل مباشر إلى الدور التالي</div>}
+      {match.penaltyHome !== null && match.status === 'finished' && (
+        <div className="text-[9px] muted mt-2 text-center">
+          ركلات الترجيح: {match.penaltyAway} - {match.penaltyHome}
+        </div>
+      )}
+    </Link>
+  );
+}
+
+export function TournamentDetail({ id }: { id: number }) {
+  const { data, openForm, openExport, act } = useApp();
+  const t = data.tournaments.find(t => t.id === id)!;
+  const [tab, setTab] = useState(t.format === 'cup' ? 'bracket' : t.format === 'groups' ? 'groups' : 'table');
+  const [confirm, setConfirm] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const matches = data.matches
+    .filter(m => m.tournamentId === id)
+    .sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
+  const groups = [...new Set(matches.filter(m => m.group).map(m => m.group))];
+  const stages = ['round32', 'round16', 'quarter', 'semi', 'final'].filter(stage => matches.some(m => m.stage === stage));
+  const groupPending = matches.some(m => m.stage === 'group' && m.status !== 'finished');
+  const final = matches.find(m => m.stage === 'final' && m.status === 'finished');
+  const champion = final
+    ? data.teams.find(
+        team =>
+          team.id ===
+          (final.homeScore > final.awayScore
+            ? final.homeId
+            : final.awayScore > final.homeScore
+            ? final.awayId
+            : (final.penaltyHome || 0) > (final.penaltyAway || 0)
+            ? final.homeId
+            : final.awayId)
+      )
+    : null;
+
+  return (
+    <>
+      <PageHeading
+        eyebrow={`موسم ${t.season} · ${
+          t.format === 'league'
+            ? 'دوري الأحياء'
+            : t.format === 'groups'
+            ? 'دوري المجموعات'
+            : 'كأس خروج المغلوب'
+        }`}
+        title={t.name}
+        description={t.description}
+      >
+        <div className="flex gap-2">
+          <button
+            className="btn btn-primary"
+            onClick={() =>
+              openExport(
+                t.format === 'cup'
+                  ? { kind: 'match', id: matches.find(m => m.stage === 'final')?.id || matches[0]?.id }
+                  : { kind: 'table', id }
+              )
+            }
+          >
+            <Download size={15} />تصدير {t.format === 'cup' ? 'البوستر' : 'الجدول'}
+          </button>
+          {data.me?.role === 'super' && (
+            <button
+              className="icon-btn !h-10 !w-10"
+              title="تعديل البطولة"
+              aria-label="تعديل البطولة"
+              onClick={() => openForm('tournament', t)}
+            >
+              <Pencil size={16} />
+            </button>
+          )}
+        </div>
+      </PageHeading>
+
+      {t.status === 'archived' && (
+        <div className="panel p-4 mb-5 flex items-center gap-3 border-gold/30 bg-gold/5">
+          <Trophy size={20} className="gold" />
+          <p className="text-xs">
+            هذه البطولة من أرشيف {t.seasonLabel || t.season} — سجلّها محفوظ، ومواجهاتها ومقرراتها للذكرى.
+          </p>
+          <Link href="/archive" className="text-link !text-[10px] mr-auto">
+            غرفة الألقاب<ArrowLeft size={12} />
+          </Link>
+        </div>
+      )}
+
+      {t.sourceTournamentId ? (() => {
+        const source = data.tournaments.find(x => x.id === t.sourceTournamentId);
+        const sourcePlayed = data.matches.some(m => m.tournamentId === source?.id && m.status === 'finished');
+        return (
+          <div className="panel p-5 mb-5 border-mint/30 bg-mint/5 flex flex-wrap items-center gap-4">
+            <Sparkles size={22} className="mint" />
+            <div className="flex-1">
+              <h3 className="text-sm">بطولة متأهلة من {source?.name || 'بطولة سابقة'}</h3>
+              <p className="text-[11px] muted mt-1">
+                المشاركة مخصصة لأصحاب أول {t.qualifiers} مراكز في ترتيب {source?.name}.{' '}
+                {sourcePlayed
+                  ? 'اعتمدت إدارة الدوري المتأهلين من الترتيب النهائي.'
+                  : 'تُحدد أسماء المتأهلين تلقائياً فور اعتماد نتائج البطولة المصدر.'}
+              </p>
+            </div>
+            {t.teamIds.length > 0 && sourcePlayed && (
+              <div className="flex -space-x-2">
+                {t.teamIds.map(id => {
+                  const team = data.teams.find(x => x.id === id);
+                  return (
+                    <Link key={id} href={`/teams/${id}`} title={team?.name}>
+                      <TeamCrest team={team} size={34} />
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        );
+      })() : null}
+
+      <div className="panel p-6 mb-6 flex flex-wrap items-center justify-between gap-5">
+        <div className="flex items-center gap-5">
+          <Trophy size={46} strokeWidth={1.3} className="gold" />
+          <div className="flex gap-3 flex-wrap">
+            {data.teams
+              .filter(team => t.teamIds.includes(team.id))
+              .map(team => (
+                <Link key={team.id} href={`/teams/${team.id}`} title={team.name}>
+                  <TeamCrest team={team} size={40} />
+                </Link>
+              ))}
+          </div>
+        </div>
+        <div className="flex items-center gap-5 text-xs muted">
+          <span>{t.teamIds.length} فرق</span>
+          <span>{matches.length} مواجهة</span>
+          <span className="flex items-center gap-1">
+            <CalendarDays size={13} />
+            {arabicDate(t.startDate)}
+          </span>
+          {data.me?.role === 'super' && (
+            <button className="btn btn-secondary btn-sm" onClick={() => setConfirm(true)}>
+              <Sparkles size={14} />توليد الجدول
+            </button>
+          )}
+        </div>
+      </div>
+
+      {champion && (
+        <div className="panel p-6 mb-6 flex items-center gap-5 border-gold/40 bg-gold/5">
+          <TeamCrest team={champion} size={65} />
+          <div>
+            <span className="text-xs gold">بطل البطولة</span>
+            <h2 className="text-2xl">{champion.name}</h2>
+          </div>
+          <Trophy size={48} className="gold mr-auto" />
+        </div>
+      )}
+
+      {/* تبويبات البطولة */}
+      <div className="tabs mb-5">
+        {t.format !== 'cup' && (
+          <button
+            className={`tab ${tab === 'table' || tab === 'groups' ? 'active' : ''}`}
+            onClick={() => setTab(t.format === 'groups' ? 'groups' : 'table')}
+          >
+            <ListOrdered size={15} className="inline ml-1" />
+            جدول الترتيب
+          </button>
+        )}
+        {t.format !== 'league' && (
+          <button
+            className={`tab ${tab === 'bracket' ? 'active' : ''}`}
+            onClick={() => setTab('bracket')}
+          >
+            <GitBranch size={15} className="inline ml-1" />
+            {t.format === 'groups' ? 'الطريق إلى النهائي' : 'شجرة البطولة'}
+          </button>
+        )}
+        <button
+          className={`tab ${tab === 'matches' ? 'active' : ''}`}
+          onClick={() => setTab('matches')}
+        >
+          <CalendarDays size={15} className="inline ml-1" />
+          جدول المواجهات
+        </button>
+        <button
+          className={`tab ${tab === 'stats' ? 'active' : ''}`}
+          onClick={() => setTab('stats')}
+        >
+          <BarChart3 size={15} className="inline ml-1" />
+          إحصائيات وسجلات البطولة
+        </button>
+      </div>
+
+      {tab === 'stats' ? (
+        <TournamentStatsOverview tournamentId={id} />
+      ) : tab === 'groups' ? (
+        <div className="flex flex-col gap-6">
+          {groups.map(g => (
+            <div className="panel" key={g}>
+              <div className="panel-head">
+                <h2 className="panel-title">{g}</h2>
+                <button
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => openExport({ kind: 'table', id, group: g })}
+                >
+                  <Download size={14} />حفظ المجموعة
+                </button>
+              </div>
+              <StandingsTable tournamentId={id} group={g} />
+              <p className="p-4 text-[11px] muted">يتأهل أول فريقين من كل مجموعة إلى نصف النهائي.</p>
+            </div>
+          ))}
+          <button className="btn btn-secondary self-start" onClick={() => setTab('bracket')}>
+            شاهد الطريق إلى النهائي<ArrowLeft size={15} />
+          </button>
+        </div>
+      ) : tab === 'table' ? (
+        <div className="panel">
+          <StandingsTable tournamentId={id} />
+          <div className="p-5 text-xs muted">
+            الفوز 3 نقاط · التعادل نقطة واحدة · تُحسم الأفضلية بفارق الأهداف ثم الأهداف المسجلة.
+          </div>
+        </div>
+      ) : tab === 'bracket' ? (
+        <>
+          {stages.length ? (
+            <div className="bracket">
+              {stages.map(stage => (
+                <div className="bracket-round" key={stage}>
+                  <h3>{matches.find(m => m.stage === stage)?.round}</h3>
+                  {matches
+                    .filter(m => m.stage === stage)
+                    .sort((a, b) => (a.bracketSlot || 0) - (b.bracketSlot || 0))
+                    .map(m => (
+                      <BracketMatch
+                        key={m.id}
+                        match={m}
+                        pending={t.format === 'groups' && groupPending && m.stage !== 'group'}
+                        pendingLabels={
+                          m.bracketSlot === 0
+                            ? ['متصدر المجموعة الأولى', 'ثاني المجموعة الثانية']
+                            : ['متصدر المجموعة الثانية', 'ثاني المجموعة الأولى']
+                        }
+                      />
+                    ))}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <EmptyState
+              title="شجرة البطولة تنتظر الانطلاق"
+              description="يمكن لمدير المنصة توليد المواجهات تلقائياً."
+            />
+          )}
+          <p className="text-[11px] muted mt-3 flex items-center gap-2">
+            <Info size={14} />يتأهل الفائز تلقائياً عند اعتماد النتيجة. التعادل يُحسم بركلات الترجيح.
+          </p>
+        </>
+      ) : (
+        <div className="flex flex-col gap-6">
+          {[...new Set(matches.map(m => m.round))]
+            .sort((a, b) => a.localeCompare(b, 'ar', { numeric: true }))
+            .map(round => {
+              const fixtures = matches.filter(m => m.round === round);
+              const byes = t.format === 'league' ? roundByes(t.teamIds, fixtures) : [];
+              return (
+                <section key={round}>
+                  <h2 className="text-sm mb-3">{round || 'المواجهات'}</h2>
+                  <div className="match-list">
+                    {fixtures.map(m => (
+                      <MatchRow key={m.id} match={m} />
+                    ))}
+                  </div>
+                  {byes.map(teamId => (
+                    <p key={teamId} className="text-xs muted mt-3 flex items-center gap-2">
+                      <TeamCrest team={data.teams.find(team => team.id === teamId)} size={22} />
+                      {data.teams.find(team => team.id === teamId)?.name} · انتظار هذه الجولة
+                    </p>
+                  ))}
+                </section>
+              );
+            })}
+          {!matches.length && <EmptyState title="لم تُولّد المواجهات بعد" />}
+        </div>
+      )}
+
+      {confirm && (
+        <Modal title="توليد جدول المواجهات" onClose={() => setConfirm(false)}>
+          <div className="flex gap-3">
+            <Sparkles size={25} className="gold shrink-0" />
+            <p className="text-sm leading-8">
+              سيُستبدل جدول المباريات غير المنطلقة بمواجهات جديدة وفق نظام البطولة والفرق المشاركة. لا يمكن تنفيذ العملية إذا بدأت أي مباراة.
+            </p>
+          </div>
+          <div className="form-actions">
+            <button className="btn btn-ghost" onClick={() => setConfirm(false)}>
+              إلغاء
+            </button>
+            <button
+              className="btn btn-primary"
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                const result = await act('tournament.generate', { id });
+                setBusy(false);
+                if (result) setConfirm(false);
+              }}
+            >
+              {busy ? <Spinner /> : <Sparkles size={16} />}توليد {t.teamIds.length} فريقاً
+            </button>
+          </div>
+        </Modal>
+      )}
+    </>
+  );
 }
