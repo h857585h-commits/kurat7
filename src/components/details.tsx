@@ -174,7 +174,7 @@ export function TeamDetail({ id }: { id: number }) {
   );
 }
 export function MatchDetail({ id }: { id: number }) {
-  const { data, openForm, openExport, remove } = useApp();
+  const { data, act, openForm, openExport, remove } = useApp();
   const match = data.matches.find(m => m.id === id);
   if (!match) return <div className="panel p-8 text-center text-muted">المباراة غير موجودة</div>;
 
@@ -183,7 +183,8 @@ export function MatchDetail({ id }: { id: number }) {
   const tournament = data.tournaments.find(t => t.id === match.tournamentId);
   const events = (data.events || []).filter(e => e.matchId === id).sort((a, b) => a.minute - b.minute);
   const motmPlayer = match.motmPlayerId ? data.players.find(p => p.id === match.motmPlayerId) : null;
-  const canEdit = data.me?.role === 'super' || data.me?.role === 'referee';
+  const isSuper = data.me?.role === 'super';
+  const canEdit = isSuper || data.me?.role === 'referee' || Boolean(data.me?.permissions?.canEditMatches);
 
   const [activeTab, setActiveTab] = useState<'events' | 'info' | 'lineup' | 'report'>(
     match.status === 'scheduled' ? 'info' : 'events'
@@ -247,9 +248,30 @@ export function MatchDetail({ id }: { id: number }) {
         <div className="flex items-center gap-2 flex-wrap">
           <ViewCounter type="match" id={id} views={match.views} />
           {canEdit && (
-            <button className="btn btn-secondary btn-sm" onClick={() => openForm('match', match)}>
-              <Pencil size={14} />تعديل النتيجة
-            </button>
+            <>
+              <button className="btn btn-secondary btn-sm" onClick={() => openForm('score', match)}>
+                <Pencil size={14} />تحديث النتيجة
+              </button>
+              {match.status !== 'finished' && (() => {
+                const p = match.clockPeriod || '';
+                const step = p === 'first' 
+                  ? ['half', 'نهاية الشوط الأول (الاستراحة)'] 
+                  : p === 'half' 
+                  ? ['second', 'بدء الشوط الثاني'] 
+                  : p === 'second' 
+                  ? ['end', 'صافرة نهاية المباراة'] 
+                  : ['first', 'بدء المباراة (الشوط الأول)'];
+                return (
+                  <button 
+                    className="btn btn-primary btn-sm flex items-center gap-1.5" 
+                    onClick={() => act('match.clock', { id, step: step[0] })}
+                  >
+                    <Clock3 size={14} />
+                    <span>{step[1]}</span>
+                  </button>
+                );
+              })()}
+            </>
           )}
           <button className="btn btn-secondary btn-sm" onClick={() => openExport({ kind: 'match', id })}>
             <Download size={14} />بوستر المباراة
