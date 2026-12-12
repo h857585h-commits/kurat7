@@ -439,6 +439,15 @@ export async function POST(request: NextRequest) {
       case 'poll.delete': allow(['canPublishNews', 'canAccessAdmin']); await db.delete(s.polls).where(eq(s.polls.id, num(p, 'id'))); break;
       case 'invite.create': { requireSuper(); const teamId = num(p, 'teamId'); await findTeam(teamId); const token = randomBytes(24).toString('hex'); const [invite] = await db.insert(s.invites).values({ token, teamId, expiresAt: new Date(Date.now() + 7 * 86400000) }).returning(); result.token = token; break; }
       case 'invite.delete': requireSuper(); await db.delete(s.invites).where(eq(s.invites.id, num(p, 'id'))); break;
+            case 'push.broadcast': {
+        allow('canEditSite');
+        const title = text(p, 'title', 120);
+        const body = text(p, 'body', 400);
+        const href = text(p, 'href', 200, false) || '/';
+        const tag = `admin-broadcast-${Date.now()}`;
+        await safePush('announcements', { title, body, href }, tag);
+        break;
+      }
       default: throw new Error('العملية المطلوبة غير متوفرة');
     }
     return NextResponse.json({ ok: true, message: 'تم الحفظ بنجاح', ...result });
@@ -446,4 +455,4 @@ export async function POST(request: NextRequest) {
     const e = error as Error; const duplicate = e.message.includes('unique') || e.message.includes('duplicate');
     return NextResponse.json({ error: duplicate ? 'لقد شاركت من قبل، أو أن هذه البيانات مسجّلة مسبقاً' : e.message.includes('invalid input syntax') ? 'يرجى التحقق من البيانات المدخلة' : e.message || 'حدث خطأ، يرجى المحاولة مجدداً' }, { status: 400 });
   }
-      }
+        }
