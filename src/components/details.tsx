@@ -4,7 +4,7 @@ import Link from '@/lib/next-shims/link';
 import { 
   MapPin, CalendarDays, Trophy, Pencil, Plus, Download, UserRound, Shirt, 
   ArrowLeft, Clock3, Flag, Goal, RectangleVertical, ArrowLeftRight, Trash2, 
-  Share2, Users, History, Info, ListOrdered, Newspaper, Star, Sparkles, Shield, Award 
+  Share2, Users, History, Info, ListOrdered, Newspaper, Star, Sparkles, Shield, Award, RotateCcw 
 } from 'lucide-react';
 import { useApp } from './context';
 import { PageHeading, TeamCrest, EmptyState, Modal, FullLink } from './ui';
@@ -173,8 +173,9 @@ export function TeamDetail({ id }: { id: number }) {
     </>
   );
 }
+
 export function MatchDetail({ id }: { id: number }) {
-  const { data, openForm, openExport, remove } = useApp();
+  const { data, act, openForm, openExport, remove } = useApp();
   const match = data.matches.find(m => m.id === id);
   if (!match) return <div className="panel p-8 text-center text-muted">المباراة غير موجودة</div>;
 
@@ -183,7 +184,8 @@ export function MatchDetail({ id }: { id: number }) {
   const tournament = data.tournaments.find(t => t.id === match.tournamentId);
   const events = (data.events || []).filter(e => e.matchId === id).sort((a, b) => a.minute - b.minute);
   const motmPlayer = match.motmPlayerId ? data.players.find(p => p.id === match.motmPlayerId) : null;
-  const canEdit = data.me?.role === 'super' || data.me?.role === 'referee';
+  const isSuper = data.me?.role === 'super';
+  const canEdit = isSuper || data.me?.role === 'referee' || Boolean(data.me?.permissions?.canEditMatches);
 
   const [activeTab, setActiveTab] = useState<'events' | 'info' | 'lineup' | 'report'>(
     match.status === 'scheduled' ? 'info' : 'events'
@@ -248,9 +250,13 @@ export function MatchDetail({ id }: { id: number }) {
           <ViewCounter type="match" id={id} views={match.views} />
           {canEdit && (
             <>
-              <button className="btn btn-secondary btn-sm" onClick={() => openForm('score', match)}>
-                <Pencil size={14} />تحديث النتيجة
+              {/* تعديل النتيجة والحالة يدوياً */}
+              <button className="btn btn-secondary btn-sm flex items-center gap-1.5" onClick={() => openForm('score', match)}>
+                <Pencil size={14} />
+                <span>الحالة والنتيجة</span>
               </button>
+
+              {/* أزرار مراحل وساعة المباراة */}
               {match.status !== 'finished' && (() => {
                 const p = match.clockPeriod || '';
                 const step = p === 'first' 
@@ -270,6 +276,22 @@ export function MatchDetail({ id }: { id: number }) {
                   </button>
                 );
               })()}
+
+              {/* زر تراجع سريع إذا ضغطت البدء بالخطأ */}
+              {match.status === 'live' && (
+                <button 
+                  className="btn btn-ghost btn-sm text-rose-400 hover:bg-rose-500/10 border border-rose-500/20 flex items-center gap-1"
+                  onClick={() => {
+                    if (confirm('هل تريد إلغاء بدء المباراة وإعادتها لوضع (لم تبدأ)؟')) {
+                      act('match.clock', { id, step: 'reset' });
+                    }
+                  }}
+                  title="تراجع عن البدء وإعادة المباراة إلى لم تبدأ"
+                >
+                  <RotateCcw size={13} />
+                  <span>إلغاء البدء</span>
+                </button>
+              )}
             </>
           )}
           <button className="btn btn-secondary btn-sm" onClick={() => openExport({ kind: 'match', id })}>
