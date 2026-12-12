@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import Link from '@/lib/next-shims/link';
-import { ShieldCheck, Plus, Users, CalendarDays, Trophy, Newspaper, Pencil, Trash2, Check, Copy, Link2, Shield, UserRound, Palette, ImagePlus, LayoutDashboard, Vote, MessageCircle, Flag, ArrowLeft, LockKeyhole, Sparkles, Clock3, ListOrdered, Info, Import, Share2, Save, Send, Lock, Megaphone, BadgeCheck } from 'lucide-react';
+import { ShieldCheck, Plus, Users, CalendarDays, Trophy, Newspaper, Pencil, Trash2, Check, Copy, Link2, Shield, UserRound, Palette, ImagePlus, LayoutDashboard, Vote, MessageCircle, Flag, ArrowLeft, LockKeyhole, Sparkles, Clock3, ListOrdered, Info, Import, Share2, Save, Send, Lock, Megaphone, BadgeCheck, BellRing } from 'lucide-react';
 import { useApp } from './context';
 import { BRAND_DEFAULTS, resolveBranding } from '@/lib/brand';
 import { PageHeading, TeamCrest, EmptyState, Spinner, FormField, Modal } from './ui';
@@ -16,6 +16,7 @@ import { PERMISSION_GROUPS, ROLE_PRESETS, BADGES, type PermKey } from '@/lib/per
 import { Upload } from 'lucide-react';
 import { copyText, mediaFile } from '@/lib/utils';
 import { WeeklySummarySection } from './weekly-summary';
+
 function BackupsSection() {
   const { act, notify } = useApp(); const [busy, setBusy] = useState(false); const fileRef = useRef<HTMLInputElement>(null);
   async function exportBackup() {
@@ -50,6 +51,7 @@ function BackupsSection() {
   }
   return <div className="detail-grid"><div className="panel p-6"><h2 className="panel-title mb-2"><ShieldCheck size={19} className="mint" />قلعة البيانات الحصينة</h2><p className="text-[11px] muted leading-7 mb-5">نسخة واحدة تحفظ كل شيء: الفرق، اللاعبون، المباريات، البطولات، التشكيلات، الأخبار، الاستفتاءات، الأرشيف، وحتى الحسابات. صدّرها دورياً لتنام بقلب مطمئن.</p><div className="grid grid-cols-3 gap-3 mb-5 text-center">{[['فرق ولاعبون', Users], ['مباريات وبطولات', Trophy], ['حسابات واستفتاءات', Vote]].map(([label, Icon], i) => { const I = Icon as typeof Users; return <div key={i} className="p-3 rounded-lg bg-[#14262a] border border-slate-600/40 text-[10px] muted"><I size={18} className="mint mx-auto mb-2" />{String(label)}</div>; })}</div><button className="btn btn-primary w-full" onClick={exportBackup} disabled={busy}>{busy ? <Spinner /> : <ShieldCheck size={16} />}تصدير نسخة احتياطية كاملة (JSON)</button><p className="text-[9px] muted text-center mt-3">يُستثنى من التصدير: الجلسات النشطة فقط. كلمات المرور تُحفظ مشفرة كما هي.</p></div><div className="panel p-6 border-gold/30"><h2 className="panel-title mb-2"><Clock3 size={18} className="gold" />استعادة من نسخة</h2><p className="text-[11px] muted leading-7 mb-5">اختر ملف النسخة وسيفرغ المنصة من الأزمة كما كانت — نفس الأرقام والمعرفات والعلاقات. إذا حدث خطأ أثناء الاستعادة لن تتغير بياناتك الحالية.</p><label className="block p-8 border-2 border-dashed border-gold/40 rounded-xl text-center cursor-pointer hover:border-gold transition-colors"><input ref={fileRef} type="file" accept="application/json,.json" className="sr-only" onChange={e => { const file = e.target.files?.[0]; if (file) void importBackup(file); }} />{busy ? <Spinner size={30} /> : <Import size={30} className="gold mx-auto" />}<strong className="block text-sm mt-3">اختر ملف النسخة الاحتياطية</strong><span className="text-[10px] muted block mt-1">JSON · صادر من منصة المنار الرياضية فقط</span></label><p className="text-[9px] text-red-300/70 mt-3 leading-6">تحذير أخير: الاستعادة تكتب فوق البيانات الحالية بالكامل داخل معاملة واحدة آمنة — صدّر نسخة أولاً لضمان مضاعف.</p></div></div>;
 }
+
 function SocialLinksSection() {
   const { data, act } = useApp(); const [busy, setBusy] = useState(false);
   const stored = data.social as Partial<SocialMap> | undefined;
@@ -63,6 +65,7 @@ function SocialLinksSection() {
   }
   return <div className="panel p-6 sm:p-7"><div className="flex items-center justify-between flex-wrap gap-3 mb-2"><h2 className="panel-title"><Share2 size={19} className="mint" />روابط حسابات المنصة الرسمية</h2><span className="text-[10px] muted flex items-center gap-2"><LockKeyhole size={12} />يظهر التعديل للجماهير في صفحة «من نحن» وفوترة الصفحات مباشرة</span></div><p className="text-[11px] muted leading-7 mb-6">هذه التفاصيل (الرابط + المعرف الظاهر تحت الزر) تظهر في صفحة «من نحن». اترك أي رابط فارغاً ليعود تلقائياً إلى إعدادات الاستضافة (NEXT_PUBLIC_*) أو إلى الرابط الافتراضي للمنصة.</p><form onSubmit={submit} className="flex flex-col gap-3">{socialMeta.map(({ key, label, Icon }) => { const preview = resolveSocial(key, stored?.[key]); return <div key={key} className="flex flex-col sm:flex-row sm:items-center gap-3 p-4 rounded-lg bg-[#14262a] border border-slate-600/35"><div className="flex items-center gap-3 sm:w-36 shrink-0"><span className="w-9 h-9 rounded-lg bg-mint/10 text-mint flex items-center justify-center"><Icon /></span><strong className="text-xs">{label}</strong></div><input className="input flex-1" dir="ltr" placeholder={preview.url} aria-label={`رابط ${label}`} value={values[key].url} onChange={e => setValues(v => ({ ...v, [key]: { ...v[key], url: e.target.value } }))} /><input className="input sm:!w-52" placeholder={preview.handle} aria-label={`معرف ${label}`} value={values[key].handle} onChange={e => setValues(v => ({ ...v, [key]: { ...v[key], handle: e.target.value } }))} /></div>; })}{error && <p className="form-error" role="alert">{error}</p>}<div className="flex items-center justify-between mt-2"><span className="text-[10px] muted">الحفظ يستبدل كل الروابط دفعة واحدة — راجعها قبل الاعتماد.</span><button className="btn btn-primary" disabled={busy}>{busy ? <Spinner /> : <Check size={16} />}حفظ روابط الحسابات</button></div></form></div>;
 }
+
 type VerifyUser = Snapshot['users'][number] & { verifiedByName?: string | null };
 function VerifyDialog({ user, onClose }: { user: VerifyUser; onClose: () => void }) {
   const { data, act } = useApp();
@@ -228,6 +231,7 @@ function BrandingPanel() {
     </div>
   </div>;
 }
+
 function DeveloperControl() {
   const { data, act } = useApp();
   const [part, setPart] = useState<'moderation' | 'perms' | 'users' | 'announcements' | 'interface' | 'branding'>('moderation');
@@ -289,6 +293,7 @@ function DeveloperControl() {
         <p className="text-[10px] muted mt-3 leading-6">ولكل عضو مفتاح شخصي إضافي لإخفاء قوائمه من ملفه — احترام مزدوج للخصوصية.</p></div></div>}
   </div>;
 }
+
 export function DashboardView({ teamMode = false }: { teamMode?: boolean }) {
   const { data, act, openForm, openLogin, remove, notify } = useApp(); const me = data.me; const [tab, setTab] = useState('overview'); const [teamFilter, setTeamFilter] = useState('all'); const [inviteTeam, setInviteTeam] = useState(data.teams[0]?.id); const [newInvite, setNewInvite] = useState(''); const [busy, setBusy] = useState(false); const [origin, setOrigin] = useState(''); const [selectedMatch, setSelectedMatch] = useState<number | null>(null);
   useEffect(() => { setOrigin(window.location.origin); }, []);
@@ -297,10 +302,10 @@ export function DashboardView({ teamMode = false }: { teamMode?: boolean }) {
   if (!me || teamPanelBlocked || (!teamMode && me.role !== 'super' && !hasAnyPerm)) return <div className="panel max-w-xl mx-auto my-12 p-10 text-center"><div className="w-20 h-20 mx-auto bg-mint/10 rounded-full flex items-center justify-center mint mb-6"><LockKeyhole size={35} strokeWidth={1.4} /></div><h1 className="text-2xl">مساحة أصحاب الصلاحية</h1><p className="muted text-sm leading-8 mt-4">{teamMode ? 'هذه اللوحة مخصصة لإداري الفرق. ادخل بحساب فريقك، أو استخدم حساب إداري المنار التجريبي.' : 'لوحة المالك لإدارة البطولة والفرق والنتائج. يمكنك استكشافها باستخدام حساب حسن التجريبي.'}</p><div className="flex justify-center gap-3 mt-7"><button className="btn btn-primary" onClick={openLogin}><ShieldCheck size={17} />تسجيل الدخول</button><Link href="/" className="btn btn-ghost">العودة للملاعب</Link></div>{me && <p className="text-xs gold mt-5">حسابك الحالي لا يملك صلاحية هذه اللوحة. {me.role === 'team' ? <Link href="/team-admin" className="underline">انتقل إلى لوحة فريقك</Link> : <Link href="/admin" className="underline">لوحة مدير المنصة</Link>}</p>}</div>;
   const ownTeam = data.teams.find(t => t.id === me.teamId); const players = data.players.filter(p => !teamMode || p.teamId === me.teamId); const ownMatches = data.matches.filter(m => !teamMode || m.homeId === me.teamId || m.awayId === me.teamId); const ownNews = data.news.filter(n => !teamMode || n.teamId === me.teamId);
   const can = (key: string) => me.role === 'super' || Boolean(me.permissions?.[key]);
-  const TAB_PERMS: Record<string, string | string[]> = { teams: 'canManageTeams', players: ['canManagePlayers', 'canManageTeams'], matches: 'canEditMatches', tournaments: 'canManageTournaments', referees: ['canManageTournaments', 'canVerifyUsers'], news: 'canPublishNews', polls: ['canPublishNews', 'canAccessAdmin'], comments: ['canApproveComments', 'canModeratePosts'], seasons: 'canManageTournaments', control: ['canAssignBadges', 'canVerifyUsers', 'canBanUsers', 'canCustomizeSite', 'canApproveComments', 'canPublishAnnouncements'], branding: 'canCustomizeSite', backups: 'canBackupData', invites: 'canAccessAdmin', summary: 'canAccessAdmin' };
+  const TAB_PERMS: Record<string, string | string[]> = { teams: 'canManageTeams', players: ['canManagePlayers', 'canManageTeams'], matches: 'canEditMatches', tournaments: 'canManageTournaments', referees: ['canManageTournaments', 'canVerifyUsers'], news: 'canPublishNews', polls: ['canPublishNews', 'canAccessAdmin'], comments: ['canApproveComments', 'canModeratePosts'], seasons: 'canManageTournaments', control: ['canAssignBadges', 'canVerifyUsers', 'canBanUsers', 'canCustomizeSite', 'canApproveComments', 'canPublishAnnouncements'], branding: 'canCustomizeSite', backups: 'canBackupData', invites: 'canAccessAdmin', summary: 'canAccessAdmin', notifications: 'canAccessAdmin' };
   type Tab = [string, string, typeof Shield];
   const teamTabs: Tab[] = [['overview', 'نظرة عامة', LayoutDashboard], ['players', 'لاعبو الفريق', Users], ['lineup', 'التشكيلة', Palette], ['news', 'أخبار الفريق', Newspaper], ['gallery', 'معرض الفريق', ImagePlus], ['info', 'هوية الفريق', Shield]];
-  const superTabs: Tab[] = [['overview', 'نظرة عامة', LayoutDashboard], ['teams', 'الفرق', Shield], ['players', 'اللاعبون', Users], ['summary', 'الملخص الأسبوعي', Sparkles], ['matches', 'المباريات', CalendarDays], ['tournaments', 'البطولات', Trophy], ['referees', 'الحكام', Flag], ['news', 'الأخبار', Newspaper], ['polls', 'الاستفتاءات', Vote], ['comments', 'مراجعة التعليقات', MessageCircle], ['seasons', 'المواسم والأرشيف', Clock3], ['control', 'لوحة المطور', ShieldCheck], ['social', 'حسابات التواصل', Share2], ['backups', 'النسخ الاحتياطي', ShieldCheck], ['invites', 'الدعوات والصلاحيات', Link2]];
+  const superTabs: Tab[] = [['overview', 'نظرة عامة', LayoutDashboard], ['teams', 'الفرق', Shield], ['players', 'اللاعبون', Users], ['summary', 'الملخص الأسبوعي', Sparkles], ['matches', 'المباريات', CalendarDays], ['tournaments', 'البطولات', Trophy], ['referees', 'الحكام', Flag], ['news', 'الأخبار', Newspaper], ['polls', 'الاستفتاءات', Vote], ['comments', 'مراجعة التعليقات', MessageCircle], ['seasons', 'المواسم والأرشيف', Clock3], ['control', 'لوحة المطور', ShieldCheck], ['notifications', 'بث الإشعارات', BellRing], ['social', 'حسابات التواصل', Share2], ['backups', 'النسخ الاحتياطي', ShieldCheck], ['invites', 'الدعوات والصلاحيات', Link2]];
   const filterTabs = (list: Tab[]) => list.filter(t => { const req = TAB_PERMS[t[0]]; if (!req || me.role === 'super') return true; const keys = Array.isArray(req) ? req : [req]; return keys.some(k => can(k)); });
   const tabs: Tab[] = teamMode ? filterTabs(teamTabs) : filterTabs(superTabs);
   const stats = teamMode ? [[players.length, 'لاعب الفريق', Users], [ownMatches.filter(m => m.status === 'scheduled').length, 'مواجهة قادمة', CalendarDays], [calculateTable(data.matches, ownTeam ? [ownTeam] : [])[0]?.points || 0, 'نقاط الفريق', Trophy], [ownNews.length, 'أخبار منشورة', Newspaper]] : [[data.teams.length, 'فريق شعبي', Shield], [data.players.length, 'لاعب مسجّل', Users], [data.matches.filter(m => m.status === 'live').length, 'مباراة مباشرة', CalendarDays], [data.tournaments.length, 'بطولة', Trophy]];
@@ -313,6 +318,7 @@ export function DashboardView({ teamMode = false }: { teamMode?: boolean }) {
   async function copyInvite(token: string) { try { await copyText(`${origin}/invite/${token}`); notify('تم نسخ رابط الدعوة. صلاحيته 7 أيام ولاستخدام واحد.'); } catch { notify('تعذّر النسخ التلقائي. انسخ الرابط الظاهر في الدعوة.', true); } }
   const deleteButton = (action: string, id: number, label: string) => <button className="icon-btn !w-7 !h-7 hover:!text-red-300" aria-label={label} title={label} onClick={() => remove(action, id, `${label}؟ لا يمكن التراجع عن الحذف.`)}><Trash2 size={13} /></button>;
   const editButton = (type: string, initial: Record<string, unknown>) => <button className="icon-btn !w-7 !h-7" aria-label="تعديل" title="تعديل" onClick={() => openForm(type, initial)}><Pencil size={13} /></button>;
+
   return <><PageHeading eyebrow={teamMode ? 'فريقك. مسؤوليتك. شغفك.' : 'أهلاً حسن، الكرة بين يديك'} title={teamMode ? `لوحة ${ownTeam?.name || 'الفريق'}` : 'لوحة مدير المنصة'} description={teamMode ? 'كل ما تحتاجه لإدارة فريقك. النتائج واعتماد المباريات من صلاحية مدير المنصة.' : 'إدارة كاملة للفرق والبطولات والمحتوى، من مكان واحد.'}><span className="badge badge-green !text-xs !px-3 !py-2"><ShieldCheck size={15} />{teamMode ? 'إداري فريق' : 'المالك · كل الصلاحيات'}</span></PageHeading><div className="dashboard-stats">{stats.map(([value, label, Icon]) => { const StatIcon = Icon as typeof Shield; return <div className="panel dashboard-stat" key={String(label)}><div><strong>{String(value)}</strong><span>{String(label)}</span></div><div className="stat-icon"><StatIcon size={23} strokeWidth={1.5} /></div></div>; })}</div><div className="tabs mb-6 border-b border-slate-600/30 pb-3">{tabs.map(([key, label, Icon]) => { const TabIcon = Icon as typeof Shield; return <button key={String(key)} className={`tab flex items-center gap-2 ${tab === key ? 'active' : ''}`} onClick={() => setTab(String(key))}><TabIcon size={15} />{String(label)}</button>; })}</div>
     {tab === 'overview' && <div className="flex flex-col gap-6"><div className="panel p-6"><h2 className="panel-title mb-5"><Sparkles size={18} className="gold" />ابدأ من هنا</h2><div className="flex flex-wrap gap-3">{teamMode ? <><button className="btn btn-primary" onClick={() => openForm('player', { teamId: me.teamId })}><Plus size={16} />إضافة لاعب</button><button className="btn btn-secondary" onClick={() => setTab('lineup')}><Palette size={16} />بناء التشكيلة</button><button className="btn btn-secondary" onClick={() => openForm('news', { teamId: me.teamId })}><Newspaper size={16} />نشر خبر</button><button className="btn btn-ghost" onClick={() => openForm('gallery', { teamId: me.teamId })}><ImagePlus size={16} />إضافة صورة أو فيديو</button></> : <><button className="btn btn-primary" onClick={() => openForm('match')}><Plus size={16} />مباراة جديدة</button><button className="btn btn-secondary" onClick={() => openForm('team')}><Shield size={16} />تسجيل فريق</button><button className="btn btn-secondary" onClick={() => openForm('tournament')}><Trophy size={16} />إنشاء بطولة</button><button className="btn btn-ghost" onClick={() => setTab('invites')}><Link2 size={16} />دعوة إداري فريق</button></>}</div></div>{!teamMode && pending.length > 0 && <div className="panel"><div className="panel-head"><h2 className="panel-title"><Clock3 size={18} className="gold" />فرق بانتظار الاعتماد</h2><span className="badge badge-gold">{pending.length}</span></div>{pending.map(t => <div key={t.id} className="flex items-center gap-4 p-5 border-t border-slate-600/30"><TeamCrest team={t} size={35} /><div className="flex-1"><strong>{t.name}</strong><p className="text-xs muted">{t.neighborhood}</p></div><button className="btn btn-primary btn-sm" onClick={() => act('team.approve', { id: t.id, approved: true })}><Check size={14} />اعتماد الفريق</button>{deleteButton('team.delete', t.id, 'حذف طلب الفريق')}</div>)}</div>}<div><div className="section-head"><h2>{teamMode ? 'المواجهة القادمة لفريقك' : 'آخر المواجهات'}</h2><Link href="/matches" className="text-link">كل المباريات<ArrowLeft size={14} /></Link></div>{teamMode ? (() => { const next = ownMatches.filter(m => m.status === 'live').sort((a, b) => a.date.localeCompare(b.date))[0] || ownMatches.filter(m => m.status === 'scheduled').sort((a, b) => a.date.localeCompare(b.date))[0]; return next ? <div className="max-w-lg"><MatchCard match={next} /></div> : <EmptyState title="لا توجد مواجهة قادمة حالياً" />; })() : <div className="match-list">{data.matches.slice(0, 3).map(m => <MatchRow key={m.id} match={m} admin />)}</div>}</div>{teamMode && <div className="panel p-5 flex gap-3"><Info size={20} className="mint shrink-0" /><p className="text-xs muted leading-7">صلاحيتك مرتبطة بفريق {ownTeam?.name} فقط. تستطيع تعديل بيانات الفريق واللاعبين ونشر الأخبار وبناء التشكيلات، لكن لا يمكنك تعديل نتائج المباريات أو بيانات فريق آخر.</p></div>}</div>}
     {tab === 'teams' && !teamMode && <div className="panel"><div className="panel-head"><h2 className="panel-title">فرق المنار</h2><button className="btn btn-primary btn-sm" onClick={() => openForm('team')}><Plus size={14} />فريق جديد</button></div><div className="table-wrap"><table className="admin-table"><thead><tr><th>الفريق</th><th>الحي</th><th>المسؤول</th><th>الحالة</th><th>الإجراءات</th></tr></thead><tbody>{data.teams.map(t => <tr key={t.id}><td><Link href={`/teams/${t.id}`} className="flex items-center gap-3 font-bold"><TeamCrest team={t} size={31} />{t.name}</Link></td><td>{t.neighborhood}</td><td className="muted">{t.manager}</td><td><button className={`badge ${t.approved ? 'badge-green' : 'badge-gold'}`} onClick={() => act('team.approve', { id: t.id, approved: !t.approved })}>{t.approved ? <Check size={11} /> : <Clock3 size={11} />}{t.approved ? 'معتمد · انقر للتعليق' : 'اعتماد الفريق'}</button></td><td><div className="actions">{editButton('team', { ...t, achievements: t.achievements.join('\n') })}{deleteButton('team.delete', t.id, 'حذف الفريق وجميع لاعبيه')}</div></td></tr>)}</tbody></table></div></div>}
@@ -328,6 +334,56 @@ export function DashboardView({ teamMode = false }: { teamMode?: boolean }) {
     {tab === 'comments' && !teamMode && <div className="panel p-5"><h2 className="panel-title mb-1">مراجعة صوت المدرجات</h2><p className="text-[11px] muted mb-4">التعليقات الجديدة تنتظر اعتمادك قبل ظهورها للجماهير. اعتمدها أو احذفها بلمسة واحدة.</p>{[...data.comments].sort((a, b) => (a.status === 'pending' ? 0 : 1) - (b.status === 'pending' ? 0 : 1)).map(c => <div className="comment" key={c.id}><div className="avatar">{c.name[0]}</div><div className="flex-1"><div className="flex items-center gap-2 flex-wrap"><strong className="text-xs">{c.name}</strong>{c.status === 'pending' ? <span className="badge badge-gold !text-[8px]">بانتظار المراجعة</span> : c.status === 'approved' ? <span className="badge badge-green !text-[8px]">معتمد</span> : <span className="badge badge-red !text-[8px]">مرفوض</span>}</div><p>{c.body}</p><Link className="text-link !text-[10px] mt-2" href={`/${c.targetType === 'match' ? 'matches' : 'news'}/${c.targetId}`}>عرض المحتوى<ArrowLeft size={11} /></Link></div><div className="flex gap-2">{c.status === 'pending' && <button className="icon-btn !w-7 !h-7 hover:!text-mint" title="اعتماد التعليق" aria-label="اعتماد التعليق" onClick={() => act('comment.moderate', { id: c.id, status: 'approved' })}><Check size={14} /></button>}{deleteButton('comment.delete', c.id, 'حذف التعليق')}</div></div>)}{!data.comments.length && <EmptyState title="المدرجات هادئة… لا تعليقات بانتظار المراجعة" />}</div>}
     {tab === 'summary' && !teamMode && <WeeklySummarySection />}
     {tab === 'control' && !teamMode && <DeveloperControl />}
+    {tab === 'notifications' && !teamMode && (
+      <div className="panel p-6 max-w-xl mx-auto space-y-5" dir="rtl">
+        <div className="flex items-center gap-3 mb-2">
+          <div className="p-2.5 rounded-xl bg-mint/15 text-mint">
+            <BellRing className="w-5 h-5" />
+          </div>
+          <div>
+            <h2 className="panel-title text-base">إرسال إشعار فوري لهواتف المشجعين</h2>
+            <p className="text-xs muted">سيصل هذا الإشعار لجميع المشجعين المشتركين على شاشات هواتفهم مباشرة.</p>
+          </div>
+        </div>
+
+        <form onSubmit={async (e) => {
+          e.preventDefault();
+          const form = e.currentTarget;
+          const formData = new FormData(form);
+          const title = formData.get('title') as string;
+          const body = formData.get('body') as string;
+          const href = formData.get('href') as string;
+
+          if (!window.confirm(`هل أنت متأكد من إرسال هذا الإشعار لكل المشتركين؟\nالعنوان: ${title}`)) return;
+
+          const res = await act('push.broadcast', { title, body, href });
+          if (res) {
+            alert('تم إرسال الإشعار بنجاح إلى جميع الأجهزة!');
+            form.reset();
+          }
+        }} className="space-y-4">
+          <label className="field">
+            <span>عنوان الإشعار</span>
+            <input className="input" name="title" required maxLength={100} placeholder="مثال: تنويه هام بخصوص مباراة اليوم" />
+          </label>
+
+          <label className="field">
+            <span>نص الإشعار</span>
+            <textarea className="input min-h-[90px]" name="body" required maxLength={300} placeholder="اكتب التفاصيل هنا التي ستظهر على شاشة القفل..." />
+          </label>
+
+          <label className="field">
+            <span>الرابط عند الضغط (اختياري)</span>
+            <input className="input" name="href" placeholder="/matches أو /news" defaultValue="/" />
+          </label>
+
+          <button type="submit" className="btn btn-primary w-full flex items-center justify-center gap-2">
+            <BellRing size={16} />
+            <span>إرسال الإشعار لجميع الهواتف الآن</span>
+          </button>
+        </form>
+      </div>
+    )}
     {tab === 'seasons' && !teamMode && <div className="detail-grid"><div className="panel p-6"><h2 className="panel-title mb-2"><Clock3 size={18} className="gold" />انطلاقة موسم جديد</h2><p className="text-[11px] muted leading-7 mb-5">كل شيء محفوظ بأمان: تُؤرشف نتائج وترتيب وهدّافو الموسم الحالي تلقائياً، ثم تُستنسخ البطولات بحالة «قادمة» باسم الموسم الجديد — والأرشيف يبقى للذاكرة والفخر.</p><NewSeasonForm /></div><div className="panel p-6"><div className="flex items-center justify-between mb-4"><h2 className="panel-title"><Trophy size={18} className="mint" />غرفة الألقاب والذكريات</h2><Link href="/archive" className="text-link !text-[10px]">الأرشيف العام<ArrowLeft size={12} /></Link></div>{data.seasons.map(sn => <div key={sn.id} className="py-4 border-t border-slate-600/30"><div className="flex justify-between items-center"><strong className="text-sm">{sn.name}</strong><span className="badge badge-muted">{sn.summary.length} بطولات</span></div><p className="text-[10px] muted mt-2">{sn.summary.filter(x => x.champion).map(x => `${x.tournament}: بطله ${x.champion}`).join(' · ') || sn.description}</p><div className="flex justify-end mt-2"><button className="text-[9px] muted hover:text-red-300 flex items-center gap-1" onClick={() => remove('season.delete', sn.id, 'حذف سجل هذا الموسم من الأرشيف؟ لن يتأثر عمل الموسم الحالي.')}><Trash2 size={11} />حذف السجل</button></div></div>)}{!data.seasons.length && <EmptyState title="الأرشيف ينتظر أول موسم" description="عند بدء موسم جديد يُحفظ سجل الترتيب والأبطال والهدافين هنا تلقائياً — ويبقى متاحاً للجماهير." />}</div></div>}
     {tab === 'social' && !teamMode && <SocialLinksSection />}
     {tab === 'backups' && !teamMode && <BackupsSection />}
