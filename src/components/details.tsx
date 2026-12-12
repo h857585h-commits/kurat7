@@ -174,7 +174,7 @@ export function TeamDetail({ id }: { id: number }) {
   );
 }
 export function MatchDetail({ id }: { id: number }) {
-  const { data, act, openForm, openExport, remove } = useApp();
+  const { data, openForm, openExport, remove } = useApp();
   const match = data.matches.find(m => m.id === id);
   if (!match) return <div className="panel p-8 text-center text-muted">المباراة غير موجودة</div>;
 
@@ -183,8 +183,7 @@ export function MatchDetail({ id }: { id: number }) {
   const tournament = data.tournaments.find(t => t.id === match.tournamentId);
   const events = (data.events || []).filter(e => e.matchId === id).sort((a, b) => a.minute - b.minute);
   const motmPlayer = match.motmPlayerId ? data.players.find(p => p.id === match.motmPlayerId) : null;
-  const isSuper = data.me?.role === 'super';
-  const canEdit = isSuper || data.me?.role === 'referee' || Boolean(data.me?.permissions?.canEditMatches);
+  const canEdit = data.me?.role === 'super' || data.me?.role === 'referee';
 
   const [activeTab, setActiveTab] = useState<'events' | 'info' | 'lineup' | 'report'>(
     match.status === 'scheduled' ? 'info' : 'events'
@@ -278,6 +277,7 @@ export function MatchDetail({ id }: { id: number }) {
           </button>
         </div>
       </PageHeading>
+
 
       <section className="panel p-4 md:p-6 mb-6 bg-gradient-to-b from-[#13282c] to-[#0e1a1f] border border-[#1f3d3d] rounded-2xl shadow-xl">
         <div className="flex items-center justify-between text-xs text-slate-400 pb-4 mb-4 border-b border-white/10">
