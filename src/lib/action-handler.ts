@@ -364,15 +364,37 @@ export async function POST(request: NextRequest) {
         await db.update(s.matches).set({ status, homeScore, awayScore, minute: status === 'finished' ? 90 : num(p, 'minute', 0, 120), penaltyHome: p.penaltyHome === '' || p.penaltyHome === undefined ? null : num(p, 'penaltyHome', 0, 30), penaltyAway: p.penaltyAway === '' || p.penaltyAway === undefined ? null : num(p, 'penaltyAway', 0, 30), ...(p.motmPlayerId !== undefined ? { motmPlayerId: p.motmPlayerId === '' || p.motmPlayerId === null ? null : num(p, 'motmPlayerId') } : {}), ...(p.report !== undefined ? { report: text(p, 'report', 6000, false) } : {}) }).where(eq(s.matches.id, id));
         await advanceMatch(id); break;
       }
-      case 'match.clock': {
-        allow('canEditMatches'); const id = num(p, 'id'); const m = await findMatch(id); const step = text(p, 'step');
-        const [cfg] = await db.select({ moderation: s.siteSettings.moderation }).from(s.siteSettings).limit(1); const half = cfg?.moderation?.halfMinutes || 45;
-        const now = new Date().toISOString(); const title = await matchTitle(m);
-        if (step === 'first') { await db.update(s.matches).set({ status: 'live', clockPeriod: 'first', clockStartedAt: now, minute: 0 }).where(eq(s.matches.id, id)); await broadcastMatch(id, `انطلقت المباراة: ${title}`); }
-        else if (step === 'half') { await db.update(s.matches).set({ status: 'live', clockPeriod: 'half', clockStartedAt: null, minute: half }).where(eq(s.matches.id, id)); await broadcastMatch(id, `نهاية الشوط الأول: ${title}`); }
-        else if (step === 'second') { await db.update(s.matches).set({ status: 'live', clockPeriod: 'second', clockStartedAt: now, minute: half }).where(eq(s.matches.id, id)); await broadcastMatch(id, `انطلق الشوط الثاني: ${title}`); }
-        else if (step === 'end') { await db.update(s.matches).set({ status: 'finished', clockPeriod: 'ended', clockStartedAt: null, minute: half * 2 }).where(eq(s.matches.id, id)); await broadcastMatch(id, `نهاية المباراة: ${title}`); await advanceMatch(id); }
-        else throw new Error('خطوة غير صالحة'); break;
+            case 'match.clock': {
+        const id = num(p, 'id');
+        if (!can('canEditMatches') && !can('canRefereeAnyMatch') && !(await canOfficiate(id))) {
+          throw new Error('التحكم بساعة المباراة متاح لمدير المنصة أو لحكم المباراة المعتمد');
+        }
+        const m = await findMatch(id);
+        const step = text(p, 'step');
+        const [cfg] = await db.select({ moderation: s.siteSettings.moderation }).from(s.siteSettings).limit(1);
+        const half = cfg?.moderation?.halfMinutes || 45;
+        const now = new Date().toISOString();
+        const title = await matchTitle(m);
+
+        if (step === 'first') {
+          await db.update(s.matches).set({ status: 'live', clockPeriod: 'first', clockStartedAt: now, minute: 0 }).where(eq(s.matches.id, id));
+          await broadcastMatch(id, `انطلقت المباراة: ${title}`);
+        } else if (step === 'half') {
+          await db.update(s.matches).set({ status: 'live', clockPeriod: 'half', clockStartedAt: null, minute: half }).where(eq(s.matches.id, id));
+          await broadcastMatch(id, `نهاية الشوط الأول: ${title}`);
+        } else if (step === 'second') {
+          await db.update(s.matches).set({ status: 'live', clockPeriod: 'second', clockStartedAt: now, minute: half }).where(eq(s.matches.id, id));
+          await broadcastMatch(id, `انطلق الشوط الثاني: ${title}`);
+        } else if (step === 'end') {
+          await db.update(s.matches).set({ status: 'finished', clockPeriod: 'ended', clockStartedAt: null, minute: half * 2 }).where(eq(s.matches.id, id));
+          await broadcastMatch(id, `نهاية المباراة: ${title}`);
+          await advanceMatch(id);
+        } else if (step === 'reset') {
+          await db.update(s.matches).set({ status: 'scheduled', clockPeriod: null, clockStartedAt: null, minute: 0 }).where(eq(s.matches.id, id));
+        } else {
+          throw new Error('خطوة غير صالحة');
+        }
+        break;
       }
       case 'event.add': {
         const matchIdForRef = num(p, 'matchId'); if (!can('canEditMatches') && !can('canRefereeAnyMatch') && !(await canOfficiate(matchIdForRef))) throw new Error('تعديل الأحداث متاح لمدير المنصة، أو من يملك صلاحية تعديل المباريات، أو حكم المباراة المعتمد');
