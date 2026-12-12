@@ -364,7 +364,7 @@ export async function POST(request: NextRequest) {
         await db.update(s.matches).set({ status, homeScore, awayScore, minute: status === 'finished' ? 90 : num(p, 'minute', 0, 120), penaltyHome: p.penaltyHome === '' || p.penaltyHome === undefined ? null : num(p, 'penaltyHome', 0, 30), penaltyAway: p.penaltyAway === '' || p.penaltyAway === undefined ? null : num(p, 'penaltyAway', 0, 30), ...(p.motmPlayerId !== undefined ? { motmPlayerId: p.motmPlayerId === '' || p.motmPlayerId === null ? null : num(p, 'motmPlayerId') } : {}), ...(p.report !== undefined ? { report: text(p, 'report', 6000, false) } : {}) }).where(eq(s.matches.id, id));
         await advanceMatch(id); break;
       }
-            case 'match.clock': {
+      case 'match.clock': {
         const id = num(p, 'id');
         if (!can('canEditMatches') && !can('canRefereeAnyMatch') && !(await canOfficiate(id))) {
           throw new Error('التحكم بساعة المباراة متاح لمدير المنصة أو لحكم المباراة المعتمد');
@@ -379,15 +379,18 @@ export async function POST(request: NextRequest) {
         if (step === 'first') {
           await db.update(s.matches).set({ status: 'live', clockPeriod: 'first', clockStartedAt: now, minute: 0 }).where(eq(s.matches.id, id));
           await broadcastMatch(id, `انطلقت المباراة: ${title}`);
+          await safePush('matches', { title: 'صافرة البداية ⚽', body: `انطلقت الآن: ${title}`, href: `/matches/${id}` }, `match:${id}:start`);
         } else if (step === 'half') {
           await db.update(s.matches).set({ status: 'live', clockPeriod: 'half', clockStartedAt: null, minute: half }).where(eq(s.matches.id, id));
           await broadcastMatch(id, `نهاية الشوط الأول: ${title}`);
+          await safePush('matches', { title: 'استراحة الشوطين ⏱️', body: `نهاية الشوط الأول: ${title}`, href: `/matches/${id}` }, `match:${id}:half`);
         } else if (step === 'second') {
           await db.update(s.matches).set({ status: 'live', clockPeriod: 'second', clockStartedAt: now, minute: half }).where(eq(s.matches.id, id));
           await broadcastMatch(id, `انطلق الشوط الثاني: ${title}`);
         } else if (step === 'end') {
           await db.update(s.matches).set({ status: 'finished', clockPeriod: 'ended', clockStartedAt: null, minute: half * 2 }).where(eq(s.matches.id, id));
           await broadcastMatch(id, `نهاية المباراة: ${title}`);
+          await safePush('matches', { title: 'صافرة النهاية 🏁', body: `انتهت المباراة: ${title}`, href: `/matches/${id}` }, `match:${id}:end`);
           await advanceMatch(id);
         } else if (step === 'reset') {
           await db.update(s.matches).set({ status: 'scheduled', clockPeriod: null, clockStartedAt: null, minute: 0 }).where(eq(s.matches.id, id));
