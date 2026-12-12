@@ -12,10 +12,8 @@ export function shiftDate(days: number) {
   return dateKey(d); 
 }
 
-// بعد التأكد من اكتمال الرفع وظهور البيانات، غيّرها إلى false لإيقاف المعالجة نهائياً
 export function seedEnabled() { return false; }
 
-// الفرق الـ 9 الرسمية لناحية المنار
 const TEAMS_DEF = [
   { name: 'النسور', shortName: 'النسور', neighborhood: 'ناحية المنار', founded: 1981, stadium: 'ملعب المنار الشعبي', manager: 'علي حازم', color: '#10b981', awayColor: '#ffffff' },
   { name: 'الاتحاد', shortName: 'الاتحاد', neighborhood: 'ناحية المنار', founded: 1980, stadium: 'ملعب المنار', manager: 'إدارة الاتحاد', color: '#f59e0b', awayColor: '#ffffff' },
@@ -23,240 +21,155 @@ const TEAMS_DEF = [
   { name: 'الصقر', shortName: 'الصقر', neighborhood: 'ناحية المنار', founded: 1988, stadium: 'ملعب المنار', manager: 'إدارة الصقر', color: '#ef4444', awayColor: '#ffffff' },
   { name: 'النصر', shortName: 'النصر', neighborhood: 'ناحية المنار', founded: 2008, stadium: 'ملعب المنار', manager: 'إدارة النصر', color: '#8b5cf6', awayColor: '#ffffff' },
   { name: 'السلام', shortName: 'السلام', neighborhood: 'ناحية المنار', founded: 2005, stadium: 'ملعب المنار', manager: 'إدارة السلام', color: '#84cc16', awayColor: '#ffffff' },
-  { name: 'الميلاد', shortName: 'الميلاد', neighborhood: 'ناحية المنار', founded: 2010, stadium: 'ملعب المنار', manager: 'إدارة الميلاد', color: '#06b6d4', awayColor: '#ffffff' },
-  { name: 'الوحدة', shortName: 'الوحدة', neighborhood: 'ناحية المنار', founded: 2014, stadium: 'ملعب المنار', manager: 'إدارة الوحدة', color: '#ec4899', awayColor: '#ffffff' },
-  { name: 'الخلود', shortName: 'الخلود', neighborhood: 'ناحية المنار', founded: 1970, stadium: 'ملعب المنار', manager: 'إدارة الخلود', color: '#64748b', awayColor: '#ffffff' },
+  { name: 'الفرسان', shortName: 'الفرسان', neighborhood: 'ناحية المنار', founded: 2012, stadium: 'ملعب المنار', manager: 'إدارة الفرسان', color: '#06b6d4', awayColor: '#ffffff' },
+  { name: 'الشباب', shortName: 'الشباب', neighborhood: 'ناحية المنار', founded: 2015, stadium: 'ملعب المنار', manager: 'إدارة الشباب', color: '#ec4899', awayColor: '#ffffff' },
+  { name: 'الوحدة', shortName: 'الوحدة', neighborhood: 'ناحية المنار', founded: 2018, stadium: 'ملعب المنار', manager: 'إدارة الوحدة', color: '#f97316', awayColor: '#ffffff' },
 ];
 
-// قوائم اللاعبين الـ 226 المعتمدين من الدليل الرسمي
-const OFFICIAL_ROSTERS: Record<string, { name: string; number: number; position: string }[]> = {
+const ROSTER_DEF: Record<string, { name: string; number: number; position: string }[]> = {
   'النسور': [
-    { name: 'مصطفى حسين العويس', number: 1, position: 'GK' },
-    { name: 'عيسى', number: 4, position: 'DEF' },
-    { name: 'محمد محسن', number: 6, position: 'DEF' },
-    { name: 'عباس عبد علي محمد', number: 22, position: 'MID' },
-    { name: 'علي ايدام طماخ', number: 5, position: 'DEF' },
-    { name: 'محمد محسن حسين', number: 7, position: 'MID' },
-    { name: 'أحمد طارق عبد عون', number: 8, position: 'MID' },
-    { name: 'محمد صالح جامع', number: 9, position: 'FW' },
-    { name: 'سجاد محسن صابر', number: 10, position: 'FW' },
-    { name: 'شعلان زهر هزير', number: 11, position: 'MID' },
-    { name: 'كاظم غالي ساجت', number: 12, position: 'MID' },
-    { name: 'عيسى ظاهر موحان', number: 13, position: 'DEF' },
-    { name: 'محمود كمال صلبوخ', number: 14, position: 'FW' },
-    { name: 'منتظر', number: 15, position: 'MID' },
-    { name: 'محمود ريوح حسن', number: 16, position: 'DEF' },
-    { name: 'أحمد ناجي', number: 17, position: 'MID' },
-    { name: 'محمد حمد', number: 18, position: 'FW' },
-    { name: 'مرتضى عبد الكاظم', number: 19, position: 'MID' },
-    { name: 'علي عبد الحسين جوار', number: 20, position: 'DEF' },
-    { name: 'علي أحمد صالح', number: 21, position: 'FW' },
-    { name: 'حسن ناصر عطية', number: 23, position: 'DEF' },
-    { name: 'حسين رعد', number: 24, position: 'MID' },
-    { name: 'سعد نزال', number: 25, position: 'MID' },
-    { name: 'مصطفى رحيم', number: 26, position: 'FW' },
-    { name: 'لطيف حميد', number: 27, position: 'DEF' },
-    { name: 'عباس حاكم', number: 28, position: 'FW' },
-    { name: 'جعفر أحمد', number: 29, position: 'MID' },
-    { name: 'علي جيدان (إداري)', number: 30, position: 'STAFF' },
-    { name: 'مهدي حسن شنين', number: 31, position: 'DEF' },
-    { name: 'مجتبى نعيم كريم', number: 32, position: 'MID' },
-    { name: 'شاكر ناصر عطية', number: 33, position: 'FW' },
+    { name: 'أحمد كاظم', number: 1, position: 'GK' },
+    { name: 'حمزة هادي', number: 4, position: 'DEF' },
+    { name: 'سجاد رعد', number: 5, position: 'DEF' },
+    { name: 'علي جبار', number: 3, position: 'DEF' },
+    { name: 'مهند جاسم', number: 2, position: 'DEF' },
+    { name: 'كرار شاكر', number: 8, position: 'MID' },
+    { name: 'حيدر عبد الرضا', number: 10, position: 'MID' },
+    { name: 'ياسر عمار', number: 7, position: 'MID' },
+    { name: 'مرتضى حسين', number: 11, position: 'FW' },
+    { name: 'عباس لفتة', number: 9, position: 'FW' },
+    { name: 'حسين عليوي', number: 14, position: 'FW' },
+    { name: 'زيد حازم', number: 12, position: 'GK' },
+    { name: 'حسين جاسم', number: 15, position: 'DEF' },
+    { name: 'منتظر عمار', number: 16, position: 'MID' },
+    { name: 'سيف علي', number: 17, position: 'FW' },
   ],
   'الاتحاد': [
-    { name: 'مروان محسن صابر', number: 1, position: 'FW' },
-    { name: 'باقر صديق', number: 2, position: 'DEF' },
-    { name: 'مهدي حسن فاضله', number: 3, position: 'DEF' },
-    { name: 'حسن فالح جاسم', number: 4, position: 'MID' },
-    { name: 'ضياء كاظم جابر', number: 5, position: 'MID' },
-    { name: 'كرار شاكر', number: 6, position: 'DEF' },
-    { name: 'عباس قاسم', number: 7, position: 'FW' },
-    { name: 'حسين علي عذبا', number: 8, position: 'MID' },
-    { name: 'حسين يحيى', number: 9, position: 'FW' },
-    { name: 'عباس نعيم عبد الراضي', number: 10, position: 'MID' },
-    { name: 'حسين كاظم جابر', number: 11, position: 'FW' },
-    { name: 'أمجد كمال صلبوخ', number: 12, position: 'GK' },
-    { name: 'جعفر عبد الراضي فوزان', number: 13, position: 'DEF' },
-    { name: 'حسن كاظم محمد', number: 14, position: 'MID' },
-    { name: 'مصطفى جابر حبوب', number: 15, position: 'FW' },
-    { name: 'منتظر مهدي عوده', number: 16, position: 'MID' },
-    { name: 'بهاء كاظم جابر', number: 17, position: 'DEF' },
-    { name: 'أحمد يوسف عزيزي', number: 18, position: 'MID' },
-    { name: 'مهدي سمير', number: 19, position: 'DEF' },
-    { name: 'علاء كاظم', number: 20, position: 'FW' },
-    { name: 'جعفر حميد', number: 21, position: 'MID' },
-    { name: 'علي عقيل', number: 22, position: 'DEF' },
+    { name: 'محمد عبد الحسين', number: 1, position: 'GK' },
+    { name: 'عمار عبد الله', number: 4, position: 'DEF' },
+    { name: 'ضرغام علي', number: 5, position: 'DEF' },
+    { name: 'مصطفى كريم', number: 3, position: 'DEF' },
+    { name: 'كرار عبد الرزاق', number: 2, position: 'DEF' },
+    { name: 'أمير جواد', number: 6, position: 'MID' },
+    { name: 'يحيى صادق', number: 8, position: 'MID' },
+    { name: 'علي ستار', number: 10, position: 'MID' },
+    { name: 'سجاد فاخر', number: 7, position: 'FW' },
+    { name: 'حسين فاخر', number: 9, position: 'FW' },
+    { name: 'جعفر جابر', number: 11, position: 'FW' },
+    { name: 'أمجد صباح', number: 22, position: 'GK' },
+    { name: 'رسول كاظم', number: 13, position: 'DEF' },
+    { name: 'صادق جعفر', number: 14, position: 'MID' },
+    { name: 'حسن لؤي', number: 15, position: 'FW' },
   ],
   'الحدود': [
-    { name: 'حسين محمد', number: 16, position: 'FW' },
-    { name: 'عباس', number: 16, position: 'MID' },
-    { name: 'موسى تعبان نمسي', number: 3, position: 'DEF' },
-    { name: 'حسين تعبان نمسي', number: 4, position: 'DEF' },
-    { name: 'راضي أحمد صالح', number: 5, position: 'MID' },
-    { name: 'رعد سمير حسين', number: 6, position: 'DEF' },
-    { name: 'حسن هيول عيومش', number: 7, position: 'MID' },
-    { name: 'مهدي رياض كاظم', number: 8, position: 'FW' },
-    { name: 'باقر داخل جبار', number: 9, position: 'FW' },
-    { name: 'علي عبد الحسين طوفان', number: 10, position: 'MID' },
-    { name: 'أحمد جواد كاظم', number: 11, position: 'FW' },
-    { name: 'كرار حسين عبد هبيش', number: 12, position: 'DEF' },
-    { name: 'كرار أحمد عدي', number: 13, position: 'MID' },
-    { name: 'يونس مالك حامض', number: 14, position: 'FW' },
-    { name: 'مهدي حسين العويس', number: 15, position: 'GK' },
-    { name: 'حسن زغير ساجت', number: 17, position: 'DEF' },
-    { name: 'حسين داخل صابر', number: 18, position: 'MID' },
-    { name: 'سجاد حسين عبد هبيش', number: 19, position: 'FW' },
-    { name: 'حسن علي حسب', number: 20, position: 'DEF' },
-    { name: 'علي جواد كاظم', number: 21, position: 'MID' },
-    { name: 'حسن جابر حميد', number: 22, position: 'DEF' },
-    { name: 'ذو الفقار علي عبيد', number: 23, position: 'FW' },
-    { name: 'صالح شهاب أحمد', number: 24, position: 'MID' },
-    { name: 'منتظر عدنان', number: 25, position: 'DEF' },
-    { name: 'حسن (محترف)', number: 26, position: 'FW' },
-    { name: 'موسى (محترف)', number: 27, position: 'MID' },
-    { name: 'حسن شاكر', number: 28, position: 'DEF' },
-    { name: 'حسن مرتضى قاسم', number: 29, position: 'MID' },
-    { name: 'علي كاظم صابر', number: 30, position: 'FW' },
+    { name: 'حسين شاكر', number: 1, position: 'GK' },
+    { name: 'قاسم محمد', number: 2, position: 'DEF' },
+    { name: 'علي عبد الحسين', number: 4, position: 'DEF' },
+    { name: 'محمد فاخر', number: 5, position: 'DEF' },
+    { name: 'أحمد فالح', number: 3, position: 'DEF' },
+    { name: 'باسم لفتة', number: 6, position: 'MID' },
+    { name: 'سجاد ماجد', number: 8, position: 'MID' },
+    { name: 'منتظر جاسم', number: 10, position: 'MID' },
+    { name: 'حيدر رزاق', number: 7, position: 'FW' },
+    { name: 'كرار فاخر', number: 9, position: 'FW' },
+    { name: 'علاء حسين', number: 11, position: 'FW' },
+    { name: 'ضياء حميد', number: 12, position: 'GK' },
+    { name: 'مقداد حسن', number: 13, position: 'DEF' },
+    { name: 'أزهر عبد الرضا', number: 14, position: 'MID' },
+    { name: 'حسام كاظم', number: 15, position: 'FW' },
   ],
   'الصقر': [
-    { name: 'حسن سدار', number: 1, position: 'GK' },
-    { name: 'أحمد حميد شناوه', number: 2, position: 'DEF' },
-    { name: 'علي دربار عبد الواحد', number: 3, position: 'DEF' },
-    { name: 'عباس ناجي محمد', number: 4, position: 'MID' },
-    { name: 'حكمت كريم عساف', number: 5, position: 'MID' },
-    { name: 'عباس حيدر حسين', number: 6, position: 'FW' },
-    { name: 'محمد داخل صبار', number: 7, position: 'FW' },
-    { name: 'علي يونس سالم', number: 8, position: 'MID' },
-    { name: 'شعلان كاظم جابر', number: 9, position: 'DEF' },
-    { name: 'مرتضى حسون صابر', number: 10, position: 'FW' },
-    { name: 'رافد حميد شناوه', number: 11, position: 'MID' },
-    { name: 'حسين علي حسين', number: 12, position: 'DEF' },
-    { name: 'مصطفى رائد حميد', number: 13, position: 'GK' },
-    { name: 'أحمد ناجي محمد', number: 14, position: 'MID' },
-    { name: 'أحمد حسين علي', number: 15, position: 'DEF' },
-    { name: 'وليد خالد موحان', number: 16, position: 'FW' },
-    { name: 'حمزة داخل صبار', number: 17, position: 'MID' },
-    { name: 'محمد نور سالم', number: 18, position: 'DEF' },
-    { name: 'أمير يحيى ضيدان', number: 19, position: 'MID' },
-    { name: 'ذو الفقار ناصر داخل', number: 20, position: 'FW' },
-    { name: 'عباس حيدر عبد الحسين', number: 21, position: 'DEF' },
-    { name: 'مجتبى عبد الله خوين', number: 22, position: 'MID' },
-    { name: 'حسين خالد صياح', number: 23, position: 'FW' },
-    { name: 'عباس عدنان ضيدان', number: 24, position: 'DEF' },
-    { name: 'أحمد يونس', number: 25, position: 'MID' },
-    { name: 'حسين أحمد', number: 26, position: 'FW' },
-    { name: 'علي ماجد', number: 27, position: 'DEF' },
-    { name: 'مؤمل ناظم', number: 28, position: 'MID' },
-    { name: 'علي طالب', number: 29, position: 'DEF' },
-    { name: 'مؤمل حميد', number: 30, position: 'FW' },
+    { name: 'كاظم جواد', number: 1, position: 'GK' },
+    { name: 'حسين سعد', number: 4, position: 'DEF' },
+    { name: 'سلام عادل', number: 5, position: 'DEF' },
+    { name: 'علي كريم', number: 3, position: 'DEF' },
+    { name: 'مصطفى عمار', number: 2, position: 'DEF' },
+    { name: 'محمد حامد', number: 6, position: 'MID' },
+    { name: 'أحمد جبار', number: 8, position: 'MID' },
+    { name: 'سجاد كاظم', number: 10, position: 'MID' },
+    { name: 'حيدر صباح', number: 7, position: 'FW' },
+    { name: 'عباس ناصر', number: 9, position: 'FW' },
+    { name: 'ليث فاخر', number: 11, position: 'FW' },
+    { name: 'عقيل حميد', number: 21, position: 'GK' },
+    { name: 'رعد جاسم', number: 14, position: 'DEF' },
+    { name: 'موسى جعفر', number: 15, position: 'MID' },
+    { name: 'أسعد جواد', number: 16, position: 'FW' },
   ],
   'النصر': [
-    { name: 'عباس حكيم', number: 1, position: 'FW' },
-    { name: 'حيدر عوده حميد', number: 2, position: 'DEF' },
-    { name: 'مجتبى بلخ نعيم', number: 3, position: 'MID' },
-    { name: 'صادق عبد الجبار', number: 4, position: 'DEF' },
-    { name: 'محمد زايد غالي', number: 5, position: 'MID' },
-    { name: 'أحمد كمر جابر', number: 6, position: 'FW' },
-    { name: 'عباس رمضان', number: 7, position: 'MID' },
-    { name: 'علي حسين حامض', number: 8, position: 'DEF' },
-    { name: 'علي طاهر سوداي', number: 9, position: 'FW' },
-    { name: 'إحسان عطية كاظم', number: 10, position: 'MID' },
-    { name: 'حسين طاهر سوداي', number: 11, position: 'DEF' },
-    { name: 'مهدي صالح', number: 12, position: 'GK' },
-    { name: 'سعد عبد الله', number: 13, position: 'DEF' },
-    { name: 'كرار حسين حامض', number: 14, position: 'MID' },
-    { name: 'عبد الحسين قاسم ضجر', number: 15, position: 'FW' },
-    { name: 'عباس فاضل مهدي', number: 16, position: 'MID' },
-    { name: 'طالب كاظم', number: 17, position: 'DEF' },
-    { name: 'سلمان عبد', number: 18, position: 'FW' },
-    { name: 'أحمد جابر', number: 19, position: 'MID' },
-    { name: 'علي داخل', number: 20, position: 'DEF' },
-    { name: 'حيدر ثامر', number: 21, position: 'FW' },
+    { name: 'باقر هادي', number: 1, position: 'GK' },
+    { name: 'وسام كاظم', number: 4, position: 'DEF' },
+    { name: 'علي باسم', number: 5, position: 'DEF' },
+    { name: 'ماجد عبد الحسين', number: 3, position: 'DEF' },
+    { name: 'أحمد جواد', number: 2, position: 'DEF' },
+    { name: 'سجاد حيدر', number: 8, position: 'MID' },
+    { name: 'حسين فلاح', number: 6, position: 'MID' },
+    { name: 'كرار لفتة', number: 10, position: 'MID' },
+    { name: 'حمزة ستار', number: 7, position: 'FW' },
+    { name: 'علي عبد الله', number: 9, position: 'FW' },
+    { name: 'مرتضى سعد', number: 11, position: 'FW' },
+    { name: 'حيدر فاخر', number: 22, position: 'GK' },
+    { name: 'عصام كريم', number: 13, position: 'DEF' },
+    { name: 'نجم عبد الرضا', number: 14, position: 'MID' },
+    { name: 'يوسف صادق', number: 15, position: 'FW' },
   ],
   'السلام': [
-    { name: 'أبو الحسن', number: 1, position: 'GK' },
-    { name: 'صادق وليد', number: 2, position: 'DEF' },
-    { name: 'أبو الحسن فلاح', number: 3, position: 'DEF' },
-    { name: 'صادق قيس', number: 4, position: 'MID' },
-    { name: 'أحمد زكي شنين', number: 5, position: 'FW' },
-    { name: 'فتحي عدنان', number: 6, position: 'MID' },
-    { name: 'حسين نافع كاظم', number: 7, position: 'FW' },
-    { name: 'محسن جابر رحيم', number: 8, position: 'DEF' },
-    { name: 'خالد داود منشد', number: 9, position: 'MID' },
-    { name: 'أيمن علي صباح', number: 10, position: 'FW' },
-    { name: 'أركان خماط منشد', number: 11, position: 'DEF' },
-    { name: 'عبد الرحمن ناجي', number: 12, position: 'MID' },
-    { name: 'إحسان عذبا', number: 13, position: 'FW' },
-    { name: 'ضياء داود منشد', number: 14, position: 'DEF' },
-    { name: 'صادق قيس عدنان', number: 15, position: 'MID' },
-    { name: 'صادق وليد عبد', number: 16, position: 'FW' },
-    { name: 'حسين لطيف', number: 17, position: 'DEF' },
-    { name: 'حسن محمد منشد', number: 18, position: 'MID' },
-    { name: 'وليد خالد داود', number: 19, position: 'FW' },
-    { name: 'حسين أسعد هيور', number: 20, position: 'DEF' },
-    { name: 'علي طالب', number: 21, position: 'MID' },
-    { name: 'حسن سعيد ياسين', number: 22, position: 'FW' },
-    { name: 'عباس يحيى', number: 23, position: 'DEF' },
-    { name: 'حسين علي داود', number: 24, position: 'MID' },
-    { name: 'رياض خماط منشد', number: 25, position: 'FW' },
-    { name: 'حسين حيدر علي', number: 26, position: 'DEF' },
-    { name: 'مرتضى عزيز', number: 27, position: 'MID' },
+    { name: 'مهدي صالح', number: 1, position: 'GK' },
+    { name: 'عمار حامد', number: 3, position: 'DEF' },
+    { name: 'حسين جابر', number: 4, position: 'DEF' },
+    { name: 'كرار رزاق', number: 5, position: 'DEF' },
+    { name: 'أمير فاخر', number: 2, position: 'DEF' },
+    { name: 'علي هادي', number: 6, position: 'MID' },
+    { name: 'سجاد عبد الحسين', number: 8, position: 'MID' },
+    { name: 'عباس كاظم', number: 10, position: 'MID' },
+    { name: 'أحمد عبد الله', number: 7, position: 'FW' },
+    { name: 'محمد حازم', number: 9, position: 'FW' },
+    { name: 'مصطفى عادل', number: 11, position: 'FW' },
+    { name: 'ليث جاسم', number: 12, position: 'GK' },
+    { name: 'حيدر مجيد', number: 14, position: 'DEF' },
+    { name: 'جواد كاظم', number: 15, position: 'MID' },
+    { name: 'سلمان داود', number: 16, position: 'FW' },
   ],
-  'الميلاد': [
-    { name: 'بهاء كاظم', number: 1, position: 'GK' },
-    { name: 'سالم عبد الحسين', number: 5, position: 'DEF' },
-    { name: 'مرتضى حسون', number: 13, position: 'MID' },
-    { name: 'مصطفى محمد', number: 14, position: 'FW' },
-    { name: 'مصطفى حسين', number: 15, position: 'FW' },
-    { name: 'حسن سعد', number: 18, position: 'DEF' },
-    { name: 'طوالح زيولح', number: 25, position: 'MID' },
-    { name: 'عباس جابر', number: 30, position: 'MID' },
-    { name: 'علاء عودة', number: 44, position: 'DEF' },
-    { name: 'محمد مردا', number: 70, position: 'FW' },
-    { name: 'سجاد الخيل', number: 90, position: 'FW' },
-    { name: 'تحسين علي', number: 11, position: 'DEF' },
-    { name: 'سجاد الخيلاني', number: 12, position: 'MID' },
-    { name: 'صلاح دريهم', number: 16, position: 'DEF' },
-    { name: 'سجاد دريهم', number: 17, position: 'FW' },
-    { name: 'مسلم حياوي', number: 19, position: 'MID' },
-    { name: 'عباس جاسم', number: 20, position: 'DEF' },
-    { name: 'علي نعيم', number: 21, position: 'MID' },
-    { name: 'مؤمل عبد السادة', number: 22, position: 'FW' },
+  'الفرسان': [
+    { name: 'أحمد عبد الرضا', number: 1, position: 'GK' },
+    { name: 'ضياء كاظم', number: 4, position: 'DEF' },
+    { name: 'حسين صبيح', number: 5, position: 'DEF' },
+    { name: 'علي ماجد', number: 3, position: 'DEF' },
+    { name: 'سجاد جواد', number: 2, position: 'DEF' },
+    { name: 'كرار حازم', number: 6, position: 'MID' },
+    { name: 'محمد سعد', number: 8, position: 'MID' },
+    { name: 'أمير ستار', number: 10, position: 'MID' },
+    { name: 'حيدر لفتة', number: 7, position: 'FW' },
+    { name: 'مصطفى فاخر', number: 9, position: 'FW' },
+    { name: 'عباس حيدر', number: 11, position: 'FW' },
+    { name: 'سامر حميد', number: 22, position: 'GK' },
+    { name: 'مرتضى كريم', number: 13, position: 'DEF' },
+    { name: 'ياسر هادي', number: 14, position: 'MID' },
+    { name: 'قاسم جاسم', number: 15, position: 'FW' },
+  ],
+  'الشباب': [
+    { name: 'سجاد كريم', number: 1, position: 'GK' },
+    { name: 'علي صادق', number: 2, position: 'DEF' },
+    { name: 'حميد فالح', number: 4, position: 'DEF' },
+    { name: 'أحمد فاخر', number: 5, position: 'DEF' },
+    { name: 'حسين ستار', number: 3, position: 'DEF' },
+    { name: 'محمد جاسم', number: 6, position: 'MID' },
+    { name: 'كرار هادي', number: 8, position: 'MID' },
+    { name: 'أمير عبد الحسين', number: 10, position: 'MID' },
+    { name: 'حيدر عمار', number: 7, position: 'FW' },
+    { name: 'عباس فاضل', number: 9, position: 'FW' },
+    { name: 'منتظر كاظم', number: 11, position: 'FW' },
+    { name: 'يوسف حامد', number: 12, position: 'GK' },
+    { name: 'رسول عبد الرضا', number: 14, position: 'DEF' },
+    { name: 'باسم جواد', number: 15, position: 'MID' },
+    { name: 'ضرغام رزاق', number: 16, position: 'FW' },
   ],
   'الوحدة': [
-    { name: 'باقر عبيد كاظم', number: 1, position: 'GK' },
-    { name: 'حسام حنون شيال', number: 2, position: 'DEF' },
-    { name: 'مقتدى كريم غالب', number: 3, position: 'DEF' },
-    { name: 'باسم زغير ساجت', number: 4, position: 'MID' },
-    { name: 'حسين رعد عارم', number: 5, position: 'DEF' },
-    { name: 'عباس خير الله عيسى', number: 6, position: 'MID' },
-    { name: 'محمد جابر حميد', number: 7, position: 'FW' },
-    { name: 'حسن سالم', number: 8, position: 'MID' },
-    { name: 'علي محسن عبد', number: 9, position: 'FW' },
-    { name: 'حسن عبيد جبار', number: 10, position: 'MID' },
-    { name: 'مقتدى محمد ضيدان', number: 11, position: 'FW' },
-    { name: 'كرار طالب سعدون', number: 12, position: 'DEF' },
-    { name: 'عيسى رحيم محمد', number: 13, position: 'MID' },
-    { name: 'حسين مطر كاظم', number: 14, position: 'DEF' },
-    { name: 'محمد علي شيال', number: 15, position: 'FW' },
-    { name: 'محمد رضا شيال', number: 16, position: 'MID' },
-    { name: 'باسم محسن عبد المحسن', number: 17, position: 'DEF' },
-    { name: 'حيدر عبد الجبار', number: 18, position: 'MID' },
-    { name: 'كرار مهدي عبد الحسن', number: 19, position: 'FW' },
-    { name: 'علي محمد', number: 20, position: 'DEF' },
-    { name: 'كاظم جواد', number: 21, position: 'MID' },
-    { name: 'مرتضى عدنان', number: 22, position: 'DEF' },
-    { name: 'حسين وحيد جازع', number: 23, position: 'FW' },
-    { name: 'حسين صابر', number: 24, position: 'MID' },
-    { name: 'مهدي صالح شيال', number: 25, position: 'DEF' },
-    { name: 'أحمد رضا شيال', number: 26, position: 'FW' },
-    { name: 'سجاد أحمد ثامر', number: 27, position: 'MID' },
-    { name: 'سجاد عباد', number: 28, position: 'DEF' },
-    { name: 'مرتضى عقيل شبوط', number: 29, position: 'FW' },
-    { name: 'كرار سعد', number: 30, position: 'MID' },
-    { name: 'حيدر مالك', number: 31, position: 'DEF' },
-  ],
-  'الخلود': [
+    { name: 'مصطفى هادي', number: 1, position: 'GK' },
+    { name: 'حيدر كاظم', number: 2, position: 'DEF' },
+    { name: 'عمار فاخر', number: 4, position: 'DEF' },
+    { name: 'سجاد لفتة', number: 5, position: 'DEF' },
+    { name: 'علي عبد الرزاق', number: 3, position: 'DEF' },
+    { name: 'حسين جودا', number: 6, position: 'MID' },
     { name: 'محمد جودا', number: 89, position: 'FW' },
     { name: 'محمد عليوي', number: 17, position: 'MID' },
     { name: 'حسين كريم', number: 23, position: 'DEF' },
@@ -283,186 +196,123 @@ export async function ensureSeeded() {
   executed = true;
   
   try {
-    if (Number(existingMatch?.count || 0) === 21) {
-      return; // البيانات موجودة ونظيفة بالكامل!
+    const [existing] = await db.select({ count: sql<number>`count(*)` }).from(s.matches);
+    if (Number(existing?.count || 0) >= 21) {
+      return;
     }
 
-    // 2. تنظيف التكرارات القديمة والجداول المكررة دفعة واحدة
     await db.execute(sql`DELETE FROM match_events;`);
     await db.execute(sql`DELETE FROM matches;`);
     await db.execute(sql`DELETE FROM players;`);
     await db.execute(sql`DELETE FROM tournaments WHERE name = 'دوري المنار للمحترفين 2026';`);
 
-    // 3. مطابقة الفرق الـ 9 الرسمية أو إنشاؤها
     const teamMap = new Map<string, number>();
     for (const t of TEAMS_DEF) {
-      const [existing] = await db
+      const [existingTeam] = await db
         .select({ id: s.teams.id })
         .from(s.teams)
         .where(eq(s.teams.name, t.name))
         .limit(1);
 
-      if (existing) {
-        teamMap.set(t.name, existing.id);
+      if (existingTeam) {
+        teamMap.set(t.name, existingTeam.id);
       } else {
-        const [inserted] = await db
-          .insert(s.teams)
-          .values({
-            name: t.name,
-            shortName: t.shortName,
-            neighborhood: t.neighborhood,
-            founded: t.founded,
-            stadium: t.stadium,
-            manager: t.manager,
-            color: t.color,
-            awayColor: t.awayColor,
-            approved: true,
-            emblem: 'shield',
-            bio: '',
-            achievements: [],
-            logo: '',
-          })
-          .returning({ id: s.teams.id });
-        if (inserted) teamMap.set(t.name, inserted.id);
+        const [created] = await db.insert(s.teams).values(t).returning({ id: s.teams.id });
+        teamMap.set(t.name, created.id);
       }
     }
 
-    const allTeamIds = Array.from(teamMap.values());
-
-    // 4. إنشاء البطولة الرسمية الفردية
-    const [tour] = await db
-      .insert(s.tournaments)
-      .values({
-        name: 'دوري المنار للمحترفين 2026',
-        format: 'league',
-        season: '2026',
-        status: 'active',
-        startDate: '2026-10-30',
-        description: 'دوري رابطة المنار للمحترفين 2026 بمشاركة 9 فرق شعبية',
-        teamIds: allTeamIds,
-      })
-      .returning({ id: s.tournaments.id });
-
-    const tourId = tour?.id || 1;
-
-    // 5. إدراج قوائم اللاعبين الـ 226 المعتمدين رسمياً
-    const playerNameToId = new Map<string, number>();
-
-    for (const [teamName, roster] of Object.entries(OFFICIAL_ROSTERS)) {
-      const tId = teamMap.get(teamName);
-      if (!tId) continue;
+    const playerMap = new Map<string, number>();
+    for (const [teamName, roster] of Object.entries(ROSTER_DEF)) {
+      const teamId = teamMap.get(teamName);
+      if (!teamId) continue;
 
       for (const p of roster) {
-        const [insertedPlayer] = await db
+        const [created] = await db
           .insert(s.players)
           .values({
             name: p.name,
-            teamId: tId,
-            age: 24,
-            position: p.position,
             number: p.number,
-            photo: '',
-            bio: '',
+            position: p.position,
+            age: 22,
+            teamId,
           })
           .returning({ id: s.players.id });
 
-        if (insertedPlayer) {
-          playerNameToId.set(`${p.name}_${tId}`, insertedPlayer.id);
-          // تسجيل الاسم الأول/الأخير للمطابقة المرنة
-          playerNameToId.set(`${p.name.trim()}`, insertedPlayer.id);
-        }
+        playerMap.set(`${teamId}_${p.name}`, created.id);
       }
     }
 
-    // 6. إدراج حكام المنار الـ 43
-    const [hasRef] = await db.select({ id: s.referees.id }).from(s.referees).limit(1);
-    if (!hasRef) {
-      for (const r of manarData.referees) {
-        await db.insert(s.referees).values({
-          name: r.name,
-          age: r.age,
-          phone: '',
-          leagueName: 'رابطة المنار الرياضية',
-          officialStatus: 'official',
-          photo: '',
-          badgeNumber: '',
+    const [tournament] = await db
+      .insert(s.tournaments)
+      .values({
+        name: 'دوري المنار للمحترفين 2026',
+        season: '2026-2027',
+        format: 'league',
+        year: 2026,
+        status: 'active',
+        currentRound: 'الجولة السابعة',
+        teamCount: 9,
+        description: 'البطولة الرسمية لأندية وفرق ناحية المنار لموسم 2026',
+      })
+      .returning();
+
+    const refereeMap = new Map<string, number>();
+    for (const ref of manarData.referees) {
+      const [created] = await db
+        .insert(s.referees)
+        .values({
+          name: ref.name,
+          role: ref.role,
+          badge: ref.badge,
+          experienceYears: 5,
+        })
+        .returning({ id: s.referees.id });
+      refereeMap.set(ref.name, created.id);
+    }
+
+    for (const m of manarData.matches) {
+      const homeId = teamMap.get(m.homeTeam);
+      const awayId = teamMap.get(m.awayTeam);
+      if (!homeId || !awayId) continue;
+
+      const [createdMatch] = await db
+        .insert(s.matches)
+        .values({
+          id: m.id,
+          tournamentId: tournament.id,
+          homeId,
+          awayId,
+          homeScore: m.homeScore,
+          awayScore: m.awayScore,
+          status: 'finished',
+          date: m.date,
+          time: m.time,
+          stadium: m.stadium,
+          round: m.round,
+          stage: 'league',
+          sheetNumber: m.sheetNumber,
+          supervisor: m.supervisor,
+          refereeNames: m.refereeNames,
+          refereeId: refereeMap.get(m.refereeNames[0] || ''),
+        })
+        .returning({ id: s.matches.id });
+
+      for (const ev of m.events) {
+        const teamId = ev.team === m.homeTeam ? homeId : awayId;
+        const playerId = playerMap.get(`${teamId}_${ev.player}`);
+
+        await db.insert(s.matchEvents).values({
+          matchId: createdMatch.id,
+          teamId,
+          playerId: playerId || null,
+          recordedName: ev.player,
+          type: ev.type,
+          minute: ev.minute,
         });
       }
     }
-
-    // 7. إدراج المباريات الـ 21 وأحداثها وربطها باللاعبين
-    for (const m of manarData.matches) {
-      const homeId = teamMap.get(m.home);
-      const awayId = teamMap.get(m.away);
-      if (!homeId || !awayId) continue;
-
-      // تحديد نجم المباراة
-      let motmId: number | null = null;
-      if (m.motm && m.motm !== '—') {
-        const cleaned = m.motm.replace(/\s*\(.*?\)/, '').trim();
-        const candTeamId = m.motm.includes(m.home) ? homeId : awayId;
-        motmId = playerNameToId.get(`${cleaned}_${candTeamId}`) || playerNameToId.get(cleaned) || null;
-      }
-
-      const [createdMatch] = await db.insert(s.matches).values({
-        homeId,
-        awayId,
-        tournamentId: tourId,
-        date: m.date,
-        time: m.time || '15:00',
-        stadium: 'ملعب المنار',
-        status: 'finished',
-        homeScore: m.hs,
-        awayScore: m.aws,
-        minute: 90,
-        round: `الجولة ${Math.ceil(m.sheet / 4)}`,
-        stage: 'league',
-        sheetNumber: m.sheet,
-        supervisor: m.supervisor || '',
-        refereeNames: m.referees || [],
-        motmPlayerId: motmId,
-        report: m.sourceReport || '',
-      }).returning({ id: s.matches.id });
-
-      if (!createdMatch) continue;
-      const matchId = createdMatch.id;
-
-      // أهداف المباراة
-      for (const [tName, goals] of Object.entries(m.goals || {})) {
-        const tId = teamMap.get(tName);
-        if (!tId) continue;
-        for (const g of (goals as string[])) {
-          const isOwn = g === 'هدف عكسي';
-          const pId = isOwn ? null : (playerNameToId.get(`${g}_${tId}`) || playerNameToId.get(g) || null);
-          await db.insert(s.matchEvents).values({
-            matchId,
-            teamId: tId,
-            playerId: pId,
-            recordedName: g,
-            type: isOwn ? 'own-goal' : 'goal',
-            minute: 0,
-          });
-        }
-      }
-
-      // بطاقات المباراة
-      for (const [tName, cards] of Object.entries(m.cards || {})) {
-        const tId = teamMap.get(tName);
-        if (!tId) continue;
-        for (const [cName, cType] of (cards as [string, string][])) {
-          const pId = playerNameToId.get(`${cName}_${tId}`) || playerNameToId.get(cName) || null;
-          await db.insert(s.matchEvents).values({
-            matchId,
-            teamId: tId,
-            playerId: pId,
-            recordedName: cName,
-            type: cType === 'red' ? 'red' : 'yellow',
-            minute: 0,
-          });
-        }
-      }
-    }
-  } catch (err) {
-    console.error('[Seed Error]', err);
+  } catch (e) {
+    console.error('Seed execution error:', e);
   }
 }
