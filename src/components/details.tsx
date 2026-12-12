@@ -328,19 +328,23 @@ export function MatchDetail({ id }: { id: number }) {
               </div>
             ) : (
               <div className="flex flex-col items-center gap-1">
-                <div className="text-4xl md:text-6xl font-black tracking-tight text-white flex items-center gap-2 num">
-                  <span>{match.awayScore}</span>
-                  <span className="text-mint">:</span>
+                {/* تم ضبط النتيجة بنظام RTL الصريح: أهداف صاحب الأرض (اليمين) ثم الضيف (اليسار) */}
+                <div className="text-4xl md:text-6xl font-black tracking-tight text-white flex items-center justify-center gap-2 num" dir="rtl">
                   <span>{match.homeScore}</span>
+                  <span className="text-mint">:</span>
+                  <span>{match.awayScore}</span>
                 </div>
+
                 {match.status === 'live' && (
                   <div className="mt-2">
                     <MatchClock match={match} half={data.moderation?.halfMinutes || 45} />
                   </div>
                 )}
-                {match.penaltyHome !== null && match.penaltyAway !== null && (
-                  <span className="text-xs text-amber-300 font-medium mt-1">
-                    ركلات الترجيح ({match.penaltyAway} - {match.penaltyHome})
+
+                {/* تظهر فقط إذا كانت هناك ركلات ترجيح حقيقية مسجلة وليست أصفاراً افتراضية */}
+                {match.penaltyHome !== null && match.penaltyAway !== null && (match.penaltyHome > 0 || match.penaltyAway > 0) && (
+                  <span className="text-xs text-amber-300 font-medium mt-1" dir="rtl">
+                    ركلات الترجيح ({match.penaltyHome} - {match.penaltyAway})
                   </span>
                 )}
               </div>
