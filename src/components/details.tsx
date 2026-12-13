@@ -4,7 +4,7 @@ import Link from '@/lib/next-shims/link';
 import { 
   MapPin, CalendarDays, Trophy, Pencil, Plus, Download, UserRound, Shirt, 
   ArrowLeft, Clock3, Flag, Goal, RectangleVertical, ArrowLeftRight, Trash2, 
-  Share2, Users, History, Info, ListOrdered, Newspaper, Star, Sparkles, Shield, Award, RotateCcw 
+  Share2, Users, History, Info, ListOrdered, Newspaper, Star, Sparkles, Shield, Award, RotateCcw, UploadCloud 
 } from 'lucide-react';
 import { useApp } from './context';
 import { PageHeading, TeamCrest, EmptyState, Modal, FullLink } from './ui';
@@ -95,9 +95,14 @@ export function TeamDetail({ id }: { id: number }) {
               ))}
             </div>
             {canEdit && (
-              <button className="btn btn-primary btn-sm" onClick={() => openForm('player', { teamId: id })}>
-                <Plus size={14} />إضافة لاعب
-              </button>
+              <div className="flex gap-2 flex-wrap">
+                <button className="btn btn-primary btn-sm" onClick={() => openForm('player', { teamId: id })}>
+                  <Plus size={14} />إضافة لاعب
+                </button>
+                <button className="btn btn-secondary btn-sm" onClick={() => openForm('playersBulk', { teamId: id })}>
+                  <UploadCloud size={14} />إضافة قائمة
+                </button>
+              </div>
             )}
           </div>
 
