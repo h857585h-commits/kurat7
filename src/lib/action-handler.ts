@@ -119,9 +119,8 @@ export async function POST(req: NextRequest) {
       await db.insert(s.notifications).values(
         allUsers.map(u => ({
           userId: u.id,
-          type: 'match' as const,
-          title: `${t1.name} × ${t2.name}`,
-          body: bodyText,
+          kind: 'match',
+          text: `${t1.name} × ${t2.name}: ${bodyText}`,
           href: `/matches/${targetMatch.id}`,
         }))
       );
@@ -521,6 +520,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, message: 'تم الحفظ بنجاح', ...result });
   } catch (error) {
     const e = error as Error; const duplicate = e.message.includes('unique') || e.message.includes('duplicate');
-    return NextResponse.json({ ok: false, message: duplicate ? 'هذا العنصر مسجل مسبقاً' : (e.message || 'حدث خطأ أثناء معالجة الطلب') }, { status: 400 });
+    const msg = duplicate ? 'هذا العنصر مسجل مسبقاً' : (e.message || 'حدث خطأ أثناء معالجة الطلب');
+    return NextResponse.json({ ok: false, error: msg, message: msg }, { status: 400 });
   }
 }
