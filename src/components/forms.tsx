@@ -6,7 +6,20 @@ import { Modal, FormField, Spinner, TeamCrest } from './ui';
 import { todayKey, imageFile } from '@/lib/utils';
 import { positionLabels } from '@/lib/stats';
 export type FormState = { type: string; initial: Record<string, unknown> };
-const titles: Record<string, string> = { team: 'بيانات الفريق', player: 'بطاقة اللاعب', match: 'إعداد المواجهة', score: 'تحديث نتيجة المباراة', event: 'تسجيل حدث في المباراة', tournament: 'إعداد البطولة', news: 'كتابة خبر جديد', referee: 'بيانات الحكم', poll: 'استفتاء الجماهير', gallery: 'إضافة إلى معرض الفريق', career: 'إضافة محطة في مسيرة اللاعب' };
+const titles: Record<string, string> = {
+  playersBulk: 'إضافة قائمة لاعبين (نص أو ملف)',
+  team: 'بيانات الفريق',
+  player: 'بطاقة اللاعب',
+  match: 'إعداد المواجهة',
+  score: 'تحديث نتيجة المباراة',
+  event: 'تسجيل حدث في المباراة',
+  tournament: 'إعداد البطولة',
+  news: 'كتابة خبر جديد',
+  referee: 'بيانات الحكم',
+  poll: 'استفتاء الجماهير',
+  gallery: 'إضافة إلى معرض الفريق',
+  career: 'إضافة محطة في مسيرة اللاعب',
+};
 function ImageUpload({ value, onChange, name = 'photo' }: { value: string; onChange: (value: string) => void; name?: string }) {
   const id = useId(); const { notify } = useApp(); const [busy, setBusy] = useState(false);
   return <div className="flex items-center gap-3"><div className="player-avatar !w-14 !h-14">{value ? <img src={value} alt="معاينة الصورة" /> : <ImagePlus size={22} />}</div><label htmlFor={id} className="btn btn-secondary btn-sm cursor-pointer">{busy ? <Spinner /> : <UploadCloud size={15} />}رفع صورة<input id={id} type="file" accept="image/*" className="sr-only" onChange={async e => { const file = e.target.files?.[0]; e.currentTarget.value = ''; if (!file) return; setBusy(true); try { onChange(await imageFile(file)); } catch (error) { notify((error as Error).message, true); } finally { setBusy(false); } }} /></label><input type="hidden" name={name} value={value} />{value && <button type="button" className="text-xs muted" onClick={() => onChange('')}>إزالة</button>}</div>;
@@ -29,6 +42,49 @@ export function EntityForm({ state, onClose }: { state: FormState; onClose: () =
     const positionOptions = Object.entries(positionLabels).map(([value, label]) => ({ value, label }));
     content = <>{select('teamId', 'الفريق', editableTeams)}{field('name', 'الاسم الكامل', 'text', { required: true, maxLength: 100 })}{field('age', 'العمر', 'number', { required: true, min: 12, max: 65 })}{select('position', 'المركز', positionOptions)}{field('number', 'رقم القميص · اتركه فارغاً إن لم يوجد', 'text', { inputMode: 'numeric', placeholder: '—' })}<div className="flex flex-col justify-end"><ImageUpload value={v('photo')} onChange={value => set('photo', value)} /></div>{area('bio', 'نبذة عن اللاعب', 3)}</>;
   }
+  if (type === 'playersBulk') {
+    const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      e.currentTarget.value = '';
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const textContent = String(event.target?.result || '');
+        set('rawText', textContent);
+      };
+      reader.readAsText(file, 'utf-8');
+    };
+
+    const linesCount = v('rawText').split(/\r?\n/).filter(l => l.trim().length > 1).length;
+
+    content = (
+      <>
+        {select('teamId', 'الفريق المستهدف', editableTeams)}
+        <div className="full flex flex-col gap-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-bold text-slate-200">ألصق القائمة هنا (كل لاعب في سطر):</span>
+            <label className="btn btn-secondary btn-sm cursor-pointer">
+              <UploadCloud size={14} /> رفع ملف (.txt / .csv)
+              <input type="file" accept=".txt,.csv" className="sr-only" onChange={handleFileUpload} />
+            </label>
+          </div>
+          <textarea
+            className="input resize-y font-mono text-sm leading-relaxed"
+            rows={8}
+            placeholder={'مثال:\n10 - أحمد علي (مهاجم)\n1 - كرار جاسم (حارس)\nعلي كريم (مدافع)\nحيدر جبار'}
+            value={v('rawText')}
+            onChange={e => set('rawText', e.target.value)}
+            dir="rtl"
+            required
+          />
+          <div className="flex items-center justify-between text-xs muted px-1">
+            <span>اللاعبين المكتشفين: <strong className="mint">{linesCount}</strong> لاعب</span>
+            <span>يكتشف النظام الرقم والمركز تلقائياً إن وُجد، ويضع قيماً افتراضية إن لم تذكر.</span>
+          </div>
+        </div>
+      </>
+    );
+  }
   const appointment = (key: string, label: string, kind: string) => <><label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={!v(key)} onChange={e => set(key, e.target.checked ? '' : key === 'time' ? '14:00' : todayKey())} />{key === 'time' ? 'وقت غير محدد' : 'تاريخ غير محدد'}</label>{field(key, label, kind, { disabled: !v(key), required: !!v(key) })}</>;
   if (type === 'match') content = <>{select('homeId', 'الفريق الأول', teamOptions)}{select('awayId', 'الفريق الثاني', teamOptions)}{appointment('date', 'تاريخ المباراة', 'date')}{appointment('time', 'وقت البداية', 'time')}{field('stadium', 'الملعب', 'text', { required: true })}{select('tournamentId', 'البطولة', [{ value: '', label: 'مباراة ودية' }, ...data.tournaments.map(t => ({ value: t.id, label: t.name }))])}{select('refereeId', 'حكم المباراة', [{ value: '', label: 'يُحدد لاحقاً' }, ...data.referees.map(r => ({ value: r.id, label: `${r.name}${r.userId ? ' · رسمي معتمد' : ''}` }))])}{field('round', 'الجولة / الدور', 'text', { placeholder: 'الجولة الأولى' })}{area('report', 'تقرير المباراة', 3)}</>;
   if (type === 'score') {
@@ -46,7 +102,7 @@ export function EntityForm({ state, onClose }: { state: FormState; onClose: () =
   if (type === 'gallery') content = <>{select('teamId', 'الفريق', editableTeams)}{select('type', 'نوع المحتوى', [{ value: 'image', label: 'صورة' }, { value: 'video', label: 'فيديو' }])}<div className="full">{field('caption', 'وصف اللقطة', 'text', { required: true })}</div>{v('type') === 'image' ? <div className="full"><ImageUpload value={v('url')} onChange={value => set('url', value)} /><input type="hidden" name="url" value={v('url')} /></div> : field('url', 'رابط الفيديو المباشر', 'url', { required: true, placeholder: 'https://example.com/video.mp4' })}<p className="full text-xs muted">استخدم رابط فيديو مباشر بصيغة MP4. يمكن تشغيله داخل معرض الفريق.</p></>;
   if (type === 'career') content = <>{field('teamName', 'اسم الفريق السابق', 'text', { required: true })}{field('fromYear', 'من سنة', 'number', { min: 1980, max: 2026, required: true })}{field('toYear', 'إلى سنة', 'number', { min: 1980, max: 2026 })}</>;
   async function submit() {
-    setBusy(true); setError(''); let action = `${type}.save`; if (type === 'score') action = 'match.score'; if (type === 'event') action = 'event.add';
+    setBusy(true); setError(''); let action = `${type}.save`; if (type === 'score') action = 'match.score'; if (type === 'event') action = 'event.add'; if (type === 'playersBulk') action = 'players.bulk';
     const payload = { ...values }; if (type === 'team') { payload.approved = document.querySelector<HTMLInputElement>('[name="approved"]')?.checked ?? true; }
     if (type === 'poll' && initial.id) delete payload.active;
     if (type === 'poll') payload.active = document.querySelector<HTMLInputElement>('[name="active"]')?.checked ?? true;
@@ -54,8 +110,8 @@ export function EntityForm({ state, onClose }: { state: FormState; onClose: () =
     if (type === 'gallery' && values.type === 'image') payload.url = values.url;
     const result = await act(action, payload, { silent: true });
     if (!result) { setError('تعذّر الحفظ. راجع الحقول، أو تأكد من عدم تكرار رقم القميص أو البريد.'); setBusy(false); return; }
-    if (type === 'tournament' && !initial.id && document.querySelector<HTMLInputElement>('[name="generate"]')?.checked) { const generated = await act('tournament.generate', { id: result.id }, { silent: true }); if (!generated) { setError('حُفظت البطولة، لكن تعذّر توليد الجدول. حاول من صفحة البطولة.'); setBusy(false); return; } notify(`تم إنشاء البطولة وجدولة ${generated.count} مباراة`); } else notify(type === 'event' ? 'تم تسجيل الحدث وتحديث المباراة' : 'تم حفظ التغييرات بنجاح');
+    if (type === 'tournament' && !initial.id && document.querySelector<HTMLInputElement>('[name="generate"]')?.checked) { const generated = await act('tournament.generate', { id: result.id }, { silent: true }); if (!generated) { setError('حُفظت البطولة، لكن تعذّر توليد الجدول. حاول من صفحة البطولة.'); setBusy(false); return; } notify(`تم إنشاء البطولة وجدولة ${generated.count} مباراة`); } else notify(type === 'event' ? 'تم تسجيل الحدث وتحديث المباراة' : type === 'playersBulk' ? `تمت إضافة ${result.count || ''} لاعب بنجاح إلى الفريق` : 'تم حفظ التغييرات بنجاح');
     setBusy(false); onClose();
   }
-  return <Modal title={`${initial.id && type !== 'event' ? 'تعديل ' : ''}${titles[type] || 'إدارة البيانات'}`} onClose={onClose}><form onSubmit={e => { e.preventDefault(); void submit(); }}><div className="form-grid">{content}</div>{error && <div className="form-error mt-4" role="alert">{error}</div>}<div className="form-actions"><button type="button" className="btn btn-ghost" onClick={onClose}>إلغاء</button><button type="submit" className="btn btn-primary" disabled={busy}>{busy ? <Spinner /> : <Save size={16} />}حفظ التغييرات</button></div></form></Modal>;
+  return <Modal title={`${initial.id && type !== 'event' && type !== 'playersBulk' ? 'تعديل ' : ''}${titles[type] || 'إدارة البيانات'}`} onClose={onClose}><form onSubmit={e => { e.preventDefault(); void submit(); }}><div className="form-grid">{content}</div>{error && <div className="form-error mt-4" role="alert">{error}</div>}<div className="form-actions"><button type="button" className="btn btn-ghost" onClick={onClose}>إلغاء</button><button type="submit" className="btn btn-primary" disabled={busy}>{busy ? <Spinner /> : <Save size={16} />}حفظ التغييرات</button></div></form></Modal>;
 }
