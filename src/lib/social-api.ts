@@ -140,13 +140,16 @@ export async function handleSocial(action: string, p: Payload, me: CurrentUser |
     const cfg = await settings();
     if (cfg?.moderation?.allowComments === false && !isSuper) throw new Error('التعليقات متوقفة حالياً من إدارة المنصة');
     const targetType = str(p, 'targetType', 12, true); const targetId = int(p, 'targetId', 1);
-    const body = str(p, 'body', 1000, true); const mediaUrl = media(str(p, 'mediaUrl', 900000), 'image');
+    const body = str(p, 'body', 1000, false);
+    const mediaUrl = media(str(p, 'mediaUrl', 4000000), 'image');
+    if (!body && !mediaUrl) throw new Error('يرجى كتابة تعليق أو إرفاق صورة');
+    const finalBody = body || '📷 صورة مرفقة';
     const parentId = p.parentId ? int(p, 'parentId', 1) : null;
     const status = cfg?.moderation?.comments === false ? 'approved' : 'pending';
-    const [row] = await db.insert(s.comments).values({ targetType, targetId, name: user.name, userId: user.id, body, mediaUrl, parentId, status }).returning();
+    const [row] = await db.insert(s.comments).values({ targetType, targetId, name: user.name, userId: user.id, body: finalBody, mediaUrl, parentId, status }).returning();
     if (targetType === 'post') {
       const [post] = await db.select({ userId: s.posts.userId }).from(s.posts).where(eq(s.posts.id, targetId));
-      if (post) await notify(post.userId, 'comment', `${user.name} علّق: ${body.slice(0, 60)}`, `/social?post=${targetId}`, user.id);
+      if (post) await notify(post.userId, 'comment', `${user.name} علّق: ${finalBody.slice(0, 60)}`, `/social?post=${targetId}`, user.id);
       if (parentId) { const [parent] = await db.select({ userId: s.comments.userId }).from(s.comments).where(eq(s.comments.id, parentId)); if (parent?.userId) await notify(parent.userId, 'reply', `${user.name} ردّ عليك`, `/social?post=${targetId}`, user.id); }
     }
     return NextResponse.json({ ok: true, id: row.id, message: status === 'pending' ? 'تعليقك بانتظار اعتماد الإدارة' : 'نُشر تعليقك' });
