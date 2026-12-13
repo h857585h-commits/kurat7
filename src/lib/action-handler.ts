@@ -128,9 +128,8 @@ export async function POST(req: NextRequest) {
 
     const result: Record<string, unknown> = {};
 
-    if (action.startsWith('social.') || action.startsWith('follow.') || action.startsWith('friend.') || action.startsWith('chat.') || action.startsWith('note.') || action.startsWith('story.')) {
-      return handleSocial(action, p, me, req);
-    }
+    const socialRes = await handleSocial(action, p, me, req);
+    if (socialRes) return socialRes;
 
     switch (action) {
       case 'setup': {
