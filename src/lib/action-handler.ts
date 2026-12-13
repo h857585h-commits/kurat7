@@ -57,10 +57,8 @@ async function advanceMatch(matchId: number) {
     }
   }
 }
-
 export async function POST(req: NextRequest) {
 export const handleAction = POST;
-
   try {
     await ensureSeeded();
     const body = await req.json().catch(() => ({}));
