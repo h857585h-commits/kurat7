@@ -49,7 +49,34 @@ function BackupsSection() {
     } catch (error) { const e = error as Error; notify(e.message === 'Unexpected token' ? 'الملف ليس JSON صالحاً. اختر ملف النسخة الاحتياطية الصحيح.' : e.message, true); }
     finally { setBusy(false); if (form) form.value = ''; }
   }
-  return <div className="detail-grid"><div className="panel p-6"><h2 className="panel-title mb-2"><ShieldCheck size={19} className="mint" />قلعة البيانات الحصينة</h2><p className="text-[11px] muted leading-7 mb-5">نسخة واحدة تحفظ كل شيء: الفرق، اللاعبون، المباريات، البطولات، التشكيلات، الأخبار، الاستفتاءات، الأرشيف، وحتى الحسابات. صدّرها دورياً لتنام بقلب مطمئن.</p><div className="grid grid-cols-3 gap-3 mb-5 text-center">{[['فرق ولاعبون', Users], ['مباريات وبطولات', Trophy], ['حسابات واستفتاءات', Vote]].map(([label, Icon], i) => { const I = Icon as typeof Users; return <div key={i} className="p-3 rounded-lg bg-[#14262a] border border-slate-600/40 text-[10px] muted"><I size={18} className="mint mx-auto mb-2" />{String(label)}</div>; })}</div><button className="btn btn-primary w-full" onClick={exportBackup} disabled={busy}>{busy ? <Spinner /> : <ShieldCheck size={16} />}تصدير نسخة احتياطية كاملة (JSON)</button><p className="text-[9px] muted text-center mt-3">يُستثنى من التصدير: الجلسات النشطة فقط. كلمات المرور تُحفظ مشفرة كما هي.</p></div><div className="panel p-6 border-gold/30"><h2 className="panel-title mb-2"><Clock3 size={18} className="gold" />استعادة من نسخة</h2><p className="text-[11px] muted leading-7 mb-5">اختر ملف النسخة وسيفرغ المنصة من الأزمة كما كانت — نفس الأرقام والمعرفات والعلاقات. إذا حدث خطأ أثناء الاستعادة لن تتغير بياناتك الحالية.</p><label className="block p-8 border-2 border-dashed border-gold/40 rounded-xl text-center cursor-pointer hover:border-gold transition-colors"><input ref={fileRef} type="file" accept="application/json,.json" className="sr-only" onChange={e => { const file = e.target.files?.[0]; if (file) void importBackup(file); }} />{busy ? <Spinner size={30} /> : <Import size={30} className="gold mx-auto" />}<strong className="block text-sm mt-3">اختر ملف النسخة الاحتياطية</strong><span className="text-[10px] muted block mt-1">JSON · صادر من منصة المنار الرياضية فقط</span></label><p className="text-[9px] text-red-300/70 mt-3 leading-6">تحذير أخير: الاستعادة تكتب فوق البيانات الحالية بالكامل داخل معاملة واحدة آمنة — صدّر نسخة أولاً لضمان مضاعف.</p></div></div>;
+  async function cleanupDuplicates() {
+    if (!window.confirm('هل تريد فحص قاعدة البيانات ودمج أي لاعبين مكررين وحذف النسخ الزائدة مع الحفاظ على كل إحصائياتهم؟')) return;
+    setBusy(true);
+    const res = await act('players.cleanupDuplicates', {}, { silent: true });
+    setBusy(false);
+    const merged = (res as { merged?: number } | null)?.merged ?? 0;
+    if (merged > 0) {
+      notify(`تم العثور على ${merged} لاعب مكرر وتم دمجهم وحذفهم بنجاح!`);
+    } else {
+      notify('فحص سليم! لا يوجد أي لاعب مكرر في المنصة.');
+    }
+  }
+  return <>
+    <div className="detail-grid"><div className="panel p-6"><h2 className="panel-title mb-2"><ShieldCheck size={19} className="mint" />قلعة البيانات الحصينة</h2><p className="text-[11px] muted leading-7 mb-5">نسخة واحدة تحفظ كل شيء: الفرق، اللاعبون، المباريات، البطولات، التشكيلات، الأخبار، الاستفتاءات، الأرشيف، وحتى الحسابات. صدّرها دورياً لتنام بقلب مطمئن.</p><div className="grid grid-cols-3 gap-3 mb-5 text-center">{[['فرق ولاعبون', Users], ['مباريات وبطولات', Trophy], ['حسابات واستفتاءات', Vote]].map(([label, Icon], i) => { const I = Icon as typeof Users; return <div key={i} className="p-3 rounded-lg bg-[#14262a] border border-slate-600/40 text-[10px] muted"><I size={18} className="mint mx-auto mb-2" />{String(label)}</div>; })}</div><button className="btn btn-primary w-full" onClick={exportBackup} disabled={busy}>{busy ? <Spinner /> : <ShieldCheck size={16} />}تصدير نسخة احتياطية كاملة (JSON)</button><p className="text-[9px] muted text-center mt-3">يُستثنى من التصدير: الجلسات النشطة فقط. كلمات المرور تُحفظ مشفرة كما هي.</p></div><div className="panel p-6 border-gold/30"><h2 className="panel-title mb-2"><Clock3 size={18} className="gold" />استعادة من نسخة</h2><p className="text-[11px] muted leading-7 mb-5">اختر ملف النسخة وسيفرغ المنصة من الأزمة كما كانت — نفس الأرقام والمعرفات والعلاقات. إذا حدث خطأ أثناء الاستعادة لن تتغير بياناتك الحالية.</p><label className="block p-8 border-2 border-dashed border-gold/40 rounded-xl text-center cursor-pointer hover:border-gold transition-colors"><input ref={fileRef} type="file" accept="application/json,.json" className="sr-only" onChange={e => { const file = e.target.files?.[0]; if (file) void importBackup(file); }} />{busy ? <Spinner size={30} /> : <Import size={30} className="gold mx-auto" />}<strong className="block text-sm mt-3">اختر ملف النسخة الاحتياطية</strong><span className="text-[10px] muted block mt-1">JSON · صادر من منصة المنار الرياضية فقط</span></label><p className="text-[9px] text-red-300/70 mt-3 leading-6">تحذير أخير: الاستعادة تكتب فوق البيانات الحالية بالكامل داخل معاملة واحدة آمنة — صدّر نسخة أولاً لضمان مضاعف.</p></div></div>
+    <div className="panel p-6 mt-6 border-mint/30">
+      <h2 className="panel-title mb-2">
+        <Users size={18} className="mint" />
+        فحص وتنظيف اللاعبين المكررين
+      </h2>
+      <p className="text-[11px] muted leading-7 mb-4">
+        يفحص سجلات كل الفرق تلقائياً، ويكتشف الأسماء المكررة بحساب الفوارق الإملائية، ويدمج أهدافهم وبطاقاتهم في السجل الأصلي ويحذف التكرار الزائد.
+      </p>
+      <button className="btn btn-secondary w-full" onClick={cleanupDuplicates} disabled={busy}>
+        {busy ? <Spinner /> : <ShieldCheck size={16} />}
+        بدء الفحص وحذف اللاعبين المكررين
+      </button>
+    </div>
+  </>;
 }
 
 function SocialLinksSection() {
