@@ -1,4 +1,4 @@
-import { safePush } from './push.server';
+Import { safePush } from './push.server';
 import { NextResponse, type NextRequest } from '@/lib/next-shims/server';
 import { randomBytes } from 'node:crypto';
 import { cookies } from '@/lib/next-shims/headers';
@@ -580,6 +580,21 @@ export async function POST(req: NextRequest) {
         const href = text(p, 'href', 200, false) || '/';
         const tag = `admin-broadcast-${Date.now()}`;
         await safePush('general', { title, body, href }, tag);
+        break;
+      }
+      case 'view.match': {
+        const id = num(p, 'id');
+        await db.update(s.matches).set({ views: sql`${s.matches.views} + 1` }).where(eq(s.matches.id, id));
+        break;
+      }
+      case 'view.news': {
+        const id = num(p, 'id');
+        await db.update(s.news).set({ views: sql`${s.news.views} + 1` }).where(eq(s.news.id, id));
+        break;
+      }
+      case 'view.team': {
+        const id = num(p, 'id');
+        await db.update(s.teams).set({ views: sql`${s.teams.views} + 1` }).where(eq(s.teams.id, id));
         break;
       }
       default: throw new Error('العملية المطلوبة غير متوفرة');
