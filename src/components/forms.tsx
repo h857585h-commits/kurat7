@@ -92,8 +92,48 @@ export function EntityForm({ state, onClose }: { state: FormState; onClose: () =
     content = <><div className="full flex items-center justify-center gap-5 mb-2"><TeamCrest team={data.teams.find(t => t.id === match?.homeId)} size={48} /><strong>{match?.homeScore} - {match?.awayScore}</strong><TeamCrest team={data.teams.find(t => t.id === match?.awayId)} size={48} /></div>{field('homeScore', 'أهداف الفريق الأول', 'number', { min: 0, max: 99, required: true })}{field('awayScore', 'أهداف الفريق الثاني', 'number', { min: 0, max: 99, required: true })}{select('status', 'حالة المباراة', [{ value: 'scheduled', label: 'لم تبدأ' }, { value: 'live', label: 'مباشر الآن' }, { value: 'finished', label: 'انتهت المباراة' }], value => set('status', value))}{field('minute', 'دقيقة المباراة', 'number', { min: 0, max: 120, required: true })}{select('motmPlayerId', 'نجم المباراة (اختيار الرابطة)', [{ value: '', label: 'لم يُحدد بعد' }, ...matchPlayers.map(p => ({ value: p.id, label: `${p.name} (${data.teams.find(t => t.id === p.teamId)?.name || ''})` }))])}{knockout && v('status') === 'finished' && <><div className="full flex items-center gap-2 text-xs gold"><Info size={16} />في أدوار خروج المغلوب، تُحسم نتيجة التعادل بركلات الترجيح.</div>{field('penaltyHome', 'ترجيح الفريق الأول', 'number', { min: 0, max: 30 })}{field('penaltyAway', 'ترجيح الفريق الثاني', 'number', { min: 0, max: 30 })}</>}{area('report', 'تقرير المباراة النهائي', 4)}<p className="full text-xs muted">تأكيد النتيجة ينهي المباراة ويحدّث الترتيب ومسيرة الفائز في الكأس تلقائياً.</p></>;
   }
   if (type === 'event') {
-    const match = data.matches.find(m => m.id === Number(initial.matchId)); const teams = data.teams.filter(t => [match?.homeId, match?.awayId].includes(t.id)); const teamId = Number(values.teamId || match?.homeId); const players = data.players.filter(p => p.teamId === teamId);
-    content = <>{select('teamId', 'الفريق', teams.map(t => ({ value: t.id, label: t.name })), value => { const p = data.players.find(p => p.teamId === Number(value)); set('playerId', p?.id); set('assistId', ''); })}{select('type', 'نوع الحدث', [{ value: 'goal', label: 'هدف' }, { value: 'yellow', label: 'بطاقة صفراء' }, { value: 'red', label: 'بطاقة حمراء' }, { value: 'own-goal', label: 'هدف في المرمى الذاتي' }, { value: 'sub', label: 'تبديل' }])}{select('playerId', 'اللاعب', players.map(p => ({ value: p.id, label: `${p.number || '—'} · ${p.name}` })))}{field('minute', 'الدقيقة', 'number', { min: 1, max: 120, required: true })}{v('type') === 'goal' && select('assistId', 'صانع الهدف · اختياري', [{ value: '', label: 'دون صناعة' }, ...players.filter(p => p.id !== Number(values.playerId)).map(p => ({ value: p.id, label: p.name }))])}<p className="full text-xs muted">تُضاف الأهداف إلى النتيجة مباشرة، وتُحدّث إحصاءات اللاعب والترتيب عند انتهاء المباراة.</p></>;
+    const match = data.matches.find(m => m.id === Number(initial.matchId));
+    const teams = data.teams.filter(t => [match?.homeId, match?.awayId].includes(t.id));
+    const teamId = Number(values.teamId || match?.homeId);
+    const players = data.players.filter(p => p.teamId === teamId);
+    const isSub = v('type') === 'sub';
+    const isGoal = v('type') === 'goal';
+
+    content = (
+      <>
+        {select('teamId', 'الفريق', teams.map(t => ({ value: t.id, label: t.name })), value => {
+          const p = data.players.find(p => p.teamId === Number(value));
+          set('playerId', p?.id);
+          set('assistId', '');
+        })}
+        {select('type', 'نوع الحدث', [
+          { value: 'goal', label: 'هدف' },
+          { value: 'yellow', label: 'بطاقة صفراء' },
+          { value: 'red', label: 'بطاقة حمراء' },
+          { value: 'sub', label: 'تبديل (دخول وخروج)' },
+          { value: 'own-goal', label: 'هدف في المرمى الذاتي' }
+        ])}
+        {isSub ? (
+          <>
+            {select('playerId', 'اللاعب البديل (الداخل للملعب 🔺)', players.map(p => ({ value: p.id, label: `${p.number || '—'} · ${p.name}` })))}
+            {select('assistId', 'اللاعب المستبدل (الخارج من الملعب 🔻)', [
+              { value: '', label: 'غير محدد' },
+              ...players.filter(p => p.id !== Number(values.playerId)).map(p => ({ value: p.id, label: `${p.number || '—'} · ${p.name}` }))
+            ])}
+          </>
+        ) : (
+          select('playerId', 'اللاعب', players.map(p => ({ value: p.id, label: `${p.number || '—'} · ${p.name}` })))
+        )}
+        {field('minute', 'الدقيقة', 'number', { min: 1, max: 120, required: true })}
+        {isGoal && select('assistId', 'صانع الهدف · اختياري', [
+          { value: '', label: 'دون صناعة' },
+          ...players.filter(p => p.id !== Number(values.playerId)).map(p => ({ value: p.id, label: p.name }))
+        ])}
+        <p className="full text-xs muted">
+          {isSub ? 'تسجيل التبديل يوثق اللاعب الداخل والخارج في شريط أحداث المباراة.' : 'تُضاف الأهداف والبطاقات إلى سجل المباراة وإحصاءات اللاعبين فوراً.'}
+        </p>
+      </>
+    );
   }
   if (type === 'tournament') content = <>{field('name', 'اسم البطولة', 'text', { required: true })}{select('format', 'نظام البطولة', [{ value: 'league', label: 'دوري · الجميع ضد الجميع' }, { value: 'cup', label: 'كأس · خروج المغلوب' }, { value: 'groups', label: 'مجموعتان ثم نصف النهائي' }])}{field('season', 'الموسم', 'text', { required: true })}{appointment('startDate', 'تاريخ الانطلاق', 'date')}{area('description', 'وصف البطولة', 2)}{select('sourceTournamentId', 'التأهل من بطولة أخرى · اختياري', [{ value: '', label: 'بدون ربط — المشاركة مباشرة' }, ...data.tournaments.filter(t => t.format !== 'cup' && t.status !== 'archived' && t.id !== Number(initial.id)).map(t => ({ value: t.id, label: `${t.name} · ${t.format === 'league' ? 'دوري' : 'مجموعات'}` }))])}{Number(values.sourceTournamentId || 0) > 0 && select('qualifiers', 'عدد المراكز المتأهلة', [{ value: '', label: 'اختر العدد' }, ...[1, 2, 3, 4, 5, 6, 8].map(n => ({ value: n, label: `أول ${n} مراكز في الترتيب` }))])}{Number(values.sourceTournamentId || 0) > 0 && select('qualificationRule', 'قاعدة التأهل', [{ value: 'top', label: 'أفضل N مراكز (الصدارة)' }, { value: 'groupWinners', label: 'أوائل المجموعات فقط' }, { value: 'topAndBottom', label: 'أفضل N مع الحفاظ على الفرق المحلية' }])}{Number(values.sourceTournamentId || 0) > 0 && <p className="full text-[10px] mint flex items-center gap-2"><Info size={13} />عند توليد الجدول، تُسحب أسماء المتأهلين تلقائياً من ترتيب البطولة المصدر.</p>}<div className="full"><p className="text-xs mb-3">الفرق المشاركة <span className="muted">· حدّد فريقين على الأقل</span></p><div className="grid grid-cols-2 sm:grid-cols-4 gap-2">{data.teams.filter(t => t.approved).map(t => <label key={t.id} className="flex items-center gap-2 p-2 border border-slate-600/50 rounded-md text-xs cursor-pointer"><input type="checkbox" name="teamIds" value={t.id} defaultChecked={Array.isArray(initial.teamIds) ? (initial.teamIds as number[]).includes(t.id) : true} /><TeamCrest team={t} size={22} />{t.name}</label>)}</div></div>{!initial.id && <label className="full flex gap-2 items-center text-xs mint"><input type="checkbox" name="generate" defaultChecked /><Sparkles size={15} />توليد جدول المواجهات تلقائياً بعد الحفظ</label>}<p className="full text-xs muted">الدوري يولّد جميع الجولات. الكأس ينشئ شجرة الأدوار ويتكفّل بالتأهل التلقائي عند اعتماد النتائج.</p></>;
   if (type === 'news') content = <>{select('teamId', 'الفريق المرتبط بالخبر', [{ value: '', label: 'خبر عام' }, ...editableTeams])}{select('category', 'تصنيف الخبر', ['أخبار الفرق', 'تغطية المباريات', 'أخبار البطولات', 'قصص من ملاعبنا'].map(x => ({ value: x, label: x })))}<div className="full">{field('title', 'عنوان الخبر', 'text', { required: true, maxLength: 180 })}</div>{area('excerpt', 'المقدمة المختصرة', 2)}{area('body', 'نص الخبر', 7)}<FormField label="صورة الخبر" full><ImageUpload name="image" value={v('image')} onChange={value => set('image', value)} /></FormField></>;
