@@ -68,10 +68,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   head: () => ({
     meta: [
       { name: "theme-color", content: "#10241e" },
+      { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
       { name: "apple-mobile-web-app-title", content: "منصة كرة المنار" },
+      { name: "application-name", content: "منصة كرة المنار" },
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { title: "منصة كرة المنار | نبض الكرة الشعبية في المنار" },
       { name: "description", content: "منصة الفرق الشعبية في المنار. مباريات مباشرة، نتائج، ترتيب البطولات، تشكيلات وبوسترات كروية بهوية منصة كرة المنار." },
       { property: "og:title", content: "منصة كرة المنار | نبض الكرة الشعبية في المنار" },
