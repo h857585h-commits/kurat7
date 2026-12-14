@@ -1,4 +1,4 @@
-Import { safePush } from './push.server';
+import { safePush } from './push.server';
 import { NextResponse, type NextRequest } from '@/lib/next-shims/server';
 import { randomBytes } from 'node:crypto';
 import { cookies } from '@/lib/next-shims/headers';
