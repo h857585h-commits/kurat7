@@ -191,53 +191,119 @@ export function MatchDetail({ id }: { id: number }) {
   const secondHalfEvents = events.filter(e => e.minute > 45);
   const otherEvents = events.filter(e => e.minute <= 0);
 
-  const renderEvent = (e: (typeof events)[number]) => {
+  const renderTimelineEvent = (e: (typeof events)[number]) => {
     const player = e.playerId ? data.players.find(p => p.id === e.playerId) : null;
     const team = data.teams.find(t => t.id === e.teamId);
-    const assist = e.assistId ? data.players.find(p => p.id === e.assistId) : null;
+    const subOut = e.type === 'sub' && e.assistId ? data.players.find(p => p.id === e.assistId) : null;
+    const assist = e.type === 'goal' && e.assistId ? data.players.find(p => p.id === e.assistId) : null;
     const isHome = e.teamId === match.homeId;
 
     return (
-      <div 
-        key={e.id} 
-        className={`flex items-center gap-3 p-3 rounded-lg border transition-all ${
-          isHome ? 'bg-[#142628]/40 border-[#1f3b38]' : 'bg-[#18232c]/40 border-[#233543]'
-        }`}
-      >
-        <span className="w-10 text-center font-bold text-mint text-sm num">
-          {e.minute > 0 ? `${e.minute}'` : '—'}
-        </span>
-        <div className="w-8 h-8 rounded-full flex items-center justify-center bg-black/30 border border-white/10 shrink-0">
-          {e.type === 'goal' && <Goal size={16} className="text-emerald-400" />}
-          {e.type === 'penalty' && <Goal size={16} className="text-emerald-300" />}
-          {e.type === 'yellow' && <div className="w-3.5 h-4.5 bg-amber-400 rounded-sm" />}
-          {e.type === 'red' && <div className="w-3.5 h-4.5 bg-rose-500 rounded-sm" />}
-          {e.type === 'sub' && <ArrowLeftRight size={16} className="text-cyan-400" />}
+      <div key={e.id} className="relative flex items-center justify-between w-full my-3 group">
+        {/* جهة اليمين: أحداث المضيف */}
+        <div className="w-[44%] flex justify-end">
+          {isHome ? (
+            <div className="bg-[#142628]/85 border border-[#1f3b38] rounded-xl p-3 w-full max-w-[280px] shadow-sm text-right">
+              <div className="flex items-center justify-between gap-1.5 flex-row-reverse mb-1">
+                <span className="font-bold text-sm text-white truncate">
+                  {player?.name || e.recordedName || 'غير مسجل'}
+                </span>
+                <span className="text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-mint font-semibold">
+                  {team?.name}
+                </span>
+              </div>
+              {e.type === 'sub' ? (
+                <div className="text-xs space-y-0.5 mt-1 border-t border-white/5 pt-1 text-slate-300">
+                  <div className="text-emerald-400 flex items-center gap-1 justify-end font-medium">
+                    <span>{player?.name || 'بديل'}</span>
+                    <span className="text-[11px]">🔺 دخول:</span>
+                  </div>
+                  {subOut && (
+                    <div className="text-rose-400 flex items-center gap-1 justify-end">
+                      <span>{subOut.name}</span>
+                      <span className="text-[11px]">🔻 خروج:</span>
+                    </div>
+                  )}
+                </div>
+              ) : assist ? (
+                <span className="text-xs text-slate-400 block mt-0.5">
+                  صناعة: {assist.name}
+                </span>
+              ) : null}
+              {canEdit && (
+                <div className="flex justify-start mt-1">
+                  <button 
+                    className="text-slate-500 hover:text-rose-400 p-0.5 transition-colors"
+                    onClick={() => remove('event.delete', e.id, 'حذف هذا الحدث من المباراة؟')}
+                    title="حذف الحدث"
+                  >
+                    <Trash2 size={13} />
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : <div />}
         </div>
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="font-bold text-sm text-slate-100 truncate">
-              {player?.name || e.recordedName || 'غير مسجل'}
-            </span>
-            <span className="text-[11px] px-2 py-0.5 rounded bg-white/5 text-slate-300">
-              {team?.name}
-            </span>
+
+        {/* المحور الوسطي: شارة الدقيقة والأيقونة */}
+        <div className="relative z-10 flex flex-col items-center justify-center shrink-0 w-12">
+          <div className="w-9 h-9 rounded-full bg-[#10241e] border-2 border-mint flex items-center justify-center shadow-[0_0_12px_rgba(120,223,171,0.25)]">
+            {e.type === 'goal' && <Goal size={16} className="text-emerald-400" />}
+            {e.type === 'penalty' && <Goal size={16} className="text-emerald-300" />}
+            {e.type === 'yellow' && <div className="w-3 h-4 bg-amber-400 rounded-[2px]" />}
+            {e.type === 'red' && <div className="w-3 h-4 bg-rose-500 rounded-[2px]" />}
+            {e.type === 'sub' && <ArrowLeftRight size={15} className="text-cyan-400" />}
+            {e.type === 'own-goal' && <Goal size={16} className="text-rose-400" />}
           </div>
-          {assist && (
-            <span className="text-xs text-slate-400 block mt-0.5">
-              صناعة: {assist.name}
-            </span>
-          )}
+          <span className="text-[11px] font-black text-mint mt-1 num font-mono">
+            {e.minute > 0 ? `${e.minute}'` : '—'}
+          </span>
         </div>
-        {canEdit && (
-          <button 
-            className="text-slate-500 hover:text-rose-400 p-1"
-            onClick={() => remove('event.delete', e.id, 'حذف هذا الحدث من المباراة؟')}
-            title="حذف الحدث"
-          >
-            <Trash2 size={14} />
-          </button>
-        )}
+
+        {/* جهة اليسار: أحداث الضيف */}
+        <div className="w-[44%] flex justify-start">
+          {!isHome ? (
+            <div className="bg-[#18232c]/85 border border-[#233543] rounded-xl p-3 w-full max-w-[280px] shadow-sm text-left">
+              <div className="flex items-center justify-between gap-1.5 mb-1">
+                <span className="font-bold text-sm text-white truncate">
+                  {player?.name || e.recordedName || 'غير مسجل'}
+                </span>
+                <span className="text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-slate-300 font-semibold">
+                  {team?.name}
+                </span>
+              </div>
+              {e.type === 'sub' ? (
+                <div className="text-xs space-y-0.5 mt-1 border-t border-white/5 pt-1 text-slate-300">
+                  <div className="text-emerald-400 flex items-center gap-1 justify-start font-medium">
+                    <span className="text-[11px]">دخول 🔺:</span>
+                    <span>{player?.name || 'بديل'}</span>
+                  </div>
+                  {subOut && (
+                    <div className="text-rose-400 flex items-center gap-1 justify-start">
+                      <span className="text-[11px]">خروج 🔻:</span>
+                      <span>{subOut.name}</span>
+                    </div>
+                  )}
+                </div>
+              ) : assist ? (
+                <span className="text-xs text-slate-400 block mt-0.5">
+                  صناعة: {assist.name}
+                </span>
+              ) : null}
+              {canEdit && (
+                <div className="flex justify-end mt-1">
+                  <button 
+                    className="text-slate-500 hover:text-rose-400 p-0.5 transition-colors"
+                    onClick={() => remove('event.delete', e.id, 'حذف هذا الحدث من المباراة؟')}
+                    title="حذف الحدث"
+                  >
+                    <Trash2 size={13} />
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : <div />}
+        </div>
       </div>
     );
   };
@@ -411,7 +477,7 @@ export function MatchDetail({ id }: { id: number }) {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-6">
           {activeTab === 'events' && (
-            <div className="space-y-4">
+            <div className="space-y-6">
               {canEdit && (
                 <div className="flex justify-end">
                   <button className="btn btn-primary btn-sm" onClick={() => openForm('event', { matchId: id })}>
@@ -420,32 +486,69 @@ export function MatchDetail({ id }: { id: number }) {
                 </div>
               )}
 
-              {firstHalfEvents.length > 0 && (
-                <div className="space-y-2">
-                  <div className="text-xs font-bold text-slate-400 px-2 flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full bg-mint" />الشوط الأول
-                  </div>
-                  {firstHalfEvents.map(renderEvent)}
-                </div>
-              )}
+              {/* ترويسة الفرق فوق الخط الزمني */}
+              <div className="flex items-center justify-between text-xs font-bold text-slate-300 px-4 py-2 bg-black/20 rounded-lg border border-white/5">
+                <span className="text-right text-mint flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-mint" />
+                  {home?.name || 'المضيف (صاحب الأرض)'}
+                </span>
+                <span className="text-slate-500 text-[11px]">عمود الدقائق</span>
+                <span className="text-left text-cyan-300 flex items-center gap-1.5">
+                  {away?.name || 'الضيف'}
+                  <span className="w-2 h-2 rounded-full bg-cyan-300" />
+                </span>
+              </div>
 
-              {secondHalfEvents.length > 0 && (
-                <div className="space-y-2 pt-2">
-                  <div className="text-xs font-bold text-slate-400 px-2 flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full bg-amber-400" />الشوط الثاني
-                  </div>
-                  {secondHalfEvents.map(renderEvent)}
-                </div>
-              )}
+              <div className="relative">
+                {/* الخط الوسطي النازل */}
+                <div className="absolute top-4 bottom-4 left-1/2 -translate-x-1/2 w-[2px] bg-gradient-to-b from-mint/50 via-slate-600/40 to-amber-400/50 pointer-events-none" />
 
-              {otherEvents.length > 0 && (
-                <div className="space-y-2 pt-2">
-                  <div className="text-xs font-bold text-slate-400 px-2 flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full bg-slate-400" />أحداث غير محددة الدقيقة
+                {/* صافرة البداية */}
+                <div className="relative z-10 flex justify-center my-3">
+                  <div className="px-3 py-1 rounded-full bg-[#10241e] border border-mint/40 text-[11px] font-bold text-mint shadow-sm">
+                    ⏱️ انطلاق الشوط الأول (د 0')
                   </div>
-                  {otherEvents.map(renderEvent)}
                 </div>
-              )}
+
+                {firstHalfEvents.length > 0 && firstHalfEvents.map(renderTimelineEvent)}
+
+                {/* استراحة الشوط الأول */}
+                <div className="relative z-10 flex justify-center my-4">
+                  <div className="px-4 py-1.5 rounded-full bg-[#142628] border border-white/10 text-xs font-bold text-slate-200 shadow-md flex items-center gap-2">
+                    <span>⏸️ نهاية الشوط الأول (الاستراحة)</span>
+                  </div>
+                </div>
+
+                {/* انطلاق الشوط الثاني */}
+                <div className="relative z-10 flex justify-center my-3">
+                  <div className="px-3 py-1 rounded-full bg-[#10241e] border border-amber-400/40 text-[11px] font-bold text-amber-300 shadow-sm">
+                    ▶️ انطلاق الشوط الثاني (د 46')
+                  </div>
+                </div>
+
+                {secondHalfEvents.length > 0 && secondHalfEvents.map(renderTimelineEvent)}
+
+                {otherEvents.length > 0 && (
+                  <>
+                    <div className="relative z-10 flex justify-center my-4">
+                      <div className="px-3 py-1 rounded-full bg-black/40 border border-slate-700 text-[11px] text-slate-400">
+                        أحداث إضافية غير محددة الدقيقة
+                      </div>
+                    </div>
+                    {otherEvents.map(renderTimelineEvent)}
+                  </>
+                )}
+
+                {/* صافرة النهاية عند انتهاء اللقاء */}
+                {match.status === 'finished' && (
+                  <div className="relative z-10 flex justify-center mt-5">
+                    <div className="px-5 py-2 rounded-full bg-gradient-to-r from-emerald-600/30 via-mint/20 to-emerald-600/30 border border-mint text-xs font-black text-white shadow-lg flex items-center gap-2">
+                      <span>🏁 صافرة النهاية والنتيجة المعتمدة</span>
+                      <span className="text-mint num">{match.homeScore} - {match.awayScore}</span>
+                    </div>
+                  </div>
+                )}
+              </div>
 
               {!events.length && (
                 <EmptyState icon={Clock3} title="لا توجد أحداث بعد" description="ستظهر الأهداف والبطاقات والتبديلات هنا فور تسجيلها." />
