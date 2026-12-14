@@ -297,12 +297,14 @@ export async function POST(req: NextRequest) {
       case 'player.save': {
         const teamId = num(p, 'teamId');
         ownedTeam(teamId);
+        const rawAge = p.age === '' || p.age === null || p.age === undefined ? 0 : Number(p.age);
+        const age = Number.isInteger(rawAge) && rawAge >= 10 && rawAge <= 70 ? rawAge : 0;
         const values = {
           name: text(p, 'name', 80),
           teamId,
           number: num(p, 'number', 0, 99),
           position: text(p, 'position', 10),
-          age: num(p, 'age', 12, 60),
+          age,
           bio: text(p, 'bio', 500, false),
           photo: mediaUrl(text(p, 'photo', 3000000, false)),
         };
@@ -321,19 +323,34 @@ export async function POST(req: NextRequest) {
         const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
         if (!lines.length) throw new Error('يرجى كتابة أو لصق أسماء اللاعبين');
 
-        // جلب أرقام القمصان الحالية للفريق لمنع التضارب
-        const existing = await db.select({ number: s.players.number, name: s.players.name }).from(s.players).where(eq(s.players.teamId, teamId));
-        const usedNumbers = new Set(existing.map(e => e.number));
-        const existingNames = new Set(existing.map(e => e.name.trim().toLowerCase()));
+        // دالة تطبيع النص العربي لمطابقة الأسماء المكررة بذكاء
+        const norm = (str: string) =>
+          str
+            .toLowerCase()
+            .replace(/[\u064B-\u065F\u0670]/g, '') // حذف التشكيل
+            .replace(/[أإآ]/g, 'ا')
+            .replace(/ة/g, 'ه')
+            .replace(/ى/g, 'ي')
+            .replace(/ؤ/g, 'و')
+            .replace(/ئ/g, 'ي')
+            .replace(/\s+/g, ' ')
+            .trim();
+
+        // جلب أسماء وأرقام اللاعبين الحالية في المنصة لمنع التكرار
+        const allPlayers = await db.select({ number: s.players.number, name: s.players.name, teamId: s.players.teamId }).from(s.players);
+        const teamUsedNumbers = new Set(allPlayers.filter(pl => pl.teamId === teamId).map(pl => pl.number));
+        const registeredNames = new Set(allPlayers.map(pl => norm(pl.name)));
 
         let nextNum = 1;
         const getNextAvailableNumber = () => {
-          while (usedNumbers.has(nextNum) && nextNum < 99) nextNum++;
-          usedNumbers.add(nextNum);
+          while (teamUsedNumbers.has(nextNum) && nextNum < 99) nextNum++;
+          teamUsedNumbers.add(nextNum);
           return nextNum <= 99 ? nextNum : 0;
         };
 
         const insertedList = [];
+        let duplicatesCount = 0;
+
         for (const line of lines) {
           // استخراج المركز إن وجد في السطر
           let position = 'MID';
@@ -342,44 +359,53 @@ export async function POST(req: NextRequest) {
           else if (/مهاجم|هجوم|جناح|رأس حربة|fwd|st|rw|lw/i.test(line)) position = 'FWD';
           else if (/وسط|ارتكاز|صانع|mid|cm|dm|am/i.test(line)) position = 'MID';
 
-          // استخراج رقم القميص إن وجد (مثل: 10 - أحمد أو #7 علي أو حيدر 9)
+          // استخراج رقم القميص إن وجد
           const numMatch = line.match(/(?:^|[^\d])(\d{1,2})(?:[^\d]|$)/);
           let shirtNumber = numMatch ? parseInt(numMatch[1], 10) : 0;
-          if (!shirtNumber || usedNumbers.has(shirtNumber)) {
+          if (!shirtNumber || teamUsedNumbers.has(shirtNumber)) {
             shirtNumber = getNextAvailableNumber();
           } else {
-            usedNumbers.add(shirtNumber);
+            teamUsedNumbers.add(shirtNumber);
           }
 
           // تنظيف الاسم من الأرقام والأقواس والرموز
           let cleanName = line
-            .replace(/\(.*?\)|\[.*?\]/g, '') // حذف ما بين الأقواس
-            .replace(/(?:حارس|مدافع|وسط|مهاجم|دفاع|هجوم|ارتكاز|ظهير)/gi, '') // حذف كلمات المركز
-            .replace(/^[0-9#\-\.\s،,]+/, '') // حذف الأرقام والنقاط من البداية
-            .replace(/[0-9#\-\.\s،,]+$/, '') // حذف الرموز من النهاية
+            .replace(/\(.*?\)|\[.*?\]/g, '')
+            .replace(/(?:حارس|مدافع|وسط|مهاجم|دفاع|هجوم|ارتكاز|ظهير)/gi, '')
+            .replace(/^[0-9#\-\.\s،,]+/, '')
+            .replace(/[0-9#\-\.\s،,]+$/, '')
             .trim();
 
           if (!cleanName || cleanName.length < 2) continue;
-          if (existingNames.has(cleanName.toLowerCase())) continue; // تخطي الأسماء المكررة
+
+          const normalizedName = norm(cleanName);
+          // إذا كان الاسم مكرراً ومسجلاً مسبقاً، نتخطاه فوراً لحماية السجلات
+          if (registeredNames.has(normalizedName)) {
+            duplicatesCount++;
+            continue;
+          }
 
           insertedList.push({
             name: cleanName.slice(0, 80),
             teamId,
             number: shirtNumber,
             position,
-            age: 22,
+            age: 0, // بدون عمر افتراضي لحين تحديده رسمياً
             bio: '',
             photo: '',
           });
-          existingNames.add(cleanName.toLowerCase());
+          registeredNames.add(normalizedName);
         }
 
-        if (!insertedList.length) throw new Error('لم يتم العثور على أسماء صالحة أو أن جميع الأسماء مسجلة مسبقاً');
+        if (!insertedList.length) {
+          throw new Error(duplicatesCount > 0 ? 'جميع الأسماء المكتوبة مسجلة مسبقاً في النظام!' : 'لم يتم العثور على أسماء صالحة في القائمة');
+        }
 
         for (const item of insertedList) {
           await db.insert(s.players).values(item);
         }
         result.count = insertedList.length;
+        result.duplicates = duplicatesCount;
         break;
       }
       case 'player.delete': {
