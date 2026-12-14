@@ -8,9 +8,11 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "display_override": ["standalone", "window-controls-overlay"],
   "orientation": "portrait",
   "background_color": "#10241e",
   "theme_color": "#10241e",
+  "prefer_related_applications": false,
   "icons": [
     {
       "src": "/icon-192.png",
