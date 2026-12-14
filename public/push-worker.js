@@ -1,9 +1,56 @@
-// PWA & Push Messaging Service Worker - منصة كرة المنار
-self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));
+// PWA & Push Messaging Service Worker - منصة كرة المنار (Offline Supported)
+const CACHE_NAME = 'manar-pwa-v2';
+const STATIC_ASSETS = [
+  '/',
+  '/manifest.webmanifest',
+  '/icon-192.png',
+  '/icon-512.png',
+  '/favicon.ico',
+];
 
-// معالج الجلب لتلبية معايير PWA القياسية
-self.addEventListener('fetch', () => {});
+// التثبيت وتخزين الملفات الأساسية مسبقاً
+self.addEventListener('install', event => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then(cache => cache.addAll(STATIC_ASSETS)).catch(() => {})
+  );
+  self.skipWaiting();
+});
+
+// التفعيل ومسح الإصدارات القديمة من الكاش
+self.addEventListener('activate', event => {
+  event.waitUntil(
+    caches.keys().then(keys =>
+      Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
+    ).then(() => self.clients.claim())
+  );
+});
+
+// معالج الجلب الذكي: جلب من الإنترنت مع حفظ بالكاش، والرجوع للكاش عند انقطاع النت
+self.addEventListener('fetch', event => {
+  const req = event.request;
+  // دعم طلبات GET فقط للكاش (تجنب POST والخدمات الخارجية)
+  if (req.method !== 'GET' || !req.url.startsWith(self.location.origin)) return;
+
+  event.respondWith(
+    fetch(req)
+      .then(res => {
+        if (res.status === 200) {
+          const clone = res.clone();
+          caches.open(CACHE_NAME).then(cache => cache.put(req, clone)).catch(() => {});
+        }
+        return res;
+      })
+      .catch(async () => {
+        const cached = await caches.match(req);
+        if (cached) return cached;
+        // إذا كان التنقل بين الصفحات والنت فاصل، نرجع الصفحة الرئيسية المخزنة
+        if (req.mode === 'navigate') {
+          return caches.match('/') || caches.match('/index.html');
+        }
+        return new Response('Offline', { status: 503, statusText: 'Offline' });
+      })
+  );
+});
 
 // استقبال إشعارات الهاتف
 self.addEventListener('push', event => {
