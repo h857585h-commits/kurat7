@@ -297,10 +297,47 @@ export async function POST(req: NextRequest) {
       case 'player.save': {
         const teamId = num(p, 'teamId');
         ownedTeam(teamId);
+        const playerName = text(p, 'name', 80).trim();
         const rawAge = p.age === '' || p.age === null || p.age === undefined ? 0 : Number(p.age);
         const age = Number.isInteger(rawAge) && rawAge >= 10 && rawAge <= 70 ? rawAge : 0;
+
+        // فحص منع التكرار في الإضافة الفردية
+        if (!p.id) {
+          const normName = playerName
+            .toLowerCase()
+            .replace(/[\u064B-\u065F\u0670]/g, '')
+            .replace(/[أإآ]/g, 'ا')
+            .replace(/ة/g, 'ه')
+            .replace(/ى/g, 'ي')
+            .replace(/ؤ/g, 'و')
+            .replace(/ئ/g, 'ي')
+            .replace(/عبد\s+/g, 'عبد')
+            .replace(/\s+/g, ' ')
+            .trim();
+
+          const existingInTeam = await db.select({ id: s.players.id, name: s.players.name }).from(s.players).where(eq(s.players.teamId, teamId));
+          const isDupe = existingInTeam.some(pl => {
+            const clean = pl.name
+              .toLowerCase()
+              .replace(/[\u064B-\u065F\u0670]/g, '')
+              .replace(/[أإآ]/g, 'ا')
+              .replace(/ة/g, 'ه')
+              .replace(/ى/g, 'ي')
+              .replace(/ؤ/g, 'و')
+              .replace(/ئ/g, 'ي')
+              .replace(/عبد\s+/g, 'عبد')
+              .replace(/\s+/g, ' ')
+              .trim();
+            return clean === normName;
+          });
+
+          if (isDupe) {
+            throw new Error(`يوجد لاعب مسجل مسبقاً بهذا الاسم في الفريق: (${playerName})`);
+          }
+        }
+
         const values = {
-          name: text(p, 'name', 80),
+          name: playerName,
           teamId,
           number: num(p, 'number', 0, 99),
           position: text(p, 'position', 10),
@@ -323,7 +360,7 @@ export async function POST(req: NextRequest) {
         const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
         if (!lines.length) throw new Error('يرجى كتابة أو لصق أسماء اللاعبين');
 
-        // دالة تطبيع النص العربي لمطابقة الأسماء المكررة بذكاء
+        // دالة تطبيع النص العربي المتقدمة لمطابقة المكرر بذكاء
         const norm = (str: string) =>
           str
             .toLowerCase()
@@ -333,13 +370,16 @@ export async function POST(req: NextRequest) {
             .replace(/ى/g, 'ي')
             .replace(/ؤ/g, 'و')
             .replace(/ئ/g, 'ي')
+            .replace(/عبد\s+/g, 'عبد') // توحيد عبد الله وعبدالله
+            .replace(/ابو\s+/g, 'ابو')
             .replace(/\s+/g, ' ')
             .trim();
 
-        // جلب أسماء وأرقام اللاعبين الحالية في المنصة لمنع التكرار
+        // جلب أسماء وأرقام لاعبي الفريق والمنصة
         const allPlayers = await db.select({ number: s.players.number, name: s.players.name, teamId: s.players.teamId }).from(s.players);
         const teamUsedNumbers = new Set(allPlayers.filter(pl => pl.teamId === teamId).map(pl => pl.number));
-        const registeredNames = new Set(allPlayers.map(pl => norm(pl.name)));
+        const teamNames = new Set(allPlayers.filter(pl => pl.teamId === teamId).map(pl => norm(pl.name)));
+        const allNames = new Set(allPlayers.map(pl => norm(pl.name)));
 
         let nextNum = 1;
         const getNextAvailableNumber = () => {
@@ -349,17 +389,17 @@ export async function POST(req: NextRequest) {
         };
 
         const insertedList = [];
-        let duplicatesCount = 0;
+        const skippedNames: string[] = [];
 
         for (const line of lines) {
-          // استخراج المركز إن وجد في السطر
+          // تحديد المركز
           let position = 'MID';
           if (/حارس|حراسة|مرمى|gk/i.test(line)) position = 'GK';
           else if (/مدافع|دفاع|ظهير|قلب دفاع|def|cb|lb|rb/i.test(line)) position = 'DEF';
           else if (/مهاجم|هجوم|جناح|رأس حربة|fwd|st|rw|lw/i.test(line)) position = 'FWD';
           else if (/وسط|ارتكاز|صانع|mid|cm|dm|am/i.test(line)) position = 'MID';
 
-          // استخراج رقم القميص إن وجد
+          // استخراج رقم القميص
           const numMatch = line.match(/(?:^|[^\d])(\d{1,2})(?:[^\d]|$)/);
           let shirtNumber = numMatch ? parseInt(numMatch[1], 10) : 0;
           if (!shirtNumber || teamUsedNumbers.has(shirtNumber)) {
@@ -368,10 +408,10 @@ export async function POST(req: NextRequest) {
             teamUsedNumbers.add(shirtNumber);
           }
 
-          // تنظيف الاسم من الأرقام والأقواس والرموز
+          // تنظيف الاسم من الألقاب والرموز
           let cleanName = line
             .replace(/\(.*?\)|\[.*?\]/g, '')
-            .replace(/(?:حارس|مدافع|وسط|مهاجم|دفاع|هجوم|ارتكاز|ظهير)/gi, '')
+            .replace(/(?:الكابتن|كابتن|اللاعب|حارس|مدافع|وسط|مهاجم|دفاع|هجوم|ارتكاز|ظهير)/gi, '')
             .replace(/^[0-9#\-\.\s،,]+/, '')
             .replace(/[0-9#\-\.\s،,]+$/, '')
             .trim();
@@ -379,9 +419,9 @@ export async function POST(req: NextRequest) {
           if (!cleanName || cleanName.length < 2) continue;
 
           const normalizedName = norm(cleanName);
-          // إذا كان الاسم مكرراً ومسجلاً مسبقاً، نتخطاه فوراً لحماية السجلات
-          if (registeredNames.has(normalizedName)) {
-            duplicatesCount++;
+          // إذا كان الاسم مسجلاً بالفريق أو بالمنصة مسبقاً، يتم استبعاده وتسجيل اسمه
+          if (teamNames.has(normalizedName) || allNames.has(normalizedName)) {
+            skippedNames.push(cleanName);
             continue;
           }
 
@@ -390,22 +430,73 @@ export async function POST(req: NextRequest) {
             teamId,
             number: shirtNumber,
             position,
-            age: 0, // بدون عمر افتراضي لحين تحديده رسمياً
+            age: 0,
             bio: '',
             photo: '',
           });
-          registeredNames.add(normalizedName);
+          teamNames.add(normalizedName);
+          allNames.add(normalizedName);
         }
 
         if (!insertedList.length) {
-          throw new Error(duplicatesCount > 0 ? 'جميع الأسماء المكتوبة مسجلة مسبقاً في النظام!' : 'لم يتم العثور على أسماء صالحة في القائمة');
+          throw new Error(skippedNames.length > 0 ? `كل الأسماء بالقائمة مسجلة مسبقاً: (${skippedNames.slice(0, 4).join('، ')}${skippedNames.length > 4 ? '...' : ''})` : 'لم يتم العثور على أسماء صالحة في القائمة');
         }
 
         for (const item of insertedList) {
           await db.insert(s.players).values(item);
         }
         result.count = insertedList.length;
-        result.duplicates = duplicatesCount;
+        result.duplicates = skippedNames.length;
+        result.skippedNames = skippedNames;
+        break;
+      }
+      case 'players.cleanupDuplicates': {
+        requireSuper();
+        const norm = (str: string) =>
+          str
+            .toLowerCase()
+            .replace(/[\u064B-\u065F\u0670]/g, '')
+            .replace(/[أإآ]/g, 'ا')
+            .replace(/ة/g, 'ه')
+            .replace(/ى/g, 'ي')
+            .replace(/ؤ/g, 'و')
+            .replace(/ئ/g, 'ي')
+            .replace(/عبد\s+/g, 'عبد')
+            .replace(/ابو\s+/g, 'ابو')
+            .replace(/\s+/g, ' ')
+            .trim();
+
+        const all = await db.select().from(s.players).orderBy(s.players.id);
+        const groups = new Map<string, typeof all>();
+
+        for (const p of all) {
+          // التجميع حسب الفريق والاسم المطبع
+          const key = `${p.teamId}_${norm(p.name)}`;
+          const list = groups.get(key) || [];
+          list.push(p);
+          groups.set(key, list);
+        }
+
+        let mergedCount = 0;
+        for (const [_, list] of groups.entries()) {
+          if (list.length <= 1) continue;
+          // الاحتفاظ بأول لاعب (الأساسي)
+          const primary = list[0];
+          const dupes = list.slice(1);
+
+          for (const dupe of dupes) {
+            // نقل كل الأحداث والأهداف والإنذارات إلى اللاعب الأصلي
+            await db.update(s.matchEvents).set({ playerId: primary.id }).where(eq(s.matchEvents.playerId, dupe.id));
+            await db.update(s.matchEvents).set({ assistId: primary.id }).where(eq(s.matchEvents.assistId, dupe.id));
+            await db.update(s.matches).set({ motmPlayerId: primary.id }).where(eq(s.matches.motmPlayerId, dupe.id));
+            await db.update(s.careers).set({ playerId: primary.id }).where(eq(s.careers.playerId, dupe.id));
+            // حذف النسخة المكررة بعد دمج كل بياناتها بأمان
+            await db.delete(s.players).where(eq(s.players.id, dupe.id));
+            mergedCount++;
+          }
+        }
+
+        result.merged = mergedCount;
         break;
       }
       case 'player.delete': {
