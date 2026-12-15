@@ -38,11 +38,22 @@ const returnsRows = (q: string) => /^\s*(select|with|values)\b/i.test(q) || /\br
 async function run(query: string, params: unknown[], method: 'all' | 'execute' | string) {
   const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
   const q = inlineParams(query, params).trim().replace(/;\s*$/, '');
-  // Classify on the parameterised text so user-supplied values can never change the mode.
   const mode: Mode = !returnsRows(query) ? 'none' : method === 'all' ? 'array' : 'object';
-  const { data, error } = await (supabaseAdmin.rpc as unknown as (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }>)('app_exec', { q, mode });
-  if (error) throw new Error(error.message);
-  return { rows: (data as unknown[]) ?? [] };
+
+  let lastErr: Error | null = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const { data, error } = await (supabaseAdmin.rpc as unknown as (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }>)('app_exec', { q, mode });
+      if (error) throw new Error(error.message);
+      return { rows: (data as unknown[]) ?? [] };
+    } catch (err) {
+      lastErr = err as Error;
+      if (attempt < 2) {
+        await new Promise(r => setTimeout(r, 120 * (attempt + 1)));
+      }
+    }
+  }
+  throw lastErr || new Error('فشل تنفيذ الاستعلام');
 }
 
 type DbClient = PgRemoteDatabase;
