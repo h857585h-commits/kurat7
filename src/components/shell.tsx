@@ -1,395 +1,322 @@
 'use client';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import Link from '@/lib/next-shims/link';
-import { usePathname, useRouter } from '@/lib/next-shims/navigation';
-import { House, CalendarDays, Shield, Trophy, ListOrdered, ChartNoAxesCombined, Newspaper, Palette, LayoutDashboard, Search, Bell, ChevronLeft, MapPin, Menu, X, ArrowLeft, LogOut, UserRound, Vote, Sparkles, Clock3, Archive, Heart, Users, ShieldCheck, MessagesSquare, Send, WifiOff } from 'lucide-react';
+import { useState, useEffect, type ReactNode } from 'react';
+import {
+  Trophy, Users, Calendar, Newspaper, Sparkles, LogIn,
+  LogOut, Plus, Shield, User, Menu, X, ArrowRight,
+  TrendingUp, Activity, Sliders, ChevronDown, WifiOff,
+} from 'lucide-react';
 import { useApp } from './context';
-import { ThemeToggle } from './theme-toggle';
+import { Link, useRouter } from '@/lib/next-shims/navigation';
+import { EntityForm, type FormState } from './forms';
+import { AuthModal } from './auth-modal';
 import { TeamCrest } from './ui';
-import { SiteBrand, SiteFooter } from './branding';
+import { InstallAppBanner } from './install-app';
 import { resolveBranding } from '@/lib/brand';
 
-const navigation = [
-  { key: 'matches', href: '/matches', label: 'المباريات', icon: CalendarDays },
-  { key: 'teams', href: '/teams', label: 'الفرق الشعبية', icon: Shield },
-  { key: 'tournaments', href: '/tournaments', label: 'البطولات', icon: Trophy },
-  { key: 'standings', href: '/standings', label: 'جدول الترتيب', icon: ListOrdered },
-  { key: 'statistics', href: '/statistics', label: 'الإحصاءات', icon: ChartNoAxesCombined },
-  { key: 'news', href: '/news', label: 'الأخبار', icon: Newspaper },
-  { key: 'polls', href: '/polls', label: 'استفتاءات الجماهير', icon: Vote },
-  { key: 'social', href: '/social', label: 'الساحة', icon: MessagesSquare },
-  { key: 'chat', href: '/social/chat', label: 'الرسائل', icon: Send },
-  { key: 'people', href: '/people', label: 'الأصدقاء والمتابعون', icon: Users },
-  { key: 'archive', href: '/archive', label: 'أرشيف المواسم', icon: Archive },
-  { key: 'about', href: '/about', label: 'من نحن', icon: Heart },
-];
-
 export function Shell({ children }: { children: ReactNode }) {
-  const { data, act, openExport, openLogin } = useApp();
-  const pathname = usePathname();
+  const { data, act, notify } = useApp();
   const router = useRouter();
-
-  const [isOnline, setIsOnline] = useState(() => (typeof navigator !== 'undefined' ? navigator.onLine : true));
-
-  useEffect(() => {
-    const goOnline = () => setIsOnline(true);
-    const goOffline = () => setIsOnline(false);
-    window.addEventListener('online', goOnline);
-    window.addEventListener('offline', goOffline);
-    return () => {
-      window.removeEventListener('online', goOnline);
-      window.removeEventListener('offline', goOffline);
-    };
-  }, []);
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      if (document.visibilityState === 'visible' && (pathname === '/' || pathname.startsWith('/matches')) && data.matches.some(m => m.status === 'live')) {
-        router.refresh();
-      }
-    }, 30000);
-    return () => clearInterval(timer);
-  }, [router, pathname, data.matches]);
-
-  const [mobile, setMobile] = useState(false);
-  const [query, setQuery] = useState('');
-  const [focused, setFocused] = useState(false);
+  const [form, setForm] = useState<FormState | null>(null);
+  const [authOpen, setAuthOpen] = useState(false);
+  const [navOpen, setNavOpen] = useState(false);
   const [profile, setProfile] = useState(false);
-  const [notifications, setNotifications] = useState(false);
-  const [recent, setRecent] = useState<string[]>(() => {
-    try {
-      return JSON.parse(localStorage.getItem('manar-search') || '[]') as string[];
-    } catch {
-      return [];
-    }
-  });
-
-  const searchRef = useRef<HTMLDivElement>(null), inputRef = useRef<HTMLInputElement>(null), actionsRef = useRef<HTMLDivElement>(null);
-  const brand = resolveBranding(data.branding);
-  const permCount = Object.values(data.me?.permissions || {}).filter(Boolean).length;
-  const showPanel = !!data.me && (data.me.role === 'super' || data.me.role === 'team' || permCount > 0);
-  const liveCount = data.matches.filter(m => m.status === 'live').length;
-  const label = navigation.find(n => n.href === pathname)?.label || (pathname.startsWith('/studio') ? 'استوديو التصميم' : pathname.startsWith('/admin') || pathname.startsWith('/team-admin') ? 'لوحة التحكم' : pathname.startsWith('/teams') ? 'تفاصيل الفريق' : pathname.startsWith('/matches') ? 'تفاصيل المباراة' : pathname.startsWith('/news') ? 'من أخبار الكرة' : pathname.startsWith('/players') ? 'بطاقة اللاعب' : brand.siteName);
-  const navLabel = (n: { key: string; label: string }) => (data.labels?.[n.key] as string) || n.label;
-  const unreadCount = data.notifications.filter(n => !n.read).length;
-  const chatCount = Object.values(data.unreadConversations || {}).reduce((a, b) => a + b, 0);
-
-  // Closing transient UI on navigation is derived state — React's recommended
-  // "adjust state during render" pattern, which avoids an extra render pass.
-  const [lastPath, setLastPath] = useState(pathname);
-  if (lastPath !== pathname) {
-    setLastPath(pathname);
-    setMobile(false);
-    setProfile(false);
-    setNotifications(false);
-    setFocused(false);
-  }
+  const [createMenu, setCreateMenu] = useState(false);
+  const [isOnline, setIsOnline] = useState(true);
 
   useEffect(() => {
-    document.body.classList.toggle('nav-open', mobile);
-    return () => document.body.classList.remove('nav-open');
-  }, [mobile]);
-
-  useEffect(() => {
-    const click = (e: PointerEvent) => {
-      if (!searchRef.current?.contains(e.target as Node)) setFocused(false);
-      if (!actionsRef.current?.contains(e.target as Node)) {
-        setProfile(false);
-        setNotifications(false);
-      }
-    };
-    const key = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
-        e.preventDefault();
-        inputRef.current?.focus();
-      }
-      if (e.key === 'Escape') {
-        setFocused(false);
-        setMobile(false);
-        setProfile(false);
-        setNotifications(false);
-      }
-    };
-    document.addEventListener('pointerdown', click);
-    document.addEventListener('keydown', key);
+    const online = () => setIsOnline(true);
+    const offline = () => setIsOnline(false);
+    setIsOnline(navigator.onLine);
+    window.addEventListener('online', online);
+    window.addEventListener('offline', offline);
     return () => {
-      document.removeEventListener('pointerdown', click);
-      document.removeEventListener('keydown', key);
+      window.removeEventListener('online', online);
+      window.removeEventListener('offline', offline);
     };
   }, []);
 
-  const normalize = (value: string) => value.replace(/[أإآ]/g, 'ا').replace(/[\u064B-\u0652]/g, '').toLowerCase();
-  const q = normalize(query.trim());
-  const teams = q ? data.teams.filter(t => normalize(t.name + ' ' + t.neighborhood).includes(q)).slice(0, 4) : [];
-  const players = q ? data.players.filter(p => normalize(p.name).includes(q)).slice(0, 4) : [];
-  const matches = q ? data.matches.filter(m => normalize(`${data.teams.find(t => t.id === m.homeId)?.name} ${data.teams.find(t => t.id === m.awayId)?.name}`).includes(q)).slice(0, 3) : [];
+  const me = data.me;
+  const isSuper = me?.role === 'super';
+  const isTeam = me?.role === 'team';
+  const isReferee = me?.role === 'referee';
+  const canPublishNews = isSuper || isTeam || Boolean(me?.permissions?.canPublishNews);
+  const canEditMatches = isSuper || isReferee || Boolean(me?.permissions?.canEditMatches);
+  const canCreate = isSuper || isTeam || isReferee || canPublishNews;
 
-  function remember(value: string) {
-    const next = [value, ...recent.filter(x => x !== value)].slice(0, 5);
-    setRecent(next);
-    try {
-      localStorage.setItem('manar-search', JSON.stringify(next));
-    } catch {
-      /* Storage is optional. */
-    }
-    setFocused(false);
-    setQuery('');
-  }
+  const b = resolveBranding((data.branding || {}) as Record<string, string>);
+  const myTeam = isTeam && me?.teamId ? data.teams.find(t => t.id === me.teamId) : null;
+  const unreadCount = data.notifications?.filter(n => !n.read).length || 0;
+
+  const nav = [
+    { href: '/', label: 'الرئيسية', icon: Activity },
+    { href: '/matches', label: 'المباريات', icon: Calendar },
+    { href: '/tournaments', label: 'البطولات', icon: Trophy },
+    { href: '/teams', label: 'الفرق', icon: Shield },
+    { href: '/people', label: 'الأشخاص', icon: Users },
+    { href: '/rp', label: 'تصنيف RP', icon: TrendingUp },
+    { href: '/news', label: 'الأخبار', icon: Newspaper },
+    { href: '/studio', label: 'استوديو المنار', icon: Sparkles },
+    ...(isSuper ? [{ href: '/dashboard', label: 'لوحة التحكم', icon: Sliders }] : []),
+  ];
 
   return (
-    <>
-      <div className={`mobile-scrim ${mobile ? 'open' : ''}`} onClick={() => setMobile(false)} />
-      <aside className={`sidebar ${mobile ? 'open' : ''}`} aria-label="القائمة الرئيسية">
-        <Link href="/" aria-label="الصفحة الرئيسية">
-          <SiteBrand />
-        </Link>
-        <button className="icon-btn mobile-menu !absolute !left-3 !top-6 !w-7 !h-7" onClick={() => setMobile(false)} aria-label="إغلاق القائمة">
-          <X size={15} />
-        </button>
-        <div className="nav-label">عالم الكرة الشعبية</div>
-        <nav>
-          {navigation.map(item => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={`nav-item ${pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href + '/')) ? 'active' : ''}`}
-              aria-current={pathname === item.href ? 'page' : undefined}
-            >
-              <item.icon size={18} strokeWidth={1.65} />
-              <span>{navLabel(item)}</span>
-              {item.href === '/matches' && liveCount > 0 && <span className="nav-count">{liveCount} مباشر</span>}
-              {item.href === '/social/chat' && chatCount > 0 && <span className="nav-count">{chatCount}</span>}
-              {item.href === '/social' && data.posts.length > 0 && <span className="nav-count !bg-mint/15 !text-mint">{data.posts.length}</span>}
-            </Link>
-          ))}
-        </nav>
-        <div className="h-px bg-slate-600/30 mx-3 my-4" />
-        <div className="nav-label !mt-0">مساحتك الخاصة</div>
-        <Link href="/studio" className={`nav-item ${pathname === '/studio' ? 'active' : ''}`}>
-          <Palette size={18} className="gold" strokeWidth={1.65} />
-          <span>استوديو التصميم</span>
-          <span className="badge badge-gold !text-[8px] !px-1.5 mr-auto">جديد</span>
-        </Link>
-        {showPanel && (
-          <Link href={data.me?.role === 'team' ? '/team-admin' : '/admin'} className={`nav-item ${pathname.startsWith('/admin') || pathname.startsWith('/team-admin') ? 'active' : ''}`}>
-            <LayoutDashboard size={18} strokeWidth={1.65} />
-            <span>لوحة التحكم</span>
-            {permCount > 0 && <span className="nav-count !bg-mint/15 !text-mint">{permCount}</span>}
-          </Link>
-        )}
-        <div className="sidebar-bottom">
-          <div className="studio-promo">
-            <div className="flex items-center gap-2 gold mb-2">
-              <Sparkles size={18} />
-              <span className="text-xs font-bold">شغفك يستاهل بوستر</span>
-            </div>
-            <p className="text-[11px] text-[#a3b7aa] leading-6 mb-3">جدول فريقك، تشكيلتك، أو مواجهة الديربي… صمّمها وشاركها.</p>
-            <button className="btn btn-gold btn-sm w-full" onClick={() => openExport({ kind: 'match' })}>
-              {brand.studioName}
-              <ArrowLeft size={14} />
-            </button>
-          </div>
-          <div className="sidebar-footer">
-            <MapPin size={12} />
-            {brand.location} <span className="opacity-40 mx-1">|</span>
-            <Heart size={11} className="mint" />
-          </div>
-        </div>
-      </aside>
+    <div className="min-h-screen flex flex-col bg-[#101c23] text-slate-100" dir="rtl">
+      <a href="#main-content" className="sr-only focus:not-sr-only focus:p-2 focus:bg-[#78dfab] focus:text-slate-900 focus:fixed focus:z-50">
+        تجاوز إلى المحتوى الرئيسي
+      </a>
 
-      <div className="app-main">
-        <header className="topbar">
-          <button className="icon-btn mobile-menu" onClick={() => setMobile(true)} aria-label="فتح القائمة">
-            <Menu size={19} />
-          </button>
-          <div className="flex items-center gap-2 text-xs shrink-0">
-            <House size={15} className="muted" />
-            <Link href="/" className="muted">الرئيسية</Link>
-            <ChevronLeft size={12} className="opacity-40" />
-            <span className="font-semibold">{label}</span>
-          </div>
-
-          <div className="search-wrap" ref={searchRef}>
-            <div className="search-input">
-              <Search size={16} />
-              <input
-                ref={inputRef}
-                value={query}
-                onChange={e => {
-                  setQuery(e.target.value);
-                  setFocused(true);
-                }}
-                onFocus={() => setFocused(true)}
-                placeholder="ابحث عن فريق، لاعب، أو مباراة…"
-                aria-label={`البحث في ${brand.siteName}`}
-              />
-              <kbd>⌘ K</kbd>
-            </div>
-            {focused && (
-              <div className="search-results">
-                {q ? (
-                  <>
-                    {teams.length > 0 && <div className="eyebrow muted px-2 py-1">الفرق</div>}
-                    {teams.map(t => (
-                      <Link key={t.id} href={`/teams/${t.id}`} className="search-result" onClick={() => remember(t.name)}>
-                        <TeamCrest team={t} size={25} />
-                        <span>{t.name}</span>
-                        <span className="muted text-[10px] mr-auto">{t.neighborhood}</span>
-                      </Link>
-                    ))}
-                    {players.length > 0 && <div className="eyebrow muted px-2 py-1">اللاعبون</div>}
-                    {players.map(p => (
-                      <Link key={p.id} href={`/players/${p.id}`} className="search-result" onClick={() => remember(p.name)}>
-                        <UserRound size={17} className="mint" />
-                        {p.name}
-                        <span className="muted text-[10px] mr-auto">#{p.number}</span>
-                      </Link>
-                    ))}
-                    {matches.map(m => (
-                      <Link key={m.id} href={`/matches/${m.id}`} className="search-result" onClick={() => remember(query)}>
-                        <CalendarDays size={16} className="gold" />
-                        {data.teams.find(t => t.id === m.homeId)?.name} × {data.teams.find(t => t.id === m.awayId)?.name}
-                      </Link>
-                    ))}
-                    {!teams.length && !players.length && !matches.length && (
-                      <div className="p-4 text-center muted text-xs">لم نجد نتائج. ابحث باسم فريق أو لاعب.</div>
-                    )}
-                  </>
-                ) : (
-                  <>
-                    <div className="eyebrow muted px-2 py-2">{recent.length ? 'بحثت عنه مؤخراً' : 'اكتشف فرقنا'}</div>
-                    {(recent.length ? recent : data.teams.slice(0, 3).map(team => team.name)).map(value => (
-                      <button key={value} className="search-result w-full" onClick={() => setQuery(value)}>
-                        <Clock3 size={14} />
-                        {value}
-                        <Search size={12} className="mr-auto opacity-40" />
-                      </button>
-                    ))}
-                    <div className="text-[9px] muted px-2 pt-3">ابحث بالاسم أو الحي. النتائج تظهر مباشرة.</div>
-                  </>
-                )}
-              </div>
-            )}
-          </div>
-
-          <div className="topbar-actions flex items-center gap-4 relative" ref={actionsRef}>
-            <ThemeToggle />
-            <div className="topbar-location flex items-center gap-2 text-[10px] muted whitespace-nowrap">
-              <span className="live-dot mint !w-1 !h-1" />
-              {brand.tagline}
-            </div>
-            <Link href="/notifications" className="icon-btn relative" aria-label={`الإشعارات (${unreadCount} غير مقروء)`} title="الإشعارات">
-              <Bell size={17} />
-              {unreadCount > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-[#e98080] text-[9px] text-[#2a0d0d] font-bold flex items-center justify-center num">
-                  {unreadCount}
-                </span>
-              )}
-            </Link>
-            <div className="relative notification-button" hidden>
+      <div className="flex-1 flex flex-col">
+        {/* Header */}
+        <header className="sticky top-0 z-40 bg-[#101c23]/95 backdrop-blur-md border-b border-slate-700/50">
+          <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+            {/* Logo */}
+            <div className="flex items-center gap-3">
               <button
-                className="icon-btn relative"
-                aria-label="آخر الأخبار"
-                aria-expanded={notifications}
-                onClick={() => {
-                  setNotifications(!notifications);
-                  setProfile(false);
-                }}
+                type="button"
+                className="md:hidden p-2 -mr-2 text-slate-300 hover:text-white"
+                onClick={() => setNavOpen(!navOpen)}
+                aria-label="القائمة الرئيسية"
               >
-                <Bell size={17} />
-                <span className="notification-dot" />
+                {navOpen ? <X size={22} /> : <Menu size={22} />}
               </button>
-              {notifications && (
-                <div className="profile-menu panel !w-72 !left-0">
-                  <div className="p-2 font-bold text-sm flex gap-2">
-                    <Bell size={16} className="gold" />
-                    آخر أخبار ملاعبنا
+              <Link href="/" className="flex items-center gap-2.5">
+                {b.logo ? (
+                  <img src={b.logo} alt={b.siteName} className="h-9 w-auto max-w-[140px] object-contain" />
+                ) : (
+                  <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#78dfab] to-[#e9ce83] p-0.5 flex items-center justify-center shadow-lg shadow-[#78dfab]/10">
+                    <div className="w-full h-full bg-[#101c23] rounded-[10px] flex items-center justify-center">
+                      <Shield size={18} className="text-[#78dfab]" />
+                    </div>
                   </div>
-                  {data.news.slice(0, 3).map(n => (
-                    <Link key={n.id} href={`/news/${n.id}`} onClick={() => setNotifications(false)} className="!items-start">
-                      <Newspaper size={15} className="mint mt-1" />
-                      <span className="leading-6">{n.title}</span>
-                    </Link>
-                  ))}
+                )}
+                <div className="flex flex-col">
+                  <span className="font-bold text-base leading-tight text-white tracking-wide font-['Cairo']">
+                    {b.siteName}
+                  </span>
+                  <span className="text-[10px] text-slate-400 font-medium -mt-0.5 font-['Tajawal']">
+                    {b.tagline}
+                  </span>
+                </div>
+              </Link>
+            </div>
+
+            {/* Desktop Navigation */}
+            <nav className="hidden md:flex items-center gap-1 font-['Cairo'] text-sm">
+              {nav.map(item => {
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/60 transition flex items-center gap-1.5 font-medium"
+                  >
+                    <Icon size={15} className="text-[#78dfab]" />
+                    <span>{item.label}</span>
+                  </Link>
+                );
+              })}
+            </nav>
+
+            {/* Actions */}
+            <div className="flex items-center gap-2">
+              {canCreate && (
+                <div className="relative">
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm flex items-center gap-1.5"
+                    onClick={() => setCreateMenu(!createMenu)}
+                  >
+                    <Plus size={15} />
+                    <span className="hidden sm:inline">إضافة</span>
+                    <ChevronDown size={13} />
+                  </button>
+                  {createMenu && (
+                    <div
+                      className="absolute left-0 mt-2 w-48 bg-[#19272e] border border-slate-700/80 rounded-xl shadow-xl py-1 z-50 text-right text-xs"
+                      onClick={() => setCreateMenu(false)}
+                    >
+                      {isSuper && (
+                        <>
+                          <button
+                            type="button"
+                            className="w-full px-3 py-2 text-right hover:bg-slate-700/50 flex items-center gap-2"
+                            onClick={() => setForm({ type: 'tournament', initial: {} })}
+                          >
+                            <Trophy size={14} className="text-[#e9ce83]" />
+                            <span>بطولة جديدة</span>
+                          </button>
+                          <button
+                            type="button"
+                            className="w-full px-3 py-2 text-right hover:bg-slate-700/50 flex items-center gap-2"
+                            onClick={() => setForm({ type: 'team', initial: {} })}
+                          >
+                            <Shield size={14} className="text-[#78dfab]" />
+                            <span>فريق جديد</span>
+                          </button>
+                          <button
+                            type="button"
+                            className="w-full px-3 py-2 text-right hover:bg-slate-700/50 flex items-center gap-2"
+                            onClick={() => setForm({ type: 'referee', initial: {} })}
+                          >
+                            <User size={14} className="text-amber-400" />
+                            <span>حكم جديد</span>
+                          </button>
+                        </>
+                      )}
+                      {(isSuper || isTeam) && (
+                        <>
+                          <button
+                            type="button"
+                            className="w-full px-3 py-2 text-right hover:bg-slate-700/50 flex items-center gap-2"
+                            onClick={() => setForm({ type: 'player', initial: {} })}
+                          >
+                            <Users size={14} className="text-blue-400" />
+                            <span>لاعب فردي</span>
+                          </button>
+                          <button
+                            type="button"
+                            className="w-full px-3 py-2 text-right hover:bg-slate-700/50 flex items-center gap-2"
+                            onClick={() => setForm({ type: 'playersBulk', initial: {} })}
+                          >
+                            <Users size={14} className="text-[#78dfab]" />
+                            <span>قائمة لاعبين (Bulk)</span>
+                          </button>
+                        </>
+                      )}
+                      {canEditMatches && (
+                        <button
+                          type="button"
+                          className="w-full px-3 py-2 text-right hover:bg-slate-700/50 flex items-center gap-2"
+                          onClick={() => setForm({ type: 'match', initial: {} })}
+                        >
+                          <Calendar size={14} className="text-emerald-400" />
+                          <span>مباراة جديدة</span>
+                        </button>
+                      )}
+                      {canPublishNews && (
+                        <button
+                          type="button"
+                          className="w-full px-3 py-2 text-right hover:bg-slate-700/50 flex items-center gap-2"
+                          onClick={() => setForm({ type: 'news', initial: {} })}
+                        >
+                          <Newspaper size={14} className="text-purple-400" />
+                          <span>خبر جديد</span>
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
-            </div>
-            <div className="h-7 w-px bg-slate-600/40" />
-            <button
-              className="flex items-center gap-2.5 text-right"
-              onClick={() => {
-                if (!data.me) openLogin();
-                else {
-                  setProfile(!profile);
-                  setNotifications(false);
-                }
-              }}
-              aria-label={data.me ? 'قائمة الحساب' : 'تسجيل الدخول'}
-            >
-              <div className="avatar overflow-hidden">
-                {data.me?.avatar ? <img src={data.me.avatar} alt="" className="w-full h-full object-cover" /> : data.me?.name.slice(0, 1) || <UserRound size={17} />}
-              </div>
-              <div className="profile-label">
-                <div className="text-[11px] font-bold">{data.me ? `أهلاً، ${data.me.name}` : 'حسابي'}</div>
-                <div className="text-[9px] muted">
-                  {data.me?.role === 'super' ? 'مدير المنصة' : data.me?.role === 'team' ? 'إداري الفريق' : data.me ? 'من جماهير المنار' : 'تسجيل الدخول'}
+
+              {me ? (
+                <div className="relative">
+                  <button
+                    type="button"
+                    className="flex items-center gap-2 p-1.5 rounded-xl hover:bg-slate-800/60 transition"
+                    onClick={() => setProfile(!profile)}
+                  >
+                    {myTeam ? (
+                      <TeamCrest team={myTeam} size={28} />
+                    ) : me.avatar ? (
+                      <img src={me.avatar} alt={me.name} className="w-7 h-7 rounded-full object-cover" />
+                    ) : (
+                      <div className="w-7 h-7 rounded-full bg-[#78dfab]/20 text-[#78dfab] flex items-center justify-center text-xs font-bold">
+                        {me.name.slice(0, 1)}
+                      </div>
+                    )}
+                    <span className="hidden sm:inline text-xs font-medium text-slate-200 max-w-[100px] truncate">
+                      {me.name}
+                    </span>
+                  </button>
+
+                  {profile && (
+                    <div
+                      className="absolute left-0 mt-2 w-56 bg-[#19272e] border border-slate-700/80 rounded-xl shadow-xl py-2 z-50 text-right text-xs"
+                      onClick={() => setProfile(false)}
+                    >
+                      <div className="px-3 py-2 border-b border-slate-700/50 mb-1">
+                        <div className="font-bold text-white">{me.name}</div>
+                        <div className="text-[11px] text-slate-400">{me.email}</div>
+                        {myTeam && (
+                          <div className="text-[10px] text-[#78dfab] mt-1 flex items-center gap-1">
+                            <Shield size={11} /> مسؤول {myTeam.name}
+                          </div>
+                        )}
+                      </div>
+                      {isSuper && (
+                        <Link href="/dashboard" className="w-full px-3 py-2 hover:bg-slate-700/50 flex items-center gap-2 text-slate-200">
+                          <Sliders size={14} className="text-[#e9ce83]" /> لوحة تحكم الإدارة
+                        </Link>
+                      )}
+                      {myTeam && (
+                        <Link href={`/teams/${myTeam.id}`} className="w-full px-3 py-2 hover:bg-slate-700/50 flex items-center gap-2 text-slate-200">
+                          <Shield size={14} className="text-[#78dfab]" /> صفحة فريقي
+                        </Link>
+                      )}
+                      <button
+                        type="button"
+                        className="w-full px-3 py-2 text-right hover:bg-red-500/20 text-red-400 flex items-center gap-2 mt-1 border-t border-slate-700/50 pt-2"
+                        onClick={async () => {
+                          await act('logout');
+                          router.refresh();
+                        }}
+                      >
+                        <LogOut size={14} /> تسجيل الخروج
+                      </button>
+                    </div>
+                  )}
                 </div>
-              </div>
-              <ChevronLeft size={12} className="muted profile-label" />
-            </button>
-            {profile && (
-              <div className="profile-menu panel">
-                <Link href="/profile">
-                  <UserRound size={16} />
-                  ملفي وإعدادات حسابي
-                </Link>
-                {permCount > 0 && (
-                  <Link href="/admin" className="mint">
-                    <ShieldCheck size={16} />
-                    {permCount} صلاحية ممنوحة لك
-                  </Link>
-                )}
-                <Link href={data.me?.role === 'team' ? '/team-admin' : '/admin'}>
-                  <LayoutDashboard size={16} />
-                  لوحة التحكم
-                </Link>
-                <div className="h-px bg-slate-600/40 my-1 mx-2" />
+              ) : (
                 <button
-                  onClick={async () => {
-                    await act('logout');
-                    setProfile(false);
-                  }}
+                  type="button"
+                  className="btn btn-secondary btn-sm flex items-center gap-1.5"
+                  onClick={() => setAuthOpen(true)}
                 >
-                  <LogOut size={16} />
-                  تسجيل الخروج
+                  <LogIn size={15} />
+                  <span>دخول</span>
                 </button>
-              </div>
-            )}
+              )}
+            </div>
           </div>
+
+          {/* Mobile drawer */}
+          {navOpen && (
+            <div className="md:hidden border-t border-slate-700/50 bg-[#101c23] px-4 py-3 space-y-1">
+              {nav.map(item => {
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setNavOpen(false)}
+                    className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-slate-200 hover:bg-slate-800/80 font-medium text-sm"
+                  >
+                    <Icon size={16} className="text-[#78dfab]" />
+                    <span>{item.label}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
         </header>
 
+        {/* Database Warning Banner (Quiet & Polite) */}
         {data.dbError && (
-          <div className="db-warning" role="alert">
-            <div>
-              <strong className="text-sm">⚠️ الموقع يعمل، لكن قاعدة البيانات غير موصولة</strong>
-              <p className="text-[11px] leading-7 mt-1">
-                لهذا السبب تظهر صفحات فارغة أو {'This page couldn\'t load'} على Vercel/Netlify. أضِف متغيّر البيئة <code dir="ltr">DATABASE_URL</code> ثم أعد النشر.
-              </p>
-              <p className="text-[10px] muted mt-1" dir="ltr">
-                {data.dbError}
-              </p>
+          <div className="bg-amber-500/10 border-b border-amber-500/20 text-amber-300 text-xs px-4 py-2 flex items-center justify-between gap-2" role="alert">
+            <div className="flex items-center gap-2">
+              <span>⚠️ تعذّر الاتصال المؤقت بقاعدة البيانات. جاري التحديث التلقائي...</span>
             </div>
-            <div className="flex flex-col gap-2 shrink-0">
-              <a className="btn btn-secondary btn-sm" href="/api/health" target="_blank" rel="noopener noreferrer">
-                فحص الاتصال
-              </a>
-              <a className="btn btn-ghost btn-sm" href="/setup">
-                معالج الإطلاق
-              </a>
-            </div>
+            <button
+              type="button"
+              className="text-[11px] underline hover:text-white"
+              onClick={() => window.location.reload()}
+            >
+              إعادة التحميل
+            </button>
           </div>
         )}
 
+        {/* Offline notification */}
         {!isOnline && (
           <div className="bg-[#e9ce83]/15 border-b border-[#e9ce83]/30 text-[#e9ce83] text-xs px-4 py-2 flex items-center justify-center gap-2 font-medium" role="status">
             <WifiOff size={15} className="shrink-0" />
@@ -397,35 +324,31 @@ export function Shell({ children }: { children: ReactNode }) {
           </div>
         )}
 
+        {/* Content */}
         <main className="page-content pb-20 md:pb-0" id="main-content">
           {children}
-          <SiteFooter />
         </main>
 
-        {/* شريط التنقل السفلي للهواتف */}
-        <nav className="mobile-bottom-bar md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#102027]/95 backdrop-blur-md border-t border-[#26373f] flex items-center justify-around px-2 py-1.5 shadow-[0_-4px_20px_rgba(0,0,0,0.4)]" aria-label="التنقل السريع">
-          <Link href="/matches" className={`flex flex-col items-center gap-1 py-1 px-2.5 rounded-lg transition-colors ${pathname.startsWith('/matches') ? 'text-mint font-bold' : 'text-[#8ea4ad] hover:text-white'}`}>
-            <CalendarDays size={20} strokeWidth={pathname.startsWith('/matches') ? 2.4 : 1.7} />
-            <span className="text-[10px]">المباريات</span>
-          </Link>
-          <Link href="/standings" className={`flex flex-col items-center gap-1 py-1 px-2.5 rounded-lg transition-colors ${pathname.startsWith('/standings') ? 'text-mint font-bold' : 'text-[#8ea4ad] hover:text-white'}`}>
-            <ListOrdered size={20} strokeWidth={pathname.startsWith('/standings') ? 2.4 : 1.7} />
-            <span className="text-[10px]">الترتيب</span>
-          </Link>
-          <Link href="/news" className={`flex flex-col items-center gap-1 py-1 px-2.5 rounded-lg transition-colors ${pathname.startsWith('/news') ? 'text-mint font-bold' : 'text-[#8ea4ad] hover:text-white'}`}>
-            <Newspaper size={20} strokeWidth={pathname.startsWith('/news') ? 2.4 : 1.7} />
-            <span className="text-[10px]">الأخبار</span>
-          </Link>
-          <Link href="/statistics" className={`flex flex-col items-center gap-1 py-1 px-2.5 rounded-lg transition-colors ${pathname.startsWith('/statistics') ? 'text-mint font-bold' : 'text-[#8ea4ad] hover:text-white'}`}>
-            <ChartNoAxesCombined size={20} strokeWidth={pathname.startsWith('/statistics') ? 2.4 : 1.7} />
-            <span className="text-[10px]">الإحصاءات</span>
-          </Link>
-          <button onClick={() => setMobile(true)} className="flex flex-col items-center gap-1 py-1 px-2.5 rounded-lg text-[#8ea4ad] hover:text-white transition-colors" aria-label="المزيد من القوائم">
-            <Menu size={20} strokeWidth={1.7} />
-            <span className="text-[10px]">المزيد</span>
-          </button>
-        </nav>
+        <InstallAppBanner />
+
+        {/* Footer */}
+        <footer className="mt-auto border-t border-slate-800 bg-[#0c161c] text-xs text-slate-400 py-6">
+          <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-right">
+            <div>
+              <p className="font-bold text-slate-300">{b.siteName}</p>
+              <p className="text-[11px] text-slate-500 mt-0.5">{b.footerText}</p>
+            </div>
+            <div className="flex items-center gap-4 text-[11px]">
+              <Link href="/about" className="hover:text-slate-200">من نحن</Link>
+              <Link href="/rules" className="hover:text-slate-200">اللائحة</Link>
+              <Link href="/contact" className="hover:text-slate-200">تواصل معنا</Link>
+            </div>
+          </div>
+        </footer>
       </div>
-    </>
+
+      {form && <EntityForm state={form} onClose={() => setForm(null)} />}
+      {authOpen && <AuthModal onClose={() => setAuthOpen(false)} />}
+    </div>
   );
 }
