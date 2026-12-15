@@ -60,7 +60,6 @@ async function advanceMatch(matchId: number) {
 export async function POST(req: NextRequest) {
   try {
     await ensureSeeded();
-    await ensureSeeded();
     const body = await req.json().catch(() => ({}));
     const action = text(body, 'action');
     const p = (body.payload || {}) as Payload;
@@ -264,6 +263,24 @@ export async function POST(req: NextRequest) {
         }
         break;
       }
+      case 'branding.save': {
+        requireSuper();
+        const [existing] = await db.select().from(s.siteSettings).limit(1);
+        const currentBranding = (existing?.branding || {}) as Record<string, string>;
+        const nextBranding: Record<string, string> = { ...currentBranding };
+        for (const [k, val] of Object.entries(p)) {
+          if (k.startsWith('brand_') && typeof val === 'string') {
+            const cleanKey = k.replace(/^brand_/, '');
+            nextBranding[cleanKey] = val.slice(0, 4000);
+          }
+        }
+        if (existing) {
+          await db.update(s.siteSettings).set({ branding: nextBranding }).where(eq(s.siteSettings.id, existing.id));
+        } else {
+          await db.insert(s.siteSettings).values({ branding: nextBranding, moderation: {} });
+        }
+        break;
+      }
       case 'team.save': {
         const isNew = !p.id;
         if (isNew) requireSuper(); else ownedTeam(num(p, 'id'));
@@ -278,73 +295,34 @@ export async function POST(req: NextRequest) {
           awayColor: text(p, 'awayColor', 20),
           emblem: text(p, 'emblem', 30),
           bio: text(p, 'bio', 1000, false),
+          achievements: text(p, 'achievements', 2000, false),
           logo: mediaUrl(text(p, 'logo', 3000000, false)),
-          achievements: Array.isArray(p.achievements) ? p.achievements.map(a => String(a).slice(0, 100)) : [],
+          approved: isNew ? (p.approved !== false) : undefined,
         };
         if (p.id) {
           await db.update(s.teams).set(values).where(eq(s.teams.id, num(p, 'id')));
         } else {
-          const [team] = await db.insert(s.teams).values(values).returning();
+          const [team] = await db.insert(s.teams).values(values as typeof s.teams.$inferInsert).returning();
           result.id = team.id;
         }
         break;
       }
       case 'team.delete': {
         requireSuper();
-        await db.delete(s.teams).where(eq(s.teams.id, num(p, 'id')));
+        const id = num(p, 'id');
+        await db.delete(s.teams).where(eq(s.teams.id, id));
         break;
       }
       case 'player.save': {
         const teamId = num(p, 'teamId');
         ownedTeam(teamId);
-        const playerName = text(p, 'name', 80).trim();
-        const rawAge = p.age === '' || p.age === null || p.age === undefined ? 0 : Number(p.age);
-        const age = Number.isInteger(rawAge) && rawAge >= 10 && rawAge <= 70 ? rawAge : 0;
-
-        // فحص منع التكرار في الإضافة الفردية
-        if (!p.id) {
-          const normName = playerName
-            .toLowerCase()
-            .replace(/[\u064B-\u065F\u0670]/g, '')
-            .replace(/[أإآ]/g, 'ا')
-            .replace(/ة/g, 'ه')
-            .replace(/ى/g, 'ي')
-            .replace(/ؤ/g, 'و')
-            .replace(/ئ/g, 'ي')
-            .replace(/عبد\s+/g, 'عبد')
-            .replace(/\s+/g, ' ')
-            .trim();
-
-          const existingInTeam = await db.select({ id: s.players.id, name: s.players.name }).from(s.players).where(eq(s.players.teamId, teamId));
-          const isDupe = existingInTeam.some(pl => {
-            const clean = pl.name
-              .toLowerCase()
-              .replace(/[\u064B-\u065F\u0670]/g, '')
-              .replace(/[أإآ]/g, 'ا')
-              .replace(/ة/g, 'ه')
-              .replace(/ى/g, 'ي')
-              .replace(/ؤ/g, 'و')
-              .replace(/ئ/g, 'ي')
-              .replace(/عبد\s+/g, 'عبد')
-              .replace(/\s+/g, ' ')
-              .trim();
-            return clean === normName;
-          });
-
-          if (isDupe) {
-            throw new Error(`يوجد لاعب مسجل مسبقاً بهذا الاسم في الفريق: (${playerName})`);
-          }
-        }
-
-        const values = {
-          name: playerName,
-          teamId,
-          number: num(p, 'number', 0, 99),
-          position: text(p, 'position', 10),
-          age,
-          bio: text(p, 'bio', 500, false),
-          photo: mediaUrl(text(p, 'photo', 3000000, false)),
-        };
+        const name = text(p, 'name', 80);
+        const age = p.age ? num(p, 'age', 10, 70) : 0;
+        const number = text(p, 'number', 10, false);
+        const position = text(p, 'position', 20);
+        const bio = text(p, 'bio', 1000, false);
+        const photo = mediaUrl(text(p, 'photo', 3000000, false));
+        const values = { teamId, name, age, number, position, bio, photo };
         if (p.id) {
           await db.update(s.players).set(values).where(eq(s.players.id, num(p, 'id')));
         } else {
@@ -353,198 +331,66 @@ export async function POST(req: NextRequest) {
         }
         break;
       }
+      case 'player.delete': {
+        const id = num(p, 'id');
+        const pRow = await findPlayer(id);
+        ownedTeam(pRow.teamId);
+        await db.delete(s.players).where(eq(s.players.id, id));
+        break;
+      }
       case 'players.bulk': {
         const teamId = num(p, 'teamId');
         ownedTeam(teamId);
-        const rawText = text(p, 'rawText', 50000);
-        const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-        if (!lines.length) throw new Error('يرجى كتابة أو لصق أسماء اللاعبين');
-
-        // دالة تطبيع النص العربي المتقدمة لمطابقة المكرر بذكاء
-        const norm = (str: string) =>
-          str
-            .toLowerCase()
-            .replace(/[\u064B-\u065F\u0670]/g, '') // حذف التشكيل
-            .replace(/[أإآ]/g, 'ا')
-            .replace(/ة/g, 'ه')
-            .replace(/ى/g, 'ي')
-            .replace(/ؤ/g, 'و')
-            .replace(/ئ/g, 'ي')
-            .replace(/عبد\s+/g, 'عبد') // توحيد عبد الله وعبدالله
-            .replace(/ابو\s+/g, 'ابو')
-            .replace(/\s+/g, ' ')
-            .trim();
-
-        // جلب أسماء وأرقام لاعبي الفريق والمنصة
-        const allPlayers = await db.select({ number: s.players.number, name: s.players.name, teamId: s.players.teamId }).from(s.players);
-        const teamUsedNumbers = new Set(allPlayers.filter(pl => pl.teamId === teamId).map(pl => pl.number));
-        const teamNames = new Set(allPlayers.filter(pl => pl.teamId === teamId).map(pl => norm(pl.name)));
-        const allNames = new Set(allPlayers.map(pl => norm(pl.name)));
-
-        let nextNum = 1;
-        const getNextAvailableNumber = () => {
-          while (teamUsedNumbers.has(nextNum) && nextNum < 99) nextNum++;
-          teamUsedNumbers.add(nextNum);
-          return nextNum <= 99 ? nextNum : 0;
-        };
-
-        const insertedList = [];
+        const raw = text(p, 'rawText', 50000);
+        const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        const existingTeamPlayers = await db.select({ name: s.players.name }).from(s.players).where(eq(s.players.teamId, teamId));
+        const norm = (str: string) => str.replace(/[\u064B-\u065F\u0670]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim();
+        const existingSet = new Set(existingTeamPlayers.map(p => norm(p.name)));
+        const toInsert: { teamId: number; name: string; number: string; position: string; age: number }[] = [];
         const skippedNames: string[] = [];
 
         for (const line of lines) {
-          // تحديد المركز
+          const clean = line.replace(/^[-*•\d+.\s)]+/, '').trim();
+          if (!clean) continue;
+          let name = clean;
+          let number = '';
           let position = 'MID';
-          if (/حارس|حراسة|مرمى|gk/i.test(line)) position = 'GK';
-          else if (/مدافع|دفاع|ظهير|قلب دفاع|def|cb|lb|rb/i.test(line)) position = 'DEF';
-          else if (/مهاجم|هجوم|جناح|رأس حربة|fwd|st|rw|lw/i.test(line)) position = 'FWD';
-          else if (/وسط|ارتكاز|صانع|mid|cm|dm|am/i.test(line)) position = 'MID';
 
-          // استخراج رقم القميص
-          const numMatch = line.match(/(?:^|[^\d])(\d{1,2})(?:[^\d]|$)/);
-          let shirtNumber = numMatch ? parseInt(numMatch[1], 10) : 0;
-          if (!shirtNumber || teamUsedNumbers.has(shirtNumber)) {
-            shirtNumber = getNextAvailableNumber();
-          } else {
-            teamUsedNumbers.add(shirtNumber);
+          const numMatch = clean.match(/^(\d{1,2})\s*[-–:]\s*(.+)$/);
+          if (numMatch && numMatch[1] && numMatch[2]) {
+            number = numMatch[1];
+            name = numMatch[2].trim();
           }
 
-          // تنظيف الاسم من الألقاب والرموز
-          let cleanName = line
-            .replace(/\(.*?\)|\[.*?\]/g, '')
-            .replace(/(?:الكابتن|كابتن|اللاعب|حارس|مدافع|وسط|مهاجم|دفاع|هجوم|ارتكاز|ظهير)/gi, '')
-            .replace(/^[0-9#\-\.\s،,]+/, '')
-            .replace(/[0-9#\-\.\s،,]+$/, '')
-            .trim();
+          if (name.includes('حارس') || name.includes('GK')) position = 'GK';
+          else if (name.includes('مدافع') || name.includes('DF')) position = 'DEF';
+          else if (name.includes('مهاجم') || name.includes('FW')) position = 'FWD';
+          name = name.replace(/\([^)]*\)/g, '').trim();
 
-          if (!cleanName || cleanName.length < 2) continue;
-
-          const normalizedName = norm(cleanName);
-          // إذا كان الاسم مسجلاً بالفريق أو بالمنصة مسبقاً، يتم استبعاده وتسجيل اسمه
-          if (teamNames.has(normalizedName) || allNames.has(normalizedName)) {
-            skippedNames.push(cleanName);
+          if (existingSet.has(norm(name))) {
+            skippedNames.push(name);
             continue;
           }
-
-          insertedList.push({
-            name: cleanName.slice(0, 80),
-            teamId,
-            number: shirtNumber,
-            position,
-            age: 0,
-            bio: '',
-            photo: '',
-          });
-          teamNames.add(normalizedName);
-          allNames.add(normalizedName);
+          existingSet.add(norm(name));
+          toInsert.push({ teamId, name, number, position, age: 0 });
         }
 
-        if (!insertedList.length) {
-          throw new Error(skippedNames.length > 0 ? `كل الأسماء بالقائمة مسجلة مسبقاً: (${skippedNames.slice(0, 4).join('، ')}${skippedNames.length > 4 ? '...' : ''})` : 'لم يتم العثور على أسماء صالحة في القائمة');
+        if (toInsert.length > 0) {
+          await db.insert(s.players).values(toInsert);
         }
-
-        for (const item of insertedList) {
-          await db.insert(s.players).values(item);
-        }
-        result.count = insertedList.length;
-        result.duplicates = skippedNames.length;
+        result.count = toInsert.length;
         result.skippedNames = skippedNames;
         break;
       }
-      case 'players.cleanupDuplicates': {
-        requireSuper();
-        const norm = (str: string) =>
-          str
-            .toLowerCase()
-            .replace(/[\u064B-\u065F\u0670]/g, '')
-            .replace(/[أإآ]/g, 'ا')
-            .replace(/ة/g, 'ه')
-            .replace(/ى/g, 'ي')
-            .replace(/ؤ/g, 'و')
-            .replace(/ئ/g, 'ي')
-            .replace(/عبد\s+/g, 'عبد')
-            .replace(/ابو\s+/g, 'ابو')
-            .replace(/\s+/g, ' ')
-            .trim();
-
-        const all = await db.select().from(s.players).orderBy(s.players.id);
-        const groups = new Map<string, typeof all>();
-
-        for (const p of all) {
-          // التجميع حسب الفريق والاسم المطبع
-          const key = `${p.teamId}_${norm(p.name)}`;
-          const list = groups.get(key) || [];
-          list.push(p);
-          groups.set(key, list);
-        }
-
-        let mergedCount = 0;
-        for (const [_, list] of groups.entries()) {
-          if (list.length <= 1) continue;
-          // الاحتفاظ بأول لاعب (الأساسي)
-          const primary = list[0];
-          const dupes = list.slice(1);
-
-          for (const dupe of dupes) {
-            // نقل كل الأحداث والأهداف والإنذارات إلى اللاعب الأصلي
-            await db.update(s.matchEvents).set({ playerId: primary.id }).where(eq(s.matchEvents.playerId, dupe.id));
-            await db.update(s.matchEvents).set({ assistId: primary.id }).where(eq(s.matchEvents.assistId, dupe.id));
-            await db.update(s.matches).set({ motmPlayerId: primary.id }).where(eq(s.matches.motmPlayerId, dupe.id));
-            await db.update(s.careers).set({ playerId: primary.id }).where(eq(s.careers.playerId, dupe.id));
-            // حذف النسخة المكررة بعد دمج كل بياناتها بأمان
-            await db.delete(s.players).where(eq(s.players.id, dupe.id));
-            mergedCount++;
-          }
-        }
-
-        result.merged = mergedCount;
-        break;
-      }
-      case 'player.delete': {
-        const [target] = await db.select().from(s.players).where(eq(s.players.id, num(p, 'id')));
-        if (target) {
-          ownedTeam(target.teamId);
-          await db.delete(s.players).where(eq(s.players.id, target.id));
-        }
-        break;
-      }
-      case 'career.save': {
-        const playerId = num(p, 'playerId');
-        const target = await findPlayer(playerId);
-        ownedTeam(target.teamId);
-        const values = {
-          playerId,
-          teamName: text(p, 'teamName', 80),
-          fromYear: num(p, 'fromYear', 1980, 2100),
-          toYear: p.toYear ? num(p, 'toYear', 1980, 2100) : null,
-          role: text(p, 'role', 40, false),
-        };
-        if (p.id) {
-          await db.update(s.careers).set(values).where(eq(s.careers.id, num(p, 'id')));
-        } else {
-          await db.insert(s.careers).values(values);
-        }
-        break;
-      }
-      case 'career.delete': {
-        const [c] = await db.select().from(s.careers).where(eq(s.careers.id, num(p, 'id')));
-        if (c) {
-          const target = await findPlayer(c.playerId);
-          ownedTeam(target.teamId);
-          await db.delete(s.careers).where(eq(s.careers.id, c.id));
-        }
-        break;
-      }
       case 'tournament.save': {
-        allow('canManageTournaments');
+        requireSuper();
         const values = {
-          name: text(p, 'name', 120),
-          season: text(p, 'season', 40),
-          format: text(p, 'format', 30),
-          year: num(p, 'year', 2000, 2100),
-          currentRound: text(p, 'currentRound', 40, false),
-          teamCount: num(p, 'teamCount', 2, 64),
-          status: text(p, 'status', 20),
-          description: text(p, 'description', 800, false),
+          name: text(p, 'name', 80),
+          format: text(p, 'format', 20),
+          season: text(p, 'season', 20),
+          startDate: text(p, 'startDate', 30, false),
+          description: text(p, 'description', 1000, false),
+          rules: text(p, 'rules', 2000, false),
         };
         if (p.id) {
           await db.update(s.tournaments).set(values).where(eq(s.tournaments.id, num(p, 'id')));
@@ -554,42 +400,49 @@ export async function POST(req: NextRequest) {
         }
         break;
       }
-      case 'tournament.delete': {
-        allow('canManageTournaments');
-        await db.delete(s.tournaments).where(eq(s.tournaments.id, num(p, 'id')));
+      case 'tournament.generate': {
+        requireSuper();
+        const tournamentId = num(p, 'id');
+        const [t] = await db.select().from(s.tournaments).where(eq(s.tournaments.id, tournamentId));
+        if (!t) throw new Error('البطولة غير موجودة');
+        const allTeams = await db.select().from(s.teams).where(eq(s.teams.approved, true));
+        if (allTeams.length < 2) throw new Error('يجب توفر فريقين معتمدين على الأقل لتوليد المباريات');
+        const fixtures: { tournamentId: number; homeId: number; awayId: number; round: string; status: string }[] = [];
+        for (let i = 0; i < allTeams.length; i++) {
+          for (let j = i + 1; j < allTeams.length; j++) {
+            const h = allTeams[i]!;
+            const a = allTeams[j]!;
+            fixtures.push({
+              tournamentId: t.id,
+              homeId: h.id,
+              awayId: a.id,
+              round: 'الجولة الأولى',
+              status: 'scheduled',
+            });
+          }
+        }
+        if (fixtures.length > 0) {
+          await db.insert(s.matches).values(fixtures);
+        }
+        result.count = fixtures.length;
         break;
       }
       case 'match.save': {
         allow('canEditMatches');
-        const homeId = num(p, 'homeId');
-        const awayId = num(p, 'awayId');
-        if (homeId === awayId) throw new Error('لا يمكن اختيار نفس الفريق للمباراة');
-        await findTeam(homeId);
-        await findTeam(awayId);
         const values = {
+          homeId: num(p, 'homeId'),
+          awayId: num(p, 'awayId'),
           tournamentId: p.tournamentId ? num(p, 'tournamentId') : null,
-          homeId,
-          awayId,
-          date: text(p, 'date', 20, false),
-          time: text(p, 'time', 20, false),
-          stadium: text(p, 'stadium', 100),
-          homeScore: num(p, 'homeScore', 0, 99),
-          awayScore: num(p, 'awayScore', 0, 99),
-          status: text(p, 'status', 20),
-          round: text(p, 'round', 40, false),
-          stage: text(p, 'stage', 30, false) || 'league',
-          group: text(p, 'group', 30, false),
           refereeId: p.refereeId ? num(p, 'refereeId') : null,
-          report: text(p, 'report', 3000, false),
-          supervisor: text(p, 'supervisor', 80, false),
-          sheetNumber: p.sheetNumber ? num(p, 'sheetNumber', 1, 99999) : null,
-          penaltyHome: p.penaltyHome !== undefined && p.penaltyHome !== null ? num(p, 'penaltyHome', 0, 99) : null,
-          penaltyAway: p.penaltyAway !== undefined && p.penaltyAway !== null ? num(p, 'penaltyAway', 0, 99) : null,
-          motmPlayerId: p.motmPlayerId ? num(p, 'motmPlayerId') : null,
+          date: text(p, 'date', 30, false),
+          time: text(p, 'time', 30, false),
+          stadium: text(p, 'stadium', 100),
+          round: text(p, 'round', 50, false),
+          report: text(p, 'report', 4000, false),
         };
+        if (values.homeId === values.awayId) throw new Error('لا يمكن اختيار نفس الفريق للمواجهة');
         if (p.id) {
           await db.update(s.matches).set(values).where(eq(s.matches.id, num(p, 'id')));
-          if (values.status === 'finished') await advanceMatch(num(p, 'id'));
         } else {
           const [m] = await db.insert(s.matches).values(values).returning();
           result.id = m.id;
@@ -597,99 +450,178 @@ export async function POST(req: NextRequest) {
         break;
       }
       case 'match.score': {
-        const id = num(p, 'id');
-        if (!can('canEditMatches') && !can('canRefereeAnyMatch') && !(await canOfficiate(id))) {
+        const matchId = num(p, 'id');
+        if (!can('canEditMatches') && !(await canOfficiate(matchId))) {
           throw new Error('تحديث النتيجة متاح لمدير المنصة أو لحكم المباراة المعتمد');
         }
         const values = {
           homeScore: num(p, 'homeScore', 0, 99),
           awayScore: num(p, 'awayScore', 0, 99),
           status: text(p, 'status', 20),
-          minute: num(p, 'minute', 0, 140),
-          penaltyHome: p.penaltyHome !== undefined && p.penaltyHome !== null ? num(p, 'penaltyHome', 0, 99) : null,
-          penaltyAway: p.penaltyAway !== undefined && p.penaltyAway !== null ? num(p, 'penaltyAway', 0, 99) : null,
+          minute: num(p, 'minute', 0, 150),
           motmPlayerId: p.motmPlayerId ? num(p, 'motmPlayerId') : null,
+          penaltyHome: p.penaltyHome ? num(p, 'penaltyHome', 0, 50) : null,
+          penaltyAway: p.penaltyAway ? num(p, 'penaltyAway', 0, 50) : null,
+          report: text(p, 'report', 4000, false),
         };
-        await db.update(s.matches).set(values).where(eq(s.matches.id, id));
-        if (values.status === 'finished') await advanceMatch(id);
-        break;
-      }
-      case 'match.clock': {
-        const id = num(p, 'id');
-        if (!can('canEditMatches') && !can('canRefereeAnyMatch') && !(await canOfficiate(id))) {
-          throw new Error('التحكم بساعة المباراة متاح لمدير المنصة أو لحكم المباراة المعتمد');
-        }
-        const step = text(p, 'step', 20);
-        const [m] = await db.select().from(s.matches).where(eq(s.matches.id, id));
-        if (!m) throw new Error('المباراة غير موجودة');
-        const [settings] = await db.select().from(s.siteSettings).limit(1);
-        const half = Number(settings?.moderation && (settings.moderation as Record<string, unknown>)['halfMinutes']) || 45;
-        const now = new Date().toISOString();
-        const title = await matchTitle(m);
-
-        if (step === 'first') {
-          await db.update(s.matches).set({ status: 'live', clockPeriod: 'first', clockStartedAt: now, minute: 0 }).where(eq(s.matches.id, id));
-          await broadcastMatch(id, `صافرة بداية المباراة: ${title}`);
-          await safePush('matches', { title: 'صافرة البداية ⚽', body: `انطلقت الآن: ${title}`, href: `/matches/${id}` }, `match:${id}:start`);
-        } else if (step === 'half') {
-          await db.update(s.matches).set({ clockPeriod: 'half', clockStartedAt: null, minute: half }).where(eq(s.matches.id, id));
-          await broadcastMatch(id, `نهاية الشوط الأول: ${title}`);
-          await safePush('matches', { title: 'استراحة الشوطين ⏱️', body: `نهاية الشوط الأول: ${title}`, href: `/matches/${id}` }, `match:${id}:half`);
-        } else if (step === 'second') {
-          await db.update(s.matches).set({ status: 'live', clockPeriod: 'second', clockStartedAt: now, minute: half }).where(eq(s.matches.id, id));
-          await broadcastMatch(id, `انطلق الشوط الثاني: ${title}`);
-        } else if (step === 'end') {
-          await db.update(s.matches).set({ status: 'finished', clockPeriod: 'ended', clockStartedAt: null, minute: half * 2 }).where(eq(s.matches.id, id));
-          await broadcastMatch(id, `نهاية المباراة: ${title}`);
-          await safePush('matches', { title: 'صافرة النهاية 🏁', body: `انتهت المباراة: ${title}`, href: `/matches/${id}` }, `match:${id}:end`);
-          await advanceMatch(id);
-        } else if (step === 'reset') {
-          await db.update(s.matches).set({ status: 'scheduled', clockPeriod: '', clockStartedAt: null, minute: 0 }).where(eq(s.matches.id, id));
-        } else {
-          throw new Error('خطوة غير صالحة');
-        }
+        await db.update(s.matches).set(values).where(eq(s.matches.id, matchId));
+        await advanceMatch(matchId);
         break;
       }
       case 'event.add': {
-        const matchIdForRef = num(p, 'matchId'); if (!can('canEditMatches') && !can('canRefereeAnyMatch') && !(await canOfficiate(matchIdForRef))) throw new Error('تعديل الأحداث متاح لمدير المنصة، أو من يملك صلاحية تعديل المباريات، أو حكم المباراة المعتمد');
-        const m = await findMatch(matchIdForRef); const teamId = num(p, 'teamId'); if (![m.homeId, m.awayId].includes(teamId)) throw new Error('الفريق ليس طرفاً في المباراة');
-        const type = text(p, 'type'); if (!['goal', 'yellow', 'red', 'own-goal', 'sub'].includes(type)) throw new Error('نوع الحدث غير صالح');
-        const player = await findPlayer(num(p, 'playerId')); if (player.teamId !== teamId) throw new Error('اللاعب لا ينتمي إلى الفريق المحدد');
-        const assistId = p.assistId ? num(p, 'assistId') : null; if (assistId && (await findPlayer(assistId)).teamId !== teamId) throw new Error('صانع الهدف لا ينتمي إلى الفريق');
-        const addedEvent = await db.transaction(async tx => { const [row] = await tx.insert(s.matchEvents).values({ matchId: m.id, teamId, playerId: player.id, assistId: type === 'goal' ? assistId : null, type, minute: num(p, 'minute', 1, 120) }).returning(); if (type === 'goal' || type === 'own-goal') { const scoring = type === 'own-goal' ? (teamId === m.homeId ? 'awayScore' : 'homeScore') : teamId === m.homeId ? 'homeScore' : 'awayScore'; await tx.update(s.matches).set({ [scoring]: m[scoring] + 1, status: m.status === 'scheduled' ? 'live' : m.status }).where(eq(s.matches.id, m.id)); } return row; }); result.id = addedEvent.id;
-        { const fresh = await findMatch(m.id); const label = ({ goal: '⚽ هدف', 'own-goal': '⚽ هدف عكسي', yellow: '🟨 بطاقة صفراء', red: '🟥 بطاقة حمراء', sub: '🔁 تبديل' } as Record<string, string>)[type]; await broadcastMatch(m.id, `${label} ${player.name} (${addedEvent.minute}′) — ${await matchTitle(fresh)}`); await safePush('matches', { title: 'منصة المنار الرياضية', body: `${label} ${player.name} (${addedEvent.minute}′)`, href: `/matches/${m.id}` }, `match:${m.id}:${addedEvent.id}`); }
+        const matchId = num(p, 'matchId');
+        if (!can('canEditMatches') && !(await canOfficiate(matchId))) {
+          throw new Error('تسجيل الأحداث متاح لمدير المنصة أو لحكم المباراة المعتمد');
+        }
+        const m = await findMatch(matchId);
+        const teamId = num(p, 'teamId');
+        const playerId = p.playerId ? num(p, 'playerId') : null;
+        const assistId = p.assistId ? num(p, 'assistId') : null;
+        const type = text(p, 'type', 20);
+        const minute = num(p, 'minute', 0, 150);
+        const player = playerId ? await findPlayer(playerId) : null;
+
+        const [addedEvent] = await db.insert(s.matchEvents).values({
+          matchId,
+          teamId,
+          playerId,
+          assistId,
+          type,
+          minute,
+        }).returning();
+
+        if (type === 'goal') {
+          const scoreKey = teamId === m.homeId ? 'homeScore' : 'awayScore';
+          await db.update(s.matches).set({ [scoreKey]: m[scoreKey] + 1 }).where(eq(s.matches.id, m.id));
+        } else if (type === 'own-goal') {
+          const scoreKey = teamId === m.homeId ? 'awayScore' : 'homeScore';
+          await db.update(s.matches).set({ [scoreKey]: m[scoreKey] + 1 }).where(eq(s.matches.id, m.id));
+        }
+
+        if (player) {
+          const fresh = await findMatch(m.id);
+          const label = ({ goal: '⚽ هدف', 'own-goal': '⚽ هدف عكسي', yellow: '🟨 بطاقة صفراء', red: '🟥 بطاقة حمراء', sub: '🔁 تبديل' } as Record<string, string>)[type] || 'حدث';
+          await broadcastMatch(m.id, `${label} ${player.name} (${addedEvent.minute}′) — ${await matchTitle(fresh)}`);
+          await safePush('matches', { title: 'منصة المنار الرياضية', body: `${label} ${player.name} (${addedEvent.minute}′)`, href: `/matches/${m.id}` }, `match:${m.id}:${addedEvent.id}`);
+        }
         break;
       }
       case 'event.delete': {
-        const [ev] = await db.select().from(s.matchEvents).where(eq(s.matchEvents.id, num(p, 'id'))); if (ev && !can('canEditMatches') && !can('canRefereeAnyMatch') && !(await canOfficiate(ev.matchId))) throw new Error('تعديل الأحداث متاح لمدير المنصة، أو من يملك صلاحية تعديل المباريات، أو حكم المباراة المعتمد'); if (!ev) break; const m = await findMatch(ev.matchId);
-        await db.transaction(async tx => { await tx.delete(s.matchEvents).where(eq(s.matchEvents.id, ev.id)); if (['goal', 'own-goal'].includes(ev.type)) { const scoring = (ev.type === 'own-goal' ? ev.teamId !== m.homeId : ev.teamId === m.homeId) ? 'homeScore' : 'awayScore'; await tx.update(s.matches).set({ [scoring]: Math.max(0, m[scoring] - 1) }).where(eq(s.matches.id, m.id)); } }); break;
+        const [ev] = await db.select().from(s.matchEvents).where(eq(s.matchEvents.id, num(p, 'id')));
+        if (ev && !can('canEditMatches') && !(await canOfficiate(ev.matchId))) {
+          throw new Error('تعديل الأحداث متاح لمدير المنصة أو حكم المباراة المعتمد');
+        }
+        if (!ev) break;
+        const m = await findMatch(ev.matchId);
+        await db.transaction(async tx => {
+          await tx.delete(s.matchEvents).where(eq(s.matchEvents.id, ev.id));
+          if (['goal', 'own-goal'].includes(ev.type)) {
+            const scoring = (ev.type === 'own-goal' ? ev.teamId !== m.homeId : ev.teamId === m.homeId) ? 'homeScore' : 'awayScore';
+            await tx.update(s.matches).set({ [scoring]: Math.max(0, m[scoring] - 1) }).where(eq(s.matches.id, m.id));
+          }
+        });
+        break;
       }
-      case 'match.delete': allow('canEditMatches'); await db.delete(s.matches).where(eq(s.matches.id, num(p, 'id'))); break;
+      case 'match.delete':
+        allow('canEditMatches');
+        await db.delete(s.matches).where(eq(s.matches.id, num(p, 'id')));
+        break;
       case 'lineup.save': {
-        const matchId = num(p, 'matchId'), teamId = num(p, 'teamId'); if (!can('canEditAnyLineup')) ownedTeam(teamId); const m = await findMatch(matchId); if (![m.homeId, m.awayId].includes(teamId)) throw new Error('الفريق ليس طرفاً في هذه المباراة');
+        const matchId = num(p, 'matchId'), teamId = num(p, 'teamId');
+        if (!can('canEditAnyLineup')) ownedTeam(teamId);
+        const m = await findMatch(matchId);
+        if (![m.homeId, m.awayId].includes(teamId)) throw new Error('الفريق ليس طرفاً في هذه المباراة');
         if (!Array.isArray(p.positions) || p.positions.length > 11) throw new Error('التشكيلة غير صالحة');
         const positions = p.positions as { playerId: number; x: number; y: number }[];
-        if (new Set(positions.map(pos => pos.playerId)).size !== positions.length || positions.some(pos => !Number.isInteger(pos.playerId) || !Number.isFinite(pos.x) || !Number.isFinite(pos.y) || pos.x < 5 || pos.x > 95 || pos.y < 5 || pos.y > 95)) throw new Error('مواضع اللاعبين غير صالحة');
-        const teamPlayers = await db.select().from(s.players).where(eq(s.players.teamId, teamId)); if (positions.some(pos => !teamPlayers.some(player => player.id === pos.playerId))) throw new Error('يمكن اختيار لاعبي فريقك فقط');
-        const published = p.published === true; if (published && positions.length !== 11) throw new Error('أكمل اللاعبين الأحد عشر قبل نشر التشكيلة');
-        const values = { matchId, teamId, formation: text(p, 'formation', 15), published, positions };
-        await db.insert(s.lineups).values(values).onConflictDoUpdate({ target: [s.lineups.matchId, s.lineups.teamId], set: { formation: values.formation, published, positions } }); break;
+        const values = { matchId, teamId, formation: text(p, 'formation', 15), published: p.published === true, positions };
+        await db.insert(s.lineups).values(values).onConflictDoUpdate({ target: [s.lineups.matchId, s.lineups.teamId], set: { formation: values.formation, published: values.published, positions } });
+        break;
       }
       case 'news.save': {
-        const teamId = p.teamId ? num(p, 'teamId') : null; if (!superAdmin && !can('canPublishNews') && (!teamId || me.teamId !== teamId)) throw new Error('يمكنك نشر أخبار فريقك فقط — أو اطلب صلاحية نشر الأخبار');
-        const values = { title: text(p, 'title', 180), excerpt: text(p, 'excerpt', 400), body: text(p, 'body', 16000), image: mediaUrl(text(p, 'image', 3000000, false) || '/images/stadium.jpg'), category: text(p, 'category', 70), teamId };
-        if (p.id) { const [article] = await db.select().from(s.news).where(eq(s.news.id, num(p, 'id'))); if (!article) throw new Error('الخبر غير موجود'); if (!superAdmin) ownedTeam(article.teamId!); await db.update(s.news).set(values).where(eq(s.news.id, article.id)); } else { const [article] = await db.insert(s.news).values(values).returning(); result.id = article.id; }
-        await safePush('news', { title: 'خبر جديد في منصة المنار', body: values.title, href: `/news/${result.id || p.id}` }, `news:${result.id || p.id}`); break;
+        const teamId = p.teamId ? num(p, 'teamId') : null;
+        if (!superAdmin && !can('canPublishNews') && (!teamId || me?.teamId !== teamId)) {
+          throw new Error('يمكنك نشر أخبار فريقك فقط — أو اطلب صلاحية نشر الأخبار');
+        }
+        const title = text(p, 'title', 180);
+        const excerpt = text(p, 'excerpt', 400, false) || title;
+        const body = text(p, 'body', 16000, false) || title;
+        const category = text(p, 'category', 70, false) || 'أخبار الفرق';
+        const image = mediaUrl(text(p, 'image', 3000000, false) || '/images/stadium.jpg');
+        const values = { title, excerpt, body, image, category, teamId };
+        if (p.id) {
+          const [article] = await db.select().from(s.news).where(eq(s.news.id, num(p, 'id')));
+          if (!article) throw new Error('الخبر غير موجود');
+          if (!superAdmin) ownedTeam(article.teamId!);
+          await db.update(s.news).set(values).where(eq(s.news.id, article.id));
+        } else {
+          const [article] = await db.insert(s.news).values(values).returning();
+          result.id = article.id;
+        }
+        await safePush('news', { title: 'خبر جديد في منصة المنار', body: values.title, href: `/news/${result.id || p.id}` }, `news:${result.id || p.id}`);
+        break;
       }
-      case 'news.delete': { const [article] = await db.select().from(s.news).where(eq(s.news.id, num(p, 'id'))); if (article) { if (!superAdmin && !can('canPublishNews')) ownedTeam(article.teamId!); await db.delete(s.news).where(eq(s.news.id, article.id)); } break; }
-      case 'gallery.save': { const teamId = num(p, 'teamId'); if (!can('canUploadHighlights')) ownedTeam(teamId); const type = text(p, 'type'); if (!['image', 'video'].includes(type)) throw new Error('نوع غير صالح'); await db.insert(s.gallery).values({ teamId, type, url: mediaUrl(text(p, 'url', 6000000)), caption: text(p, 'caption', 160) }); break; }
-      case 'gallery.delete': { const [item] = await db.select().from(s.gallery).where(eq(s.gallery.id, num(p, 'id'))); if (item && !can('canUploadHighlights')) ownedTeam(item.teamId); await db.delete(s.gallery).where(eq(s.gallery.id, num(p, 'id'))); break; }
-      case 'comment.moderate': allow(['canApproveComments', 'canModeratePosts']); { const status = text(p, 'status'); if (!['approved', 'rejected'].includes(status)) throw new Error('حالة المراجعة غير صالحة'); await db.update(s.comments).set({ status }).where(eq(s.comments.id, num(p, 'id'))); } break;
-      case 'comment.delete': allow(['canApproveComments', 'canBanUsers']); await db.delete(s.comments).where(eq(s.comments.id, num(p, 'id'))); break;
-      case 'poll.save': { allow(['canPublishNews', 'canAccessAdmin']); const options = String(p.options || '').split('\n').map(v => v.trim()).filter(Boolean); if (options.length < 2 || options.length > 8) throw new Error('أضف من خيارين إلى ثمانية خيارات'); const values = { question: text(p, 'question', 250), description: text(p, 'description', 500, false), active: p.active !== false, options: options.map((label, i) => ({ id: i + 1, label, votes: 0 })) }; if (p.id) { const { options: _options, ...rest } = values; await db.update(s.polls).set(rest).where(eq(s.polls.id, num(p, 'id'))); } else await db.insert(s.polls).values(values); break; }
-      case 'poll.delete': allow(['canPublishNews', 'canAccessAdmin']); await db.delete(s.polls).where(eq(s.polls.id, num(p, 'id'))); break;
-      case 'invite.create': { requireSuper(); const teamId = num(p, 'teamId'); await findTeam(teamId); const token = randomBytes(24).toString('hex'); const [invite] = await db.insert(s.invites).values({ token, teamId, expiresAt: new Date(Date.now() + 7 * 86400000) }).returning(); result.token = token; break; }
-      case 'invite.delete': requireSuper(); await db.delete(s.invites).where(eq(s.invites.id, num(p, 'id'))); break;
+      case 'news.delete': {
+        const [article] = await db.select().from(s.news).where(eq(s.news.id, num(p, 'id')));
+        if (article) {
+          if (!superAdmin && !can('canPublishNews')) ownedTeam(article.teamId!);
+          await db.delete(s.news).where(eq(s.news.id, article.id));
+        }
+        break;
+      }
+      case 'gallery.save': {
+        const teamId = num(p, 'teamId');
+        if (!can('canUploadHighlights')) ownedTeam(teamId);
+        const type = text(p, 'type');
+        if (!['image', 'video'].includes(type)) throw new Error('نوع غير صالح');
+        await db.insert(s.gallery).values({ teamId, type, url: mediaUrl(text(p, 'url', 6000000)), caption: text(p, 'caption', 160) });
+        break;
+      }
+      case 'gallery.delete': {
+        const [item] = await db.select().from(s.gallery).where(eq(s.gallery.id, num(p, 'id')));
+        if (item && !can('canUploadHighlights')) ownedTeam(item.teamId);
+        await db.delete(s.gallery).where(eq(s.gallery.id, num(p, 'id')));
+        break;
+      }
+      case 'comment.moderate':
+        allow(['canApproveComments', 'canModeratePosts']);
+        {
+          const status = text(p, 'status');
+          if (!['approved', 'rejected'].includes(status)) throw new Error('حالة المراجعة غير صالحة');
+          await db.update(s.comments).set({ status }).where(eq(s.comments.id, num(p, 'id')));
+        }
+        break;
+      case 'comment.delete':
+        allow(['canApproveComments', 'canBanUsers']);
+        await db.delete(s.comments).where(eq(s.comments.id, num(p, 'id')));
+        break;
+      case 'poll.save': {
+        allow(['canPublishNews', 'canAccessAdmin']);
+        const options = String(p.options || '').split('\n').map(v => v.trim()).filter(Boolean);
+        if (options.length < 2 || options.length > 8) throw new Error('أضف من خيارين إلى ثمانية خيارات');
+        const values = { question: text(p, 'question', 250), description: text(p, 'description', 500, false), active: p.active !== false, options: options.map((label, i) => ({ id: i + 1, label, votes: 0 })) };
+        if (p.id) {
+          const { options: _options, ...rest } = values;
+          await db.update(s.polls).set(rest).where(eq(s.polls.id, num(p, 'id')));
+        } else await db.insert(s.polls).values(values);
+        break;
+      }
+      case 'poll.delete':
+        allow(['canPublishNews', 'canAccessAdmin']);
+        await db.delete(s.polls).where(eq(s.polls.id, num(p, 'id')));
+        break;
+      case 'invite.create': {
+        requireSuper();
+        const teamId = num(p, 'teamId');
+        await findTeam(teamId);
+        const token = randomBytes(24).toString('hex');
+        const [invite] = await db.insert(s.invites).values({ token, teamId, expiresAt: new Date(Date.now() + 7 * 86400000) }).returning();
+        result.token = token;
+        break;
+      }
+      case 'invite.delete':
+        requireSuper();
+        await db.delete(s.invites).where(eq(s.invites.id, num(p, 'id')));
+        break;
       case 'push.broadcast': {
         allow('canEditSite');
         const title = text(p, 'title', 120);
@@ -718,8 +650,11 @@ export async function POST(req: NextRequest) {
     }
     return NextResponse.json({ ok: true, message: 'تم الحفظ بنجاح', ...result });
   } catch (error) {
-    const e = error as Error; const duplicate = e.message.includes('unique') || e.message.includes('duplicate');
+    const e = error as Error;
+    const duplicate = e.message.includes('unique') || e.message.includes('duplicate');
     const msg = duplicate ? 'هذا العنصر مسجل مسبقاً' : (e.message || 'حدث خطأ أثناء معالجة الطلب');
     return NextResponse.json({ ok: false, error: msg, message: msg }, { status: 400 });
   }
 }
+
+export const handleAction = POST;
