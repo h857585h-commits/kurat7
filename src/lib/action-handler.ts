@@ -251,7 +251,7 @@ export async function POST(req: NextRequest) {
         await db.update(s.polls).set({ options: nextOpts }).where(eq(s.polls.id, pollId));
         break;
       }
-      case 'settings.save': {
+            case 'settings.save': {
         requireSuper();
         const branding = (p.branding || {}) as Record<string, unknown>;
         const moderation = (p.moderation || {}) as Record<string, unknown>;
@@ -263,6 +263,7 @@ export async function POST(req: NextRequest) {
         }
         break;
       }
+
       case 'branding.save': {
         requireSuper();
         const [existing] = await db.select().from(s.siteSettings).limit(1);
