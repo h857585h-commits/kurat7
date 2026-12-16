@@ -161,4 +161,4 @@ export function EntityForm({ state, onClose }: { state: FormState; onClose: () =
     setBusy(false); onClose();
   }
   return <Modal title={`${initial.id && type !== 'event' && type !== 'playersBulk' ? 'تعديل ' : ''}${titles[type] || 'إدارة البيانات'}`} onClose={onClose}><form onSubmit={e => { e.preventDefault(); void submit(); }}><div className="form-grid">{content}</div>{error && <div className="form-error mt-4" role="alert">{error}</div>}<div className="form-actions"><button type="button" className="btn btn-ghost" onClick={onClose}>إلغاء</button><button type="submit" className="btn btn-primary" disabled={busy}>{busy ? <Spinner /> : <Save size={16} />}حفظ التغييرات</button></div></form></Modal>;
-}
+    }
