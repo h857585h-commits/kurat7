@@ -251,7 +251,7 @@ export async function POST(req: NextRequest) {
         await db.update(s.polls).set({ options: nextOpts }).where(eq(s.polls.id, pollId));
         break;
       }
-            case 'settings.save': {
+      case 'settings.save': {
         requireSuper();
         const branding = (p.branding || {}) as Record<string, unknown>;
         const moderation = (p.moderation || {}) as Record<string, unknown>;
@@ -263,7 +263,6 @@ export async function POST(req: NextRequest) {
         }
         break;
       }
-
       case 'branding.save': {
         requireSuper();
         const [existing] = await db.select().from(s.siteSettings).limit(1);
@@ -279,24 +278,6 @@ export async function POST(req: NextRequest) {
           await db.update(s.siteSettings).set({ branding: nextBranding }).where(eq(s.siteSettings.id, existing.id));
         } else {
           await db.insert(s.siteSettings).values({ branding: nextBranding, moderation: {} });
-        }
-        break;
-      }
-              case 'branding.save': {
-        requireSuper();
-        const [existing] = await db.select().from(s.siteSettings).limit(1);
-        const base = (existing?.branding || {}) as Record<string, string>;
-        const updated = { ...base };
-        for (const [k, v] of Object.entries(p)) {
-          if (k.startsWith('brand_') && typeof v === 'string') {
-            const prop = k.replace(/^brand_/, '');
-            updated[prop] = v.slice(0, 4000);
-          }
-        }
-        if (existing) {
-          await db.update(s.siteSettings).set({ branding: updated }).where(eq(s.siteSettings.id, existing.id));
-        } else {
-          await db.insert(s.siteSettings).values({ branding: updated });
         }
         break;
       }
@@ -327,7 +308,7 @@ export async function POST(req: NextRequest) {
         }
         break;
       }
-            /* ── إدارة الحكام وإنشاء حسابات الدخول الرسمية ── */
+      /* ── إدارة الحكام وإنشاء حسابات الدخول الرسمية ── */
       case 'referee.save': {
         requireSuper();
         const name = text(p, 'name', 80);
@@ -340,15 +321,14 @@ export async function POST(req: NextRequest) {
 
         let userId: number | null = p.userId ? Number(p.userId) : null;
 
-        // إذا تم إدخال بريد وكلمة مرور لإنشاء حساب دخول جديد للحكم
         if (p.email && p.password) {
           const email = text(p, 'email', 120).toLowerCase();
           const password = text(p, 'password', 100);
           if (password.length < 6) throw new Error('كلمة المرور يجب أن لا تقل عن 6 خانات');
 
-          const authId = await createAuthAccount(email, password, name);
+          const authUser = await createAuthAccount(email, password, { name, role: 'referee' });
           const [newUser] = await db.insert(s.users).values({
-            authId,
+            authId: authUser.id,
             email,
             name,
             username: email.split('@')[0].slice(0, 30),
@@ -376,7 +356,7 @@ export async function POST(req: NextRequest) {
         if (p.id) {
           await db.update(s.referees).set(values).where(eq(s.referees.id, num(p, 'id')));
         } else {
-          const [created] = await db.insert(s.referees).values(values).returning();
+          const [created] = await db.insert(s.referees).values(values as typeof s.referees.$inferInsert).returning();
           result.id = created?.id;
         }
         break;
