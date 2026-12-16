@@ -344,3 +344,136 @@ html[dir=rtl] .onb-switch.on span{transform:translateX(-24px)}
     padding-bottom: 85px !important;
   }
 }
+/* ══ تنسيق القائمة الجانبية ودرج الموبايل (app-sidebar) ══ */
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(5, 12, 16, 0.75);
+  backdrop-filter: blur(4px);
+  z-index: 75;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.25s ease, visibility 0.25s ease;
+}
+
+.drawer-backdrop.open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.app-sidebar {
+  position: fixed;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 250px;
+  background: #132129;
+  border-left: 1px solid #2a383f;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  padding: 20px 14px 16px;
+  overscroll-behavior: contain;
+  overflow-y: auto;
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sidebar-brand-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 6px 16px;
+  border-bottom: 1px solid #24353e;
+  margin-bottom: 12px;
+}
+
+.sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+}
+
+.sidebar-section-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted, #92a3ab);
+  padding: 14px 12px 6px;
+  letter-spacing: 0.3px;
+}
+
+.sidebar-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  color: #a6b7be;
+  font-size: 13px;
+  font-weight: 600;
+  transition: all 0.18s ease;
+  text-decoration: none;
+}
+
+.sidebar-link svg {
+  flex-shrink: 0;
+  color: #718892;
+  transition: color 0.18s ease;
+}
+
+.sidebar-link:hover {
+  background: #1c2e37;
+  color: #eaf2f5;
+}
+
+.sidebar-link:hover svg {
+  color: var(--mint, #78dfab);
+}
+
+.sidebar-link.active {
+  background: #78dfab14;
+  color: var(--mint, #78dfab);
+  font-weight: 700;
+}
+
+.sidebar-link.active svg {
+  color: var(--mint, #78dfab);
+}
+
+.sidebar-footer {
+  padding-top: 14px;
+  margin-top: auto;
+  border-top: 1px solid #24353e;
+}
+
+.app-header {
+  height: 65px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 24px;
+  border-bottom: 1px solid #28373d;
+  background: #132128e8;
+  backdrop-filter: blur(8px);
+  position: sticky;
+  top: 0;
+  z-index: 30;
+}
+
+/* شاشات الموبايل والتابلت */
+@media (max-width: 768px) {
+  .app-sidebar {
+    transform: translateX(100%);
+  }
+  .app-sidebar.open {
+    transform: translateX(0);
+    box-shadow: -12px 0 40px rgba(0, 0, 0, 0.65);
+  }
+  .app-header {
+    height: 58px;
+    padding: 0 16px;
+  }
+}
