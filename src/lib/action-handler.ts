@@ -282,6 +282,51 @@ export async function POST(req: NextRequest) {
         }
         break;
       }
+              case 'branding.save': {
+        requireSuper();
+        const [existing] = await db.select().from(s.siteSettings).limit(1);
+        const base = (existing?.branding || {}) as Record<string, string>;
+        const updated = { ...base };
+        for (const [k, v] of Object.entries(p)) {
+          if (k.startsWith('brand_') && typeof v === 'string') {
+            const prop = k.replace(/^brand_/, '');
+            updated[prop] = v.slice(0, 4000);
+          }
+        }
+        if (existing) {
+          await db.update(s.siteSettings).set({ branding: updated }).where(eq(s.siteSettings.id, existing.id));
+        } else {
+          await db.insert(s.siteSettings).values({ branding: updated });
+        }
+        break;
+      }
+      case 'data.wipe': {
+        requireSuper();
+        const target = text(p, 'target', 50);
+        if (target === 'matches') {
+          await db.delete(s.matchEvents);
+          await db.delete(s.lineups);
+          await db.delete(s.matches);
+        } else if (target === 'tournaments') {
+          await db.delete(s.matchEvents);
+          await db.delete(s.lineups);
+          await db.delete(s.matches);
+          await db.delete(s.tournaments);
+        } else if (target === 'news') {
+          await db.delete(s.news);
+        } else if (target === 'all_sports') {
+          await db.delete(s.matchEvents);
+          await db.delete(s.lineups);
+          await db.delete(s.matches);
+          await db.delete(s.tournaments);
+          await db.delete(s.players);
+          await db.delete(s.teams);
+          await db.delete(s.news);
+        } else {
+          throw new Error('نوع المسح غير صالح');
+        }
+        break;
+      }
       case 'team.save': {
         const isNew = !p.id;
         if (isNew) requireSuper(); else ownedTeam(num(p, 'id'));
