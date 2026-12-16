@@ -327,6 +327,68 @@ export async function POST(req: NextRequest) {
         }
         break;
       }
+            /* ── إدارة الحكام وإنشاء حسابات الدخول الرسمية ── */
+      case 'referee.save': {
+        requireSuper();
+        const name = text(p, 'name', 80);
+        const phone = text(p, 'phone', 30, false);
+        const photo = mediaUrl(text(p, 'photo', 3000000, false));
+        const badgeNumber = text(p, 'badgeNumber', 40, false);
+        const officialStatus = text(p, 'officialStatus', 30, false) || 'official';
+        const leagueName = text(p, 'leagueName', 80, false) || 'دوري كرة المنار';
+        const age = p.age ? num(p, 'age', 15, 75) : null;
+
+        let userId: number | null = p.userId ? Number(p.userId) : null;
+
+        // إذا تم إدخال بريد وكلمة مرور لإنشاء حساب دخول جديد للحكم
+        if (p.email && p.password) {
+          const email = text(p, 'email', 120).toLowerCase();
+          const password = text(p, 'password', 100);
+          if (password.length < 6) throw new Error('كلمة المرور يجب أن لا تقل عن 6 خانات');
+
+          const authId = await createAuthAccount(email, password, name);
+          const [newUser] = await db.insert(s.users).values({
+            authId,
+            email,
+            name,
+            username: email.split('@')[0].slice(0, 30),
+            role: 'referee',
+            badge: 'referee',
+            verified: true,
+            verifiedNote: 'حكم معتمد بالرابطة',
+            verifiedAt: new Date(),
+          }).returning({ id: s.users.id });
+
+          if (newUser) userId = newUser.id;
+        }
+
+        const values = {
+          name,
+          phone,
+          photo,
+          badgeNumber,
+          officialStatus,
+          leagueName,
+          age,
+          ...(userId ? { userId } : {}),
+        };
+
+        if (p.id) {
+          await db.update(s.referees).set(values).where(eq(s.referees.id, num(p, 'id')));
+        } else {
+          const [created] = await db.insert(s.referees).values(values).returning();
+          result.id = created?.id;
+        }
+        break;
+      }
+
+      case 'referee.delete': {
+        requireSuper();
+        const id = num(p, 'id');
+        await db.delete(s.referees).where(eq(s.referees.id, id));
+        break;
+      }
+
       case 'team.save': {
         const isNew = !p.id;
         if (isNew) requireSuper(); else ownedTeam(num(p, 'id'));
