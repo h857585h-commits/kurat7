@@ -144,18 +144,18 @@ export const NotificationsView: React.FC = () => {
       <div className="space-y-3">
         <h4 className="text-sm font-semibold muted px-1">سجل التنبيهات الأخيرة</h4>
         {data.notifications && data.notifications.length > 0 ? (
-          data.notifications.map((n: any) => (
+          data.notifications.map(n => (
             <div key={n.id} className="panel p-4 flex gap-3 items-start">
               <div className="p-2 rounded-lg bg-mint/10 text-mint shrink-0 mt-0.5">
                 <Bell className="w-4 h-4" />
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium leading-relaxed">
-                  {n.text || n.title || 'إشعار جديد من المنصة'}
+                  {n.text || 'إشعار جديد من المنصة'}
                 </p>
                 {n.createdAt && (
                   <span className="text-[11px] muted mt-1.5 block">
-                    {arabicDate(n.createdAt)}
+                    {arabicDate(n.createdAt.toISOString())}
                   </span>
                 )}
               </div>

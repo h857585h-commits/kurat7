@@ -60,9 +60,12 @@ async function advanceMatch(matchId: number) {
 export async function POST(req: NextRequest) {
   try {
     await ensureSeeded();
-    const body = await req.json().catch(() => ({}));
+    const parsed: unknown = await req.json().catch(() => null);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('صيغة الطلب غير صالحة');
+    const body = parsed as Payload;
     const action = text(body, 'action');
-    const p = (body.payload || {}) as Payload;
+    const rawPayload = body.payload;
+    const p = rawPayload && typeof rawPayload === 'object' && !Array.isArray(rawPayload) ? rawPayload as Payload : {};
     const me = await getCurrentUser();
     const superAdmin = me?.role === 'super';
     if (me?.banned && action !== 'logout') throw new Error('تم حظر هذا الحساب من قِبل إدارة المنصة');
@@ -127,7 +130,7 @@ export async function POST(req: NextRequest) {
 
     const result: Record<string, unknown> = {};
 
-    const socialRes = await handleSocial(action, p, me, req);
+    const socialRes = await handleSocial(action, p, me);
     if (socialRes) return socialRes;
 
     switch (action) {
@@ -137,9 +140,9 @@ export async function POST(req: NextRequest) {
         const email = text(p, 'email', 120).toLowerCase();
         const password = text(p, 'password', 100);
         const name = text(p, 'name', 80);
-        const authUser = await createAuthAccount(email, password, { name, role: 'super' });
+        const authUser = await createAuthAccount(email, password, name);
         await db.insert(s.users).values({
-          authId: authUser.id,
+          authId: authUser,
           email,
           name,
           username: email.split('@')[0].slice(0, 30),
@@ -160,9 +163,9 @@ export async function POST(req: NextRequest) {
         const teamId = role === 'team' ? num(p, 'teamId') : null;
         if (role === 'team' && !teamId) throw new Error('يرجى اختيار الفريق التابع لهذا الحساب');
         if (teamId) await findTeam(teamId);
-        const authUser = await createAuthAccount(email, password, { name, role });
+        const authUser = await createAuthAccount(email, password, name);
         await db.insert(s.users).values({
-          authId: authUser.id,
+          authId: authUser,
           email,
           name,
           username: email.split('@')[0].slice(0, 30),
@@ -304,7 +307,7 @@ export async function POST(req: NextRequest) {
         if (existing) {
           await db.update(s.siteSettings).set({ branding: nextBranding }).where(eq(s.siteSettings.id, existing.id));
         } else {
-          await db.insert(s.siteSettings).values({ branding: nextBranding, moderation: {} });
+          await db.insert(s.siteSettings).values({ branding: nextBranding });
         }
         break;
       }
@@ -353,9 +356,9 @@ export async function POST(req: NextRequest) {
           const password = text(p, 'password', 100);
           if (password.length < 6) throw new Error('كلمة المرور يجب أن لا تقل عن 6 خانات');
 
-          const authUser = await createAuthAccount(email, password, { name, role: 'referee' });
+          const authUser = await createAuthAccount(email, password, name);
           const [newUser] = await db.insert(s.users).values({
-            authId: authUser.id,
+            authId: authUser,
             email,
             name,
             username: email.split('@')[0].slice(0, 30),
@@ -410,7 +413,7 @@ export async function POST(req: NextRequest) {
           awayColor: text(p, 'awayColor', 20),
           emblem: text(p, 'emblem', 30),
           bio: text(p, 'bio', 1000, false),
-          achievements: text(p, 'achievements', 2000, false),
+          achievements: text(p, 'achievements', 2000, false).split(/\r?\n/).map(item => item.trim()).filter(Boolean),
           logo: mediaUrl(text(p, 'logo', 3000000, false)),
           approved: isNew ? (p.approved !== false) : undefined,
         };
