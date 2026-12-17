@@ -232,17 +232,15 @@ export function TournamentStatsOverview({ tournamentId }: { tournamentId?: numbe
   const topCleanSheetTeam = teamCleanSheets[0];
 
   // أكبر فوز
-  let biggestWin: { match: Match; diff: number; winnerId: number } | null = null;
-  finished.forEach(m => {
-    const diff = Math.abs(m.homeScore - m.awayScore);
-    if (diff > 0 && (!biggestWin || diff > biggestWin.diff)) {
-      biggestWin = {
-        match: m,
-        diff,
-        winnerId: m.homeScore > m.awayScore ? m.homeId : m.awayId,
-      };
-    }
-  });
+  const biggestWin = finished.reduce<{ match: Match; diff: number; winnerId: number } | null>((best, match) => {
+    const diff = Math.abs(match.homeScore - match.awayScore);
+    if (diff === 0 || (best && diff <= best.diff)) return best;
+    return {
+      match,
+      diff,
+      winnerId: match.homeScore > match.awayScore ? match.homeId : match.awayId,
+    };
+  }, null);
 
   // اللعب النظيف (أقل بطاقات)
   const teamCards = playedRows.map(r => {

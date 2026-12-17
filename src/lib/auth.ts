@@ -56,10 +56,12 @@ export async function getCurrentUser() {
 export type CurrentUser = NonNullable<Awaited<ReturnType<typeof getCurrentUser>>>;
 
 /** Deletes the Lovable Cloud sign-in that belongs to an app user (used on account deletion). */
-export async function deleteAuthAccount() {
-  const identity = await getAuthIdentity(); if (!identity) return;
+export async function deleteAuthAccount(userId?: string) {
+  const id = userId || (await getAuthIdentity())?.id;
+  if (!id) return;
   const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
-  await supabaseAdmin.auth.admin.deleteUser(identity.id);
+  const { error } = await supabaseAdmin.auth.admin.deleteUser(id);
+  if (error) throw new Error('تعذّر حذف حساب تسجيل الدخول المرتبط');
 }
 
 /** Admin-created sign-in (e.g. referee accounts made from the dashboard). Already confirmed. */

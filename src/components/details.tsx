@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from '@/lib/next-shims/link';
 import { 
   MapPin, CalendarDays, Trophy, Pencil, Plus, Download, UserRound, Shirt, 
@@ -269,6 +269,19 @@ export function TeamDetail({ id }: { id: number }) {
 export function MatchDetail({ id }: { id: number }) {
   const { data, act, openForm, openExport, remove } = useApp();
   const match = data.matches.find(m => m.id === id);
+  const [activeTab, setActiveTab] = useState<'events' | 'info' | 'lineup' | 'report'>(
+    match?.status === 'scheduled' ? 'info' : 'events'
+  );
+  const [lineupTeam, setLineupTeam] = useState<number>(match?.homeId ?? 0);
+  const [selectedRefereeId, setSelectedRefereeId] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!match) return;
+    setActiveTab(match.status === 'scheduled' ? 'info' : 'events');
+    setLineupTeam(match.homeId);
+    setSelectedRefereeId(null);
+  }, [match]);
+
   if (!match) return <div className="panel p-8 text-center text-muted">المباراة غير موجودة</div>;
 
   const home = data.teams.find(t => t.id === match.homeId);
@@ -278,12 +291,6 @@ export function MatchDetail({ id }: { id: number }) {
   const motmPlayer = match.motmPlayerId ? data.players.find(p => p.id === match.motmPlayerId) : null;
   const isSuper = data.me?.role === 'super';
   const canEdit = isSuper || data.me?.role === 'referee' || Boolean(data.me?.permissions?.canEditMatches);
-
-  const [activeTab, setActiveTab] = useState<'events' | 'info' | 'lineup' | 'report'>(
-    match.status === 'scheduled' ? 'info' : 'events'
-  );
-  const [lineupTeam, setLineupTeam] = useState<number>(match.homeId);
-  const [selectedRefereeId, setSelectedRefereeId] = useState<number | null>(null);
 
   const firstHalfEvents = events.filter(e => e.minute > 0 && e.minute <= 45);
   const secondHalfEvents = events.filter(e => e.minute > 45);

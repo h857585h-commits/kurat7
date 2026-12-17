@@ -23,7 +23,7 @@ function literal(value: unknown): string {
   if (typeof value === 'object') return quote(JSON.stringify(value));
   return quote(String(value));
 }
-function quote(text: string) { return "'" + text.replace(/\u0000/g, '').replace(/'/g, "''") + "'"; }
+function quote(text: string) { return "'" + text.split(String.fromCharCode(0)).join('').replace(/'/g, "''") + "'"; }
 
 /** Single-pass substitution so a value containing "$2" can never be re-substituted. */
 export function inlineParams(query: string, params: unknown[]) {
