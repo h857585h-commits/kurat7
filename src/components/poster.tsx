@@ -38,11 +38,14 @@ export const Poster = forwardRef<HTMLDivElement, { data: Snapshot; target: Expor
 
       {target.kind === 'fixtures' && (() => {
         const upMatches = data.matches
-          .filter(m => (!target.id || m.tournamentId === target.id) && m.status === 'scheduled')
-          .slice(0, story ? 7 : 5);
+          .filter(m => (!target.id || m.tournamentId === target.id) && m.status === 'scheduled' && (!target.round || m.round === target.round))
+          .slice(0, story ? 8 : 6);
+        const subTitle = target.round
+          ? `${tournament?.name || 'دوري المنار'} • ${target.round}`
+          : `${tournament?.name || 'دوري المنار'} • الجولات المرتقبة`;
         return (
           <>
-            {title('جدول المواجهات القادمة', `${tournament?.name || 'دوري المنار'} • الجولات المرتقبة`)}
+            {title(target.round ? `مواجهات ${target.round}` : 'جدول المواجهات القادمة', subTitle)}
             <div style={{ display: 'flex', flexDirection: 'column', gap: story ? 24 : 14, flex: 1, justifyContent: 'center' }}>
               {upMatches.length ? upMatches.map(m => {
                 const h = data.teams.find(t => t.id === m.homeId);
@@ -64,7 +67,9 @@ export const Poster = forwardRef<HTMLDivElement, { data: Snapshot; target: Expor
                   </div>
                 );
               }) : (
-                <div style={{ textAlign: 'center', color: muted, fontSize: 24, padding: 40 }}>لا توجد مباريات قادمة مجدولة حالياً.</div>
+                <div style={{ textAlign: 'center', color: muted, fontSize: 24, padding: 40 }}>
+                  {target.round ? `لا توجد مباريات قادمة مسجلة في ${target.round}.` : 'لا توجد مباريات قادمة مجدولة حالياً.'}
+                </div>
               )}
             </div>
             {settings.details && (
@@ -78,12 +83,15 @@ export const Poster = forwardRef<HTMLDivElement, { data: Snapshot; target: Expor
 
       {target.kind === 'results' && (() => {
         const finMatches = data.matches
-          .filter(m => (!target.id || m.tournamentId === target.id) && m.status === 'finished')
+          .filter(m => (!target.id || m.tournamentId === target.id) && m.status === 'finished' && (!target.round || m.round === target.round))
           .sort((a, b) => b.date.localeCompare(a.date))
-          .slice(0, story ? 7 : 5);
+          .slice(0, story ? 8 : 6);
+        const subTitle = target.round
+          ? `${tournament?.name || 'دوري المنار'} • ${target.round}`
+          : `${tournament?.name || 'دوري المنار'} • الحصاد المعتمد`;
         return (
           <>
-            {title('نتائج المواجهات الأخيرة', `${tournament?.name || 'دوري المنار'} • الحصاد المعتمد`)}
+            {title(target.round ? `نتائج ${target.round}` : 'نتائج المواجهات الأخيرة', subTitle)}
             <div style={{ display: 'flex', flexDirection: 'column', gap: story ? 24 : 14, flex: 1, justifyContent: 'center' }}>
               {finMatches.length ? finMatches.map(m => {
                 const h = data.teams.find(t => t.id === m.homeId);
@@ -107,7 +115,9 @@ export const Poster = forwardRef<HTMLDivElement, { data: Snapshot; target: Expor
                   </div>
                 );
               }) : (
-                <div style={{ textAlign: 'center', color: muted, fontSize: 24, padding: 40 }}>لا توجد نتائج مباريات منتهية مسجلة بعد.</div>
+                <div style={{ textAlign: 'center', color: muted, fontSize: 24, padding: 40 }}>
+                  {target.round ? `لا توجد نتائج مسجلة في ${target.round}.` : 'لا توجد نتائج مباريات منتهية مسجلة بعد.'}
+                </div>
               )}
             </div>
           </>
