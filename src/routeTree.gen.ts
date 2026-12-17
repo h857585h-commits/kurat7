@@ -36,6 +36,7 @@ import { Route as SiteNewsIndexRouteImport } from './routes/_site/news.index'
 import { Route as SiteNewsIdRouteImport } from './routes/_site/news.$id'
 import { Route as SitePlayersIdRouteImport } from './routes/_site/players.$id'
 import { Route as SiteSocialIndexRouteImport } from './routes/_site/social.index'
+import { Route as SiteStaffIndexRouteImport } from './routes/_site/staff.index'
 import { Route as SiteTeamsIndexRouteImport } from './routes/_site/teams.index'
 import { Route as SiteTeamsIdRouteImport } from './routes/_site/teams.$id'
 import { Route as SiteTournamentsIndexRouteImport } from './routes/_site/tournaments.index'
@@ -180,6 +181,11 @@ const SiteSocialIndexRoute = SiteSocialIndexRouteImport.update({
   path: '/social/',
   getParentRoute: () => SiteRoute,
 } as any)
+const SiteStaffIndexRoute = SiteStaffIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => SiteStaffRoute,
+} as any)
 const SiteTeamsIndexRoute = SiteTeamsIndexRouteImport.update({
   id: '/teams/',
   path: '/teams/',
@@ -256,6 +262,7 @@ export interface FileRoutesByFullPath {
   '/matches/': typeof SiteMatchesIndexRoute
   '/news/': typeof SiteNewsIndexRoute
   '/social/': typeof SiteSocialIndexRoute
+  '/staff/': typeof SiteStaffIndexRoute
   '/teams/': typeof SiteTeamsIndexRoute
   '/tournaments/': typeof SiteTournamentsIndexRoute
   '/social/chat/$id': typeof SiteSocialChatIdRoute
@@ -274,7 +281,6 @@ export interface FileRoutesByTo {
   '/polls': typeof SitePollsRoute
   '/profile': typeof SiteProfileRoute
   '/setup': typeof SiteSetupRoute
-  '/staff': typeof SiteStaffRouteWithChildren
   '/standings': typeof SiteStandingsRoute
   '/statistics': typeof SiteStatisticsRoute
   '/studio': typeof SiteStudioRoute
@@ -293,6 +299,7 @@ export interface FileRoutesByTo {
   '/matches': typeof SiteMatchesIndexRoute
   '/news': typeof SiteNewsIndexRoute
   '/social': typeof SiteSocialIndexRoute
+  '/staff': typeof SiteStaffIndexRoute
   '/teams': typeof SiteTeamsIndexRoute
   '/tournaments': typeof SiteTournamentsIndexRoute
   '/social/chat/$id': typeof SiteSocialChatIdRoute
@@ -332,6 +339,7 @@ export interface FileRoutesById {
   '/_site/matches/': typeof SiteMatchesIndexRoute
   '/_site/news/': typeof SiteNewsIndexRoute
   '/_site/social/': typeof SiteSocialIndexRoute
+  '/_site/staff/': typeof SiteStaffIndexRoute
   '/_site/teams/': typeof SiteTeamsIndexRoute
   '/_site/tournaments/': typeof SiteTournamentsIndexRoute
   '/_site/social/chat/$id': typeof SiteSocialChatIdRoute
@@ -371,6 +379,7 @@ export interface FileRouteTypes {
     | '/matches/'
     | '/news/'
     | '/social/'
+    | '/staff/'
     | '/teams/'
     | '/tournaments/'
     | '/social/chat/$id'
@@ -389,7 +398,6 @@ export interface FileRouteTypes {
     | '/polls'
     | '/profile'
     | '/setup'
-    | '/staff'
     | '/standings'
     | '/statistics'
     | '/studio'
@@ -408,6 +416,7 @@ export interface FileRouteTypes {
     | '/matches'
     | '/news'
     | '/social'
+    | '/staff'
     | '/teams'
     | '/tournaments'
     | '/social/chat/$id'
@@ -446,6 +455,7 @@ export interface FileRouteTypes {
     | '/_site/matches/'
     | '/_site/news/'
     | '/_site/social/'
+    | '/_site/staff/'
     | '/_site/teams/'
     | '/_site/tournaments/'
     | '/_site/social/chat/$id'
@@ -654,6 +664,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SiteSocialIndexRouteImport
       parentRoute: typeof SiteRoute
     }
+    '/_site/staff/': {
+      id: '/_site/staff/'
+      path: '/'
+      fullPath: '/staff/'
+      preLoaderRoute: typeof SiteStaffIndexRouteImport
+      parentRoute: typeof SiteStaffRoute
+    }
     '/_site/teams/': {
       id: '/_site/teams/'
       path: '/teams'
@@ -721,10 +738,12 @@ declare module '@tanstack/react-router' {
 }
 
 interface SiteStaffRouteChildren {
+  SiteStaffIndexRoute: typeof SiteStaffIndexRoute
   SiteStaffRoleIdRoute: typeof SiteStaffRoleIdRoute
 }
 
 const SiteStaffRouteChildren: SiteStaffRouteChildren = {
+  SiteStaffIndexRoute: SiteStaffIndexRoute,
   SiteStaffRoleIdRoute: SiteStaffRoleIdRoute,
 }
 
