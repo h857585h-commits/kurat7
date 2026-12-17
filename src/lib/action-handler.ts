@@ -292,10 +292,13 @@ export async function POST(req: NextRequest) {
         const [existing] = await db.select().from(s.siteSettings).limit(1);
         const currentBranding = (existing?.branding || {}) as Record<string, string>;
         const nextBranding: Record<string, string> = { ...currentBranding };
+        const imageFields = new Set(['logo', 'favicon', 'thumbnail', 'ogImage']);
         for (const [k, val] of Object.entries(p)) {
           if (k.startsWith('brand_') && typeof val === 'string') {
             const cleanKey = k.replace(/^brand_/, '');
-            nextBranding[cleanKey] = val.slice(0, 4000);
+            const maxLength = imageFields.has(cleanKey) ? 600_000 : 4_000;
+            if (val.length > maxLength) throw new Error(`الصورة ${cleanKey} أكبر من الحد المسموح بعد الضغط`);
+            nextBranding[cleanKey] = imageFields.has(cleanKey) ? mediaUrl(val) : val;
           }
         }
         if (existing) {

@@ -21,7 +21,23 @@ export function BrandingEffects() {
       if (b.background) root.style.setProperty('--bg', b.background);
       if (b.panel) root.style.setProperty('--panel', b.panel);
     }
-  }, [b.primary, b.secondary, b.background, b.panel]);
+    const setLink = (rel: string, href: string) => {
+      let link = document.head.querySelector<HTMLLinkElement>(`link[rel="${rel}"]`);
+      if (!link) { link = document.createElement('link'); link.rel = rel; document.head.appendChild(link); }
+      link.href = href;
+    };
+    setLink('icon', b.favicon || '/icon.svg');
+    setLink('apple-touch-icon', b.thumbnail || '/icon-180.png');
+    const setMeta = (selector: string, attribute: 'property' | 'name', key: string, content: string) => {
+      let meta = document.head.querySelector<HTMLMetaElement>(selector);
+      if (!meta) { meta = document.createElement('meta'); meta.setAttribute(attribute, key); document.head.appendChild(meta); }
+      meta.content = content;
+    };
+    if (b.ogImage) {
+      setMeta('meta[property="og:image"]', 'property', 'og:image', b.ogImage);
+      setMeta('meta[name="twitter:image"]', 'name', 'twitter:image', b.ogImage);
+    }
+  }, [b.primary, b.secondary, b.background, b.panel, b.favicon, b.thumbnail, b.ogImage]);
 
   return null;
 }
@@ -29,7 +45,7 @@ export function SiteBrand({ small = false }: { small?: boolean }) {
   const { data } = useApp();
   const b = resolveBranding(data.branding);
   return <div className="brand">
-<img src="/logo.png" alt={`شعار ${b.siteName}`} width={small ? 34 : 42} height={small ? 38 : 46} className="shrink-0 object-contain" />
+<img src={b.logo || '/logo.png'} onError={e => { e.currentTarget.onerror = null; e.currentTarget.src = '/logo.png'; }} alt={`شعار ${b.siteName}`} width={small ? 34 : 42} height={small ? 38 : 46} className="shrink-0 object-contain" decoding="async" />
 
     <div className="min-w-0">
       <div className="brand-name whitespace-normal leading-7">{b.siteName}</div>

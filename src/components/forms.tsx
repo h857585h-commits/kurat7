@@ -3,7 +3,7 @@ import { useState, useId, type ReactNode } from 'react';
 import { Save, UploadCloud, Info, Sparkles, ImagePlus, Flag } from 'lucide-react';
 import { useApp } from './context';
 import { Modal, FormField, Spinner, TeamCrest } from './ui';
-import { todayKey, imageFile } from '@/lib/utils';
+import { todayKey, compressImage, formatFileSize } from '@/lib/utils';
 import { positionLabels } from '@/lib/stats';
 export type FormState = { type: string; initial: Record<string, unknown> };
 const titles: Record<string, string> = {
@@ -21,8 +21,29 @@ const titles: Record<string, string> = {
   career: 'ضافة محطة في مسيرة اللاعب',
 };
 function ImageUpload({ value, onChange, name = 'photo' }: { value: string; onChange: (value: string) => void; name?: string }) {
-  const id = useId(); const { notify } = useApp(); const [busy, setBusy] = useState(false);
-  return <div className="flex items-center gap-3"><div className="player-avatar !w-14 !h-14">{value ? <img src={value} alt="معاينة الصورة" /> : <ImagePlus size={22} />}</div><label htmlFor={id} className="btn btn-secondary btn-sm cursor-pointer">{busy ? <Spinner /> : <UploadCloud size={15} />}رفع صورة<input id={id} type="file" accept="image/*" className="sr-only" onChange={async e => { const file = e.target.files?.[0]; e.currentTarget.value = ''; if (!file) return; setBusy(true); try { onChange(await imageFile(file)); } catch (error) { notify((error as Error).message, true); } finally { setBusy(false); } }} /></label><input type="hidden" name={name} value={value} />{value && <button type="button" className="text-xs muted" onClick={() => onChange('')}>إزالة</button>}</div>;
+  const id = useId();
+  const { notify } = useApp();
+  const [busy, setBusy] = useState(false);
+  const [compressionNote, setCompressionNote] = useState('');
+  return <div className="flex flex-wrap items-center gap-3">
+    <div className="player-avatar !w-14 !h-14">{value ? <img src={value} alt="معاينة الصورة" /> : <ImagePlus size={22} />}</div>
+    <label htmlFor={id} className="btn btn-secondary btn-sm cursor-pointer">{busy ? <Spinner /> : <UploadCloud size={15} />}{busy ? 'جارٍ ضغط الصورة…' : 'رفع صورة'}
+      <input id={id} type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="sr-only" disabled={busy} onChange={async e => {
+        const file = e.target.files?.[0]; e.currentTarget.value = ''; if (!file) return;
+        setBusy(true); setCompressionNote('');
+        try {
+          const compressed = await compressImage(file);
+          onChange(compressed.dataUrl);
+          const saved = Math.max(0, Math.round((1 - compressed.compressedBytes / compressed.originalBytes) * 100));
+          setCompressionNote(`تم ضغط الصورة إلى ${formatFileSize(compressed.compressedBytes)}${saved > 0 ? ` (توفير ${saved}٪)` : ''}`);
+        } catch (error) { notify((error as Error).message, true); }
+        finally { setBusy(false); }
+      }} />
+    </label>
+    <input type="hidden" name={name} value={value} />
+    {value && <button type="button" className="text-xs muted" onClick={() => { onChange(''); setCompressionNote(''); }}>إزالة</button>}
+    {compressionNote && <span className="w-full text-[10px] text-emerald-500" role="status">{compressionNote}</span>}
+  </div>;
 }
 export function EntityForm({ state, onClose }: { state: FormState; onClose: () => void }) {
   const { data, act, notify } = useApp(); const { type, initial } = state; const me = data.me; const isSuper = me?.role === 'super';

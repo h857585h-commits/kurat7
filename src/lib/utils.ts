@@ -1,44 +1,73 @@
 export function todayKey() { return new Date(Date.now() + 3 * 3600000).toISOString().slice(0, 10); }
 export function addDays(date: string, count: number) { const d = new Date(date + 'T12:00:00'); d.setDate(d.getDate() + count); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
 export function compactNumber(number: number) { return number >= 1000 ? `${(number / 1000).toFixed(1)} ألف` : String(number); }
-export async function imageFile(file: File): Promise<string> {
+export type CompressedImage = { dataUrl: string; originalBytes: number; compressedBytes: number; width: number; height: number };
+
+/** Decode, resize, and compress uploads before they are sent to the server/database. */
+export async function compressImage(file: File): Promise<CompressedImage> {
   const isImage = file.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|svg)$/i.test(file.name);
-  if (!isImage) throw new Error('اختر صورة بصيغة صالحة (JPG, PNG, WebP, GIF)');
-  if (file.size > 15 * 1024 * 1024) throw new Error('حجم الصورة كبير جداً، اختر صورة أقل من 15 ميغابايت');
-  
+  if (!isImage) throw new Error('اختر صورة بصيغة JPG أو PNG أو WebP');
+  if (file.size > 20 * 1024 * 1024) throw new Error('حجم الصورة الأصلية كبير جداً؛ الحد الأقصى 20 ميغابايت');
+
   const url = URL.createObjectURL(file);
   try {
     const img = new Image();
     img.src = url;
     await img.decode();
-    const canvas = document.createElement('canvas');
-    // تصغير الأبعاد لتناسب الشاشات والشعارات دون فقدان الجودة
-    const maxDim = 600;
-    const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
-    canvas.width = Math.round(img.width * scale);
-    canvas.height = Math.round(img.height * scale);
-    const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('تعذّرت معالجة الصورة');
-    
-    const isPng = file.type === 'image/png' || file.name.toLowerCase().endsWith('.png');
-    if (isPng) ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-    
-    // استخدام WebP للصور الشفافة أو JPEG بجودة ممتازة وخفيفة جداً
-    try {
-      return canvas.toDataURL(isPng ? 'image/webp' : 'image/jpeg', 0.82);
-    } catch {
-      return isPng ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', 0.85);
+    if (!img.naturalWidth || !img.naturalHeight || img.naturalWidth * img.naturalHeight > 50_000_000) {
+      throw new Error('أبعاد الصورة كبيرة جداً؛ اختر صورة بأبعاد أقل من 50 ميغابكسل');
     }
+
+    const maxDim = 512;
+    let scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
+    let dataUrl = '';
+    let width = 0;
+    let height = 0;
+    // Keep the encoded image small even when a PNG has lots of detail.
+    for (let attempt = 0; attempt < 5; attempt++) {
+      width = Math.max(1, Math.round(img.naturalWidth * scale));
+      height = Math.max(1, Math.round(img.naturalHeight * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('تعذّرت معالجة الصورة؛ جرّب صورة أخرى');
+      ctx.drawImage(img, 0, 0, width, height);
+      const quality = Math.max(0.52, 0.82 - attempt * 0.08);
+      try {
+        dataUrl = canvas.toDataURL('image/webp', quality);
+      } catch {
+        dataUrl = canvas.toDataURL('image/png');
+      }
+      canvas.width = 0;
+      canvas.height = 0;
+      const compressedBytes = Math.ceil((dataUrl.length - dataUrl.indexOf(',') - 1) * 0.75);
+      if (compressedBytes <= 300 * 1024) break;
+      scale *= 0.78;
+    }
+    if (!dataUrl || dataUrl.length > 420_000) throw new Error('تعذّر ضغط الصورة إلى حجم مناسب؛ جرّب صورة أبسط أو أصغر');
+    const compressedBytes = Math.ceil((dataUrl.length - dataUrl.indexOf(',') - 1) * 0.75);
+    return { dataUrl, originalBytes: file.size, compressedBytes, width, height };
+  } catch (error) {
+    if (error instanceof Error && (error.message.includes('تعذّرت') || error.message.includes('كبير') || error.message.includes('أبعاد') || error.message.includes('ضغط'))) throw error;
+    throw new Error('تعذّر فتح الصورة. جرّب صيغة JPG أو PNG أو WebP');
   } finally {
     URL.revokeObjectURL(url);
   }
 }
+
+export async function imageFile(file: File): Promise<string> {
+  return (await compressImage(file)).dataUrl;
+}
+
+export function formatFileSize(bytes: number): string {
+  return bytes < 1024 ? `${bytes} بايت` : bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(0)} كيلوبايت` : `${(bytes / (1024 * 1024)).toFixed(1)} ميغابايت`;
+}
 export type MediaKind = 'image' | 'video' | 'audio' | 'file';
-/** Uploads keep their native container: PNG/WEBP stay transparent, video/audio stay as-is. */
+/** Images are normalized to small transparent-capable WebP; video/audio/file uploads remain intact. */
 export async function mediaFile(file: File, kind: MediaKind, maxMb = 12): Promise<string> {
-  if (file.size > maxMb * 1024 * 1024) throw new Error(`حجم الملف يجب أن يكون أقل من ${maxMb} ميغابايت`);
   if (kind === 'image') return imageFile(file);
+  if (file.size > maxMb * 1024 * 1024) throw new Error(`حجم الملف يجب أن يكون أقل من ${maxMb} ميغابايت`);
   if (!file.type.startsWith(`${kind}/`) && kind !== 'file') throw new Error('نوع الملف غير مطابق للنوع المختار');
   const buffer = await file.arrayBuffer();
   const bytes = new Uint8Array(buffer);
