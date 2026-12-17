@@ -243,9 +243,9 @@ export async function POST(req: NextRequest) {
         const voterToken = await voter();
         const [poll] = await db.select().from(s.polls).where(eq(s.polls.id, pollId));
         if (!poll || !poll.active) throw new Error('الاستفتاء غير متاح للتصويت');
-        const [existing] = await db.select().from(s.pollVotes).where(and(eq(s.pollVotes.pollId, pollId), eq(s.pollVotes.voterToken, voterToken)));
+        const [existing] = await db.select().from(s.pollVotes).where(and(eq(s.pollVotes.pollId, pollId), eq(s.pollVotes.voterId, voterToken)));
         if (existing) throw new Error('لقد شاركت بصوتك في هذا الاستفتاء مسبقاً');
-        await db.insert(s.pollVotes).values({ pollId, optionId, voterToken, userId: me?.id });
+        await db.insert(s.pollVotes).values({ pollId, optionId, voterId: voterToken });
         const opts = (poll.options || []) as { id: number; label: string; votes: number }[];
         const nextOpts = opts.map(o => o.id === optionId ? { ...o, votes: (o.votes || 0) + 1 } : o);
         await db.update(s.polls).set({ options: nextOpts }).where(eq(s.polls.id, pollId));
@@ -430,7 +430,7 @@ export async function POST(req: NextRequest) {
         ownedTeam(teamId);
         const name = text(p, 'name', 80);
         const age = p.age ? num(p, 'age', 10, 70) : 0;
-        const number = text(p, 'number', 10, false);
+        const number = p.number ? num(p, 'number', 0, 99) : 0;
         const position = text(p, 'position', 20);
         const bio = text(p, 'bio', 1000, false);
         const photo = mediaUrl(text(p, 'photo', 3000000, false));
@@ -446,7 +446,7 @@ export async function POST(req: NextRequest) {
       case 'player.delete': {
         const id = num(p, 'id');
         const pRow = await findPlayer(id);
-        ownedTeam(pRow.teamId);
+        if (pRow.teamId) ownedTeam(pRow.teamId);
         await db.delete(s.players).where(eq(s.players.id, id));
         break;
       }
@@ -458,19 +458,19 @@ export async function POST(req: NextRequest) {
         const existingTeamPlayers = await db.select({ name: s.players.name }).from(s.players).where(eq(s.players.teamId, teamId));
         const norm = (str: string) => str.replace(/[\u064B-\u065F\u0670]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim();
         const existingSet = new Set(existingTeamPlayers.map(p => norm(p.name)));
-        const toInsert: { teamId: number; name: string; number: string; position: string; age: number }[] = [];
+        const toInsert: { teamId: number; name: string; number: number; position: string; age: number }[] = [];
         const skippedNames: string[] = [];
 
         for (const line of lines) {
           const clean = line.replace(/^[-*•\d+.\s)]+/, '').trim();
           if (!clean) continue;
           let name = clean;
-          let number = '';
+          let number = 0;
           let position = 'MID';
 
           const numMatch = clean.match(/^(\d{1,2})\s*[-–:]\s*(.+)$/);
           if (numMatch && numMatch[1] && numMatch[2]) {
-            number = numMatch[1];
+            number = Number(numMatch[1]);
             name = numMatch[2].trim();
           }
 
@@ -519,7 +519,7 @@ export async function POST(req: NextRequest) {
         if (!t) throw new Error('البطولة غير موجودة');
         const allTeams = await db.select().from(s.teams).where(eq(s.teams.approved, true));
         if (allTeams.length < 2) throw new Error('يجب توفر فريقين معتمدين على الأقل لتوليد المباريات');
-        const fixtures: { tournamentId: number; homeId: number; awayId: number; round: string; status: string }[] = [];
+        const fixtures: { tournamentId: number; homeId: number; awayId: number; round: string; status: string; date: string; time: string; stadium: string }[] = [];
         for (let i = 0; i < allTeams.length; i++) {
           for (let j = i + 1; j < allTeams.length; j++) {
             const h = allTeams[i]!;
@@ -530,6 +530,9 @@ export async function POST(req: NextRequest) {
               awayId: a.id,
               round: 'الجولة الأولى',
               status: 'scheduled',
+              date: '',
+              time: '',
+              stadium: 'ملعب المنار',
             });
           }
         }
