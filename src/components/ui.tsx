@@ -12,7 +12,17 @@ export function TeamCrest({ team, size = 48, className = '' }: { team?: Partial<
 }
 export function SectionHead({ title, icon: Icon, children }: { title: string; icon?: LucideIcon; children?: ReactNode }) { return <div className="section-head"><h2>{Icon && <Icon size={19} className="mint" />}{title}</h2>{children}</div>; }
 export function PageHeading({ title, description, eyebrow, children }: { title: string; description?: string; eyebrow?: string; children?: ReactNode }) { return <div className="page-heading"><div>{eyebrow && <div className="tagline">{eyebrow}</div>}<h1>{title}</h1>{description && <p>{description}</p>}</div>{children}</div>; }
-export function EmptyState({ title = 'لا توجد بيانات هنا بعد', description, children }: { title?: string; description?: string; children?: ReactNode }) { return <div className="empty"><Inbox size={35} strokeWidth={1.3} /><h3>{title}</h3>{description && <p className="text-xs max-w-sm">{description}</p>}{children}</div>; }
+export function EmptyState({ title = 'لا توجد بيانات هنا بعد', description, children, icon: Icon }: { title?: string; description?: string; children?: ReactNode; icon?: LucideIcon }) {
+  const FallbackIcon = Icon || Inbox;
+  return (
+    <div className="empty">
+      <FallbackIcon size={35} strokeWidth={1.3} />
+      <h3>{title}</h3>
+      {description && <p className="text-xs max-w-sm">{description}</p>}
+      {children}
+    </div>
+  );
+}
 export function FullLink({ href, children }: { href: string; children: ReactNode }) { return <a href={href} className="text-link">{children}<ArrowLeft size={14} /></a>; }
 export function Spinner({ size = 17 }: { size?: number }) { return <LoaderCircle size={size} className="spinner" />; }
 export function FormField({ label, children, hint, full = false }: { label: string; children: ReactNode; hint?: string; full?: boolean }) { return <label className={`field ${full ? 'full' : ''}`}><span>{label}</span>{children}{hint && <small>{hint}</small>}</label>; }
