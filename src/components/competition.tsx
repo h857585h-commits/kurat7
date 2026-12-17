@@ -3,7 +3,7 @@ import { useState } from 'react';
 import Link from '@/lib/next-shims/link';
 import {
   Trophy, Download, Plus, CalendarDays, ArrowLeft, Sparkles, Pencil, Goal, ShieldCheck,
-  Square, Medal, ListOrdered, GitBranch, Info, Flame, BarChart3, Activity
+  Square, Medal, ListOrdered, GitBranch, Info, Flame, BarChart3, Activity, Flag
 } from 'lucide-react';
 import { useApp } from './context';
 import { PageHeading, TeamCrest, EmptyState, Modal, Spinner } from './ui';
@@ -479,6 +479,7 @@ export function StatisticsView() {
     { id: 'cleanSheets', label: 'الشباك النظيفة', icon: ShieldCheck },
     { id: 'yellow', label: 'البطاقات الصفراء', icon: Square },
     { id: 'red', label: 'البطاقات الحمراء', icon: Square },
+    { id: 'referees', label: 'ترتيب الحكام الأكثر مشاركة', icon: Flag },
   ];
 
   return (
@@ -532,6 +533,8 @@ export function StatisticsView() {
         <TournamentStatsOverview tournamentId={selectedTourneyId} />
       ) : mode === 'rp' ? (
         <RpBoard tournamentId={selectedTourneyId} />
+      ) : mode === 'referees' ? (
+        <RefereeStatsView tournamentId={selectedTourneyId} />
       ) : (
         <>
           {leader && Number(leader[mode as keyof typeof leader]) > 0 && (
@@ -736,7 +739,7 @@ export function TournamentDetail({ id }: { id: number }) {
             {data.teams
               .filter(team => t.teamIds.includes(team.id))
               .map(team => (
-                <Link key={team.id} href={`/teams/${team.id}`} title={team.name}>
+                <Link key={team.id} href={`/teams/${team.id}`} title={team?.name}>
                   <TeamCrest team={team} size={40} />
                 </Link>
               ))}
@@ -924,6 +927,107 @@ export function TournamentDetail({ id }: { id: number }) {
           </div>
         </Modal>
       )}
+    </>
+  );
+}
+
+function RefereeStatsView({ tournamentId }: { tournamentId?: number }) {
+  const { data } = useApp();
+  const relevantMatches = data.matches.filter(m =>
+    m.status === 'finished' && (!tournamentId || m.tournamentId === tournamentId)
+  );
+
+  const refMap = new Map<string, { name: string; count: number; yellow: number; red: number }>();
+
+  relevantMatches.forEach(m => {
+    const refName = (m.referee || '').trim();
+    if (!refName) return;
+    const item = refMap.get(refName) || { name: refName, count: 0, yellow: 0, red: 0 };
+    item.count += 1;
+    const mEvents = data.events.filter(e => e.matchId === m.id);
+    item.yellow += mEvents.filter(e => e.type === 'yellow').length;
+    item.red += mEvents.filter(e => e.type === 'red').length;
+    refMap.set(refName, item);
+  });
+
+  const sortedRefs = Array.from(refMap.values()).sort((a, b) => b.count - a.count || (b.yellow + b.red) - (a.yellow + a.red));
+  const topRef = sortedRefs[0];
+
+  if (!sortedRefs.length) {
+    return (
+      <div className="panel p-12 text-center text-muted text-sm">
+        لا توجد مباريات منتهية مسجل بها حكام لهذه البطولة حتى الآن.
+      </div>
+    );
+  }
+
+  return (
+    <>
+      {topRef && (
+        <div className="panel p-6 mb-6 flex flex-wrap items-center gap-6 bg-gradient-to-l from-[#20392e] to-[#19272e]">
+          <div className="avatar !w-20 !h-20 !text-3xl !border-mint/40 !bg-mint/10 !text-mint">
+            ⚖️
+          </div>
+          <div className="flex-1">
+            <span className="badge badge-mint mb-2">
+              <Flag size={12} /> الحكم الأكثر إدارة للمباريات
+            </span>
+            <h2 className="text-2xl text-white font-bold">{topRef.name}</h2>
+            <p className="text-xs muted mt-1">أدار {topRef.count} مباراة معتمدة في المنار</p>
+          </div>
+          <div className="flex items-center gap-6 px-4">
+            <div className="text-center">
+              <strong className="block text-4xl font-black mint num">{topRef.count}</strong>
+              <span className="text-[10px] muted">مباريات</span>
+            </div>
+            <div className="text-center">
+              <strong className="block text-4xl font-black gold num">{topRef.yellow}</strong>
+              <span className="text-[10px] muted">إنذار أصفر</span>
+            </div>
+            <div className="text-center">
+              <strong className="block text-4xl font-black text-red-400 num">{topRef.red}</strong>
+              <span className="text-[10px] muted">طرد أحمر</span>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className="panel overflow-hidden">
+        <div className="panel-head">
+          <h2 className="panel-title flex items-center gap-2">
+            <Flag size={18} className="mint" /> قائمة حكام الساحة ونشاطهم
+          </h2>
+          <span className="text-[10px] muted">{sortedRefs.length} حكام مسجلين</span>
+        </div>
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th className="w-12 text-center">#</th>
+                <th>اسم الحكم</th>
+                <th className="text-center">المباريات المدارة</th>
+                <th className="text-center">البطاقات الصفراء</th>
+                <th className="text-center">البطاقات الحمراء</th>
+                <th className="text-center">المعدل / لقاء</th>
+              </tr>
+            </thead>
+            <tbody>
+              {sortedRefs.map((ref, idx) => (
+                <tr key={ref.name}>
+                  <td className="text-center font-bold text-mint">{idx + 1}</td>
+                  <td className="font-bold">{ref.name}</td>
+                  <td className="text-center font-black num text-lg text-white">{ref.count}</td>
+                  <td className="text-center num text-gold font-bold">{ref.yellow}</td>
+                  <td className="text-center num text-red-400 font-bold">{ref.red}</td>
+                  <td className="text-center num text-xs muted">
+                    {((ref.yellow + ref.red) / Math.max(1, ref.count)).toFixed(1)} كرت
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
     </>
   );
 }
