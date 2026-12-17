@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from '@/lib/next-shims/link';
 import { usePathname, useRouter } from '@/lib/next-shims/navigation';
-import { House, CalendarDays, Shield, Trophy, ListOrdered, ChartNoAxesCombined, Newspaper, Palette, LayoutDashboard, Search, Bell, ChevronLeft, MapPin, Menu, X, ArrowLeft, LogOut, UserRound, Vote, Sparkles, Clock3, Archive, Heart, Users, ShieldCheck, MessagesSquare, Send, WifiOff } from 'lucide-react';
+import { House, CalendarDays, Shield, Trophy, ListOrdered, ChartNoAxesCombined, Newspaper, Palette, LayoutDashboard, Search, Bell, ArrowLeftRight, ChevronLeft, MapPin, Menu, X, ArrowLeft, LogOut, UserRound, Vote, Sparkles, Clock3, Archive, Heart, Users, ShieldCheck, MessagesSquare, Send, WifiOff } from 'lucide-react';
 import { useApp } from './context';
 import { ThemeToggle } from './theme-toggle';
 import { TeamCrest } from './ui';
@@ -12,6 +12,7 @@ import { resolveBranding } from '@/lib/brand';
 const navigation = [
   { key: 'matches', href: '/matches', label: 'المباريات', icon: CalendarDays },
   { key: 'teams', href: '/teams', label: 'الفرق الشعبية', icon: Shield },
+  { key: 'transfers', href: '/transfers', label: 'الانتقالات', icon: ArrowLeftRight },
   { key: 'staff', href: '/staff', label: 'الأجهزة الفنية والحكام', icon: Users },
   { key: 'tournaments', href: '/tournaments', label: 'البطولات', icon: Trophy },
   { key: 'standings', href: '/standings', label: 'جدول الترتيب', icon: ListOrdered },

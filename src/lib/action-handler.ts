@@ -431,6 +431,77 @@ export async function POST(req: NextRequest) {
         await db.delete(s.teams).where(eq(s.teams.id, id));
         break;
       }
+      case 'transfer.request': {
+        if (!me) throw new Error('سجّل الدخول لتقديم طلب انتقال');
+        if (me.role !== 'team' && !superAdmin) throw new Error('طلبات الانتقال متاحة لإداريي الفرق فقط');
+        const subjectType = text(p, 'subjectType', 10);
+        if (subjectType !== 'player' && subjectType !== 'coach') throw new Error('نوع انتقال غير صالح');
+        const fromTeamId = num(p, 'fromTeamId', 1);
+        const toTeamId = num(p, 'toTeamId', 1);
+        if (fromTeamId === toTeamId) throw new Error('اختر فريقاً مستقبلاً مختلفاً');
+        if (!superAdmin && me.teamId !== fromTeamId && me.teamId !== toTeamId) throw new Error('يمكنك تقديم طلب انتقال يخص فريقك فقط');
+        const fromTeam = await findTeam(fromTeamId);
+        const toTeam = await findTeam(toTeamId);
+        let subjectId: number | null = null;
+        let subjectName = '';
+        if (subjectType === 'player') {
+          subjectId = num(p, 'subjectId', 1);
+          const player = await findPlayer(subjectId);
+          if (player.teamId !== fromTeamId) throw new Error('اللاعب غير مسجل حالياً مع الفريق المرسل');
+          subjectName = player.name;
+        } else {
+          subjectName = text(p, 'subjectName', 80);
+          if (fromTeam.manager.trim() !== subjectName) throw new Error('اسم المدرب لا يطابق مسؤول الفريق المرسل');
+          if (toTeam.manager.trim() && toTeam.manager.trim() !== subjectName) throw new Error('الفريق المستقبل لديه مدرب مسجل؛ يجب معالجة ذلك أولاً');
+        }
+        const activeRequests = await db.select().from(s.transferRequests).where(eq(s.transferRequests.status, 'pending'));
+        const awaitingLeague = await db.select().from(s.transferRequests).where(eq(s.transferRequests.status, 'awaiting_league'));
+        const duplicate = [...activeRequests, ...awaitingLeague].some(item => item.subjectType === subjectType && (subjectType === 'player' ? item.subjectId === subjectId : item.subjectName.toLocaleLowerCase('ar') === subjectName.toLocaleLowerCase('ar')));
+        if (duplicate) throw new Error('يوجد طلب انتقال مفتوح لهذا اللاعب أو المدرب بالفعل');
+        const today = new Date().toISOString().slice(0, 10);
+        const effectiveDateInput = text(p, 'effectiveDate', 10, false);
+        const effectiveDate = effectiveDateInput || today;
+        const parsedEffectiveDate = new Date(`${effectiveDate}T00:00:00Z`);
+        if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(effectiveDate) || Number.isNaN(parsedEffectiveDate.getTime()) || parsedEffectiveDate.toISOString().slice(0, 10) !== effectiveDate) throw new Error('تاريخ نفاذ الانتقال غير صالح');
+        const requestNote = text(p, 'requestNote', 500, false);
+        const [created] = await db.insert(s.transferRequests).values({
+          subjectType, subjectId, subjectName, fromTeamId, toTeamId, initiatedBy: me.id,
+          effectiveDate: effectiveDate || today, requestNote, status: 'pending',
+        }).returning();
+        result.id = created.id;
+        break;
+      }
+      case 'transfer.teamApprove': {
+        if (!me || me.role !== 'team' || !me.teamId) throw new Error('موافقة الانتقال متاحة لإداريي الفرق فقط');
+        const id = num(p, 'id', 1);
+        const [request] = await db.select().from(s.transferRequests).where(eq(s.transferRequests.id, id));
+        if (!request || request.status !== 'pending') throw new Error('طلب الانتقال غير متاح للموافقة');
+        const isSource = me.teamId === request.fromTeamId;
+        const isTarget = me.teamId === request.toTeamId;
+        if (!isSource && !isTarget) throw new Error('هذا الطلب لا يخص فريقك');
+        if (isSource && request.fromApprovedBy) throw new Error('وافق الفريق المرسل مسبقاً');
+        if (isTarget && request.toApprovedBy) throw new Error('وافق الفريق المستقبل مسبقاً');
+        const values = isSource ? { fromApprovedBy: me.id } : { toApprovedBy: me.id };
+        const sourceApproved = isSource || Boolean(request.fromApprovedBy);
+        const targetApproved = isTarget || Boolean(request.toApprovedBy);
+        await db.update(s.transferRequests).set({ ...values, status: sourceApproved && targetApproved ? 'awaiting_league' : 'pending', updatedAt: new Date() }).where(eq(s.transferRequests.id, id));
+        break;
+      }
+      case 'transfer.reject': {
+        if (!me) throw new Error('سجّل الدخول لمتابعة الطلب');
+        const id = num(p, 'id', 1);
+        const [request] = await db.select().from(s.transferRequests).where(eq(s.transferRequests.id, id));
+        if (!request || !['pending', 'awaiting_league'].includes(request.status)) throw new Error('طلب الانتقال غير متاح للرفض');
+        if (!superAdmin && (me.role !== 'team' || (me.teamId !== request.fromTeamId && me.teamId !== request.toTeamId))) throw new Error('لا تملك صلاحية رفض هذا الطلب');
+        await db.update(s.transferRequests).set({ status: 'rejected', decisionNote: text(p, 'reason', 300, false) || 'رُفض الطلب من أحد الأطراف', updatedAt: new Date() }).where(eq(s.transferRequests.id, id));
+        break;
+      }
+      case 'transfer.finalize': {
+        requireSuper();
+        const id = num(p, 'id', 1);
+        await db.execute(sql`select public.finalize_transfer(${id}, ${me!.id})`);
+        break;
+      }
       case 'player.save': {
         const teamId = num(p, 'teamId');
         ownedTeam(teamId);
