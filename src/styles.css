@@ -729,3 +729,24 @@ body { background-image: radial-gradient(ellipse at 50% -8%, #27425566, transpar
   .news-card, .team-card, .player-card, .mobile-bottom-bar a,
   .mobile-bottom-bar button { transition: none !important; }
 }
+
+.notification-button { overflow: visible; }
+.notification-button:hover { color: var(--mint); }
+.notification-count {
+  position: absolute;
+  top: -5px;
+  left: -5px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--bg);
+  border-radius: 999px;
+  background: #e34b59;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1;
+  direction: ltr;
+}

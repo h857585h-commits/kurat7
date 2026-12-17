@@ -16,6 +16,7 @@ const navigation = [
   { key: 'standings', href: '/standings', label: 'جدول الترتيب', icon: ListOrdered },
   { key: 'statistics', href: '/statistics', label: 'الإحصاءات', icon: ChartNoAxesCombined },
   { key: 'news', href: '/news', label: 'الأخبار', icon: Newspaper },
+  { key: 'notifications', href: '/notifications', label: 'الإشعارات', icon: Bell },
   { key: 'polls', href: '/polls', label: 'استفتاءات الجماهير', icon: Vote },
   { key: 'social', href: '/social', label: 'الساحة', icon: MessagesSquare },
   { key: 'chat', href: '/social/chat', label: 'الرسائل', icon: Send },
@@ -71,6 +72,7 @@ export function Shell({ children }: { children: ReactNode }) {
   }, []);
 
   const me = data.me;
+  const unreadNotifications = data.notifications?.filter(notification => !notification.read).length ?? 0;
   const isSuper = me?.role === 'super';
   const isTeam = me?.role === 'team';
   const isHidden = (key: string) => !isSuper && data.labels?.[`hide_${key}`] === '1';
@@ -298,6 +300,15 @@ export function Shell({ children }: { children: ReactNode }) {
           </div>
 
           <div className="flex items-center gap-2">
+            {me && <Link
+              href="/notifications"
+              className={`icon-btn notification-button relative ${pathname.startsWith('/notifications') ? 'text-mint border-mint/40' : ''}`}
+              aria-label={unreadNotifications ? `الإشعارات، ${unreadNotifications} غير مقروءة` : 'الإشعارات'}
+              title={unreadNotifications ? `الإشعارات (${unreadNotifications} غير مقروءة)` : 'الإشعارات'}
+            >
+              <Bell size={18} aria-hidden="true" />
+              {unreadNotifications > 0 && <span className="notification-count" aria-hidden="true">{unreadNotifications > 9 ? '9+' : unreadNotifications}</span>}
+            </Link>}
             <ThemeToggle />
             {me ? (
               <Link
