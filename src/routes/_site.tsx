@@ -9,6 +9,7 @@ import { snapshotQuery } from "@/lib/snapshot-query";
 import { useAuthKey } from "@/lib/auth-client";
 
 export const Route = createFileRoute("/_site")({
+  staleTime: 120_000,
   // Anonymous snapshot for the first paint; the signed-in view loads once the browser session is known.
   loader: ({ context }) => context.queryClient.ensureQueryData(snapshotQuery("anon")),
   component: SiteLayout,
