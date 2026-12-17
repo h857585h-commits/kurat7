@@ -2,7 +2,7 @@ import { safePush } from './push.server';
 import { NextResponse, type NextRequest } from '@/lib/next-shims/server';
 import { randomBytes } from 'node:crypto';
 import { cookies } from '@/lib/next-shims/headers';
-import { and, eq, inArray, ne, desc, sql } from 'drizzle-orm';
+import { and, eq, inArray, ne, desc, or, sql } from 'drizzle-orm';
 import { db } from '@/db';
 import * as s from '@/db/schema';
 import { ensureSeeded } from '@/lib/seed';
@@ -126,6 +126,18 @@ export async function POST(req: NextRequest) {
           href: `/matches/${targetMatch.id}`,
         }))
       );
+    };
+
+    const notifyTransferParties = async (request: { fromTeamId: number; toTeamId: number; initiatedBy: number }, message: string, notifyLeague = false) => {
+      try {
+        const recipientFilter = notifyLeague
+          ? or(eq(s.users.teamId, request.fromTeamId), eq(s.users.teamId, request.toTeamId), eq(s.users.id, request.initiatedBy), eq(s.users.role, 'super'))
+          : or(eq(s.users.teamId, request.fromTeamId), eq(s.users.teamId, request.toTeamId), eq(s.users.id, request.initiatedBy));
+        const recipients = await db.select({ id: s.users.id }).from(s.users).where(recipientFilter);
+        if (recipients.length) await db.insert(s.notifications).values([...new Set(recipients.map(user => user.id))].map(userId => ({ userId, actorId: me?.id ?? null, kind: 'transfer', text: message, href: '/transfers' })));
+      } catch (error) {
+        console.warn('[manar] transfer notification failed:', error instanceof Error ? error.message : String(error));
+      }
     };
 
     const result: Record<string, unknown> = {};
@@ -260,12 +272,24 @@ export async function POST(req: NextRequest) {
         const currentLabels = (existing?.labels || {}) as Record<string, string>;
         const nextLabels: Record<string, string> = { ...currentLabels };
 
-        // تخزين التسميات ومفاتيح إخفاء التبويبات hide_key
+        // تخزين التسميات ومفاتيح إخفاء التبويبات وإعدادات نافذة الانتقالات.
+
         for (const [k, v] of Object.entries(p)) {
           if (k.startsWith('label_') || k.startsWith('hide_')) {
             nextLabels[k] = typeof v === 'boolean' ? (v ? '1' : '0') : String(v ?? '');
           }
         }
+        if (typeof p.transfer_window_open === 'boolean') nextLabels.transfer_window_open = p.transfer_window_open ? '1' : '0';
+        for (const key of ['transfer_window_start', 'transfer_window_end']) {
+          if (typeof p[key] === 'string') {
+            const value = (p[key] as string).trim();
+            if (value && !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) throw new Error('تاريخ نافذة الانتقالات غير صالح');
+            nextLabels[key] = value;
+          }
+        }
+        const windowStart = nextLabels.transfer_window_start || '';
+        const windowEnd = nextLabels.transfer_window_end || '';
+        if (windowStart && windowEnd && windowStart > windowEnd) throw new Error('تاريخ بداية النافذة يجب أن يسبق تاريخ نهايتها');
 
         const moderation = {
           ...(existing?.moderation || {}),
@@ -442,6 +466,12 @@ export async function POST(req: NextRequest) {
         if (!superAdmin && me.teamId !== fromTeamId && me.teamId !== toTeamId) throw new Error('يمكنك تقديم طلب انتقال يخص فريقك فقط');
         const fromTeam = await findTeam(fromTeamId);
         const toTeam = await findTeam(toTeamId);
+        const [siteSettings] = await db.select({ labels: s.siteSettings.labels }).from(s.siteSettings).limit(1);
+        const transferLabels = (siteSettings?.labels || {}) as Record<string, string>;
+        const localToday = new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString().slice(0, 10);
+        if (transferLabels.transfer_window_open === '0') throw new Error('نافذة الانتقالات مغلقة حالياً');
+        if (transferLabels.transfer_window_start && localToday < transferLabels.transfer_window_start) throw new Error(`تبدأ نافذة الانتقالات بتاريخ ${transferLabels.transfer_window_start}`);
+        if (transferLabels.transfer_window_end && localToday > transferLabels.transfer_window_end) throw new Error(`انتهت نافذة الانتقالات بتاريخ ${transferLabels.transfer_window_end}`);
         let subjectId: number | null = null;
         let subjectName = '';
         if (subjectType === 'player') {
@@ -454,9 +484,8 @@ export async function POST(req: NextRequest) {
           if (fromTeam.manager.trim() !== subjectName) throw new Error('اسم المدرب لا يطابق مسؤول الفريق المرسل');
           if (toTeam.manager.trim() && toTeam.manager.trim() !== subjectName) throw new Error('الفريق المستقبل لديه مدرب مسجل؛ يجب معالجة ذلك أولاً');
         }
-        const activeRequests = await db.select().from(s.transferRequests).where(eq(s.transferRequests.status, 'pending'));
-        const awaitingLeague = await db.select().from(s.transferRequests).where(eq(s.transferRequests.status, 'awaiting_league'));
-        const duplicate = [...activeRequests, ...awaitingLeague].some(item => item.subjectType === subjectType && (subjectType === 'player' ? item.subjectId === subjectId : item.subjectName.toLocaleLowerCase('ar') === subjectName.toLocaleLowerCase('ar')));
+        const activeRequests = await db.select().from(s.transferRequests).where(inArray(s.transferRequests.status, ['pending', 'awaiting_league']));
+        const duplicate = activeRequests.some(item => item.subjectType === subjectType && (subjectType === 'player' ? item.subjectId === subjectId : item.subjectName.toLocaleLowerCase('ar') === subjectName.toLocaleLowerCase('ar')));
         if (duplicate) throw new Error('يوجد طلب انتقال مفتوح لهذا اللاعب أو المدرب بالفعل');
         const today = new Date().toISOString().slice(0, 10);
         const effectiveDateInput = text(p, 'effectiveDate', 10, false);
@@ -469,6 +498,7 @@ export async function POST(req: NextRequest) {
           effectiveDate: effectiveDate || today, requestNote, status: 'pending',
         }).returning();
         result.id = created.id;
+        await notifyTransferParties({ fromTeamId, toTeamId, initiatedBy: me.id }, `طلب انتقال ${subjectName} أُرسل للمراجعة.`, true);
         break;
       }
       case 'transfer.teamApprove': {
@@ -484,7 +514,9 @@ export async function POST(req: NextRequest) {
         const values = isSource ? { fromApprovedBy: me.id } : { toApprovedBy: me.id };
         const sourceApproved = isSource || Boolean(request.fromApprovedBy);
         const targetApproved = isTarget || Boolean(request.toApprovedBy);
-        await db.update(s.transferRequests).set({ ...values, status: sourceApproved && targetApproved ? 'awaiting_league' : 'pending', updatedAt: new Date() }).where(eq(s.transferRequests.id, id));
+        const nextStatus = sourceApproved && targetApproved ? 'awaiting_league' : 'pending';
+        await db.update(s.transferRequests).set({ ...values, status: nextStatus, updatedAt: new Date() }).where(eq(s.transferRequests.id, id));
+        await notifyTransferParties(request, nextStatus === 'awaiting_league' ? 'اكتملت موافقات الفريقين؛ الطلب بانتظار اعتماد إدارة البطولة.' : 'وصلت موافقة أحد الفريقين على طلب الانتقال.', nextStatus === 'awaiting_league');
         break;
       }
       case 'transfer.reject': {
@@ -493,13 +525,18 @@ export async function POST(req: NextRequest) {
         const [request] = await db.select().from(s.transferRequests).where(eq(s.transferRequests.id, id));
         if (!request || !['pending', 'awaiting_league'].includes(request.status)) throw new Error('طلب الانتقال غير متاح للرفض');
         if (!superAdmin && (me.role !== 'team' || (me.teamId !== request.fromTeamId && me.teamId !== request.toTeamId))) throw new Error('لا تملك صلاحية رفض هذا الطلب');
-        await db.update(s.transferRequests).set({ status: 'rejected', decisionNote: text(p, 'reason', 300, false) || 'رُفض الطلب من أحد الأطراف', updatedAt: new Date() }).where(eq(s.transferRequests.id, id));
+        const reason = text(p, 'reason', 300, false) || 'رُفض الطلب من أحد الأطراف';
+        await db.update(s.transferRequests).set({ status: 'rejected', decisionNote: reason, updatedAt: new Date() }).where(eq(s.transferRequests.id, id));
+        await notifyTransferParties(request, `رُفض طلب انتقال ${request.subjectName}. السبب: ${reason}`);
         break;
       }
       case 'transfer.finalize': {
         requireSuper();
         const id = num(p, 'id', 1);
+        const [request] = await db.select().from(s.transferRequests).where(eq(s.transferRequests.id, id));
+        if (!request || request.status !== 'awaiting_league') throw new Error('طلب الانتقال غير جاهز للاعتماد');
         await db.execute(sql`select public.finalize_transfer(${id}, ${me!.id})`);
+        await notifyTransferParties(request, `اكتمل انتقال ${request.subjectName} إلى الفريق الجديد.`);
         break;
       }
       case 'player.save': {

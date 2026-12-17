@@ -54,7 +54,7 @@ BEGIN
   IF r.status <> 'awaiting_league' OR r."fromApprovedBy" IS NULL OR r."toApprovedBy" IS NULL THEN
     RAISE EXCEPTION 'الطلب لم يحصل على موافقات الفريقين';
   END IF;
-  IF r."effectiveDate" > to_char(current_date, 'YYYY-MM-DD') THEN
+  IF r."effectiveDate" > to_char((now() AT TIME ZONE 'Asia/Baghdad')::date, 'YYYY-MM-DD') THEN
     RAISE EXCEPTION 'لا يمكن اعتماد الانتقال قبل تاريخ نفاذه';
   END IF;
   SELECT name INTO from_name FROM public.teams WHERE id = r."fromTeamId";
@@ -66,7 +66,7 @@ BEGIN
     IF actual_player_name IS NULL THEN RAISE EXCEPTION 'لم يعد اللاعب تابعاً للفريق المرسل'; END IF;
     UPDATE public.players SET "teamId" = r."toTeamId" WHERE id = r."subjectId";
     INSERT INTO public.careers("playerId", "teamName", "fromYear", "toYear")
-      VALUES(r."subjectId", from_name, extract(year FROM current_date)::integer, extract(year FROM current_date)::integer);
+      VALUES(r."subjectId", from_name, extract(year FROM to_date(r."effectiveDate", 'YYYY-MM-DD'))::integer, extract(year FROM to_date(r."effectiveDate", 'YYYY-MM-DD'))::integer);
   ELSE
     UPDATE public.teams SET manager = '' WHERE id = r."fromTeamId" AND manager = r."subjectName";
     IF NOT FOUND THEN RAISE EXCEPTION 'اسم المدرب لم يعد مسجلاً في الفريق المرسل'; END IF;

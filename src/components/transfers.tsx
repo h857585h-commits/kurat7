@@ -1,6 +1,7 @@
 'use client';
-import { useMemo, useState } from 'react';
-import Link from '@/lib/next-shims/link';
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { fetchTransfers } from '@/lib/transfers.functions';
 import { ArrowLeftRight, BadgeCheck, Check, Clock3, FileClock, Plus, ShieldCheck, X } from 'lucide-react';
 import { useApp } from './context';
 import { EmptyState, FormField, PageHeading } from './ui';
@@ -11,6 +12,8 @@ const statusText: Record<string, string> = { pending: 'بانتظار موافق
 
 export function TransfersView() {
   const { data, act, notify } = useApp();
+  const transferQuery = useQuery({ queryKey: ['transferRequests', data.me?.id ?? 'anon'], queryFn: () => fetchTransfers(), staleTime: 15_000 });
+  const transferStorageReady = transferQuery.data?.ready === true;
   const isAdmin = data.me?.role === 'super';
   const canRequest = isAdmin || data.me?.role === 'team';
   const [subjectType, setSubjectType] = useState<SubjectType>('player');
@@ -21,12 +24,22 @@ export function TransfersView() {
   const [requestNote, setRequestNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [showForm, setShowForm] = useState(false);
+  const [windowOpen, setWindowOpen] = useState(data.labels?.transfer_window_open !== '0');
+  const [windowStart, setWindowStart] = useState(data.labels?.transfer_window_start || '');
+  const [windowEnd, setWindowEnd] = useState(data.labels?.transfer_window_end || '');
 
   const teams = data.teams.filter(team => team.approved || isAdmin);
   const sourceTeam = teams.find(team => team.id === fromTeamId);
   const players = data.players.filter(player => player.teamId === fromTeamId);
   const coachName = sourceTeam?.manager?.trim() || '';
-  const visibleTransfers = [...data.transfers].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+  const visibleTransfers = [...(transferQuery.data?.transfers ?? [])].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+
+  async function saveWindow() {
+    setBusy(true);
+    const saved = await act('settings.save', { transfer_window_open: windowOpen, transfer_window_start: windowStart, transfer_window_end: windowEnd });
+    setBusy(false);
+    if (saved) notify('تم حفظ إعدادات نافذة الانتقالات');
+  }
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -40,21 +53,24 @@ export function TransfersView() {
       fromTeamId, toTeamId, effectiveDate, requestNote,
     });
     setBusy(false);
-    if (result) { setShowForm(false); setRequestNote(''); setSubjectId(0); }
+    if (result) { setShowForm(false); setRequestNote(''); setSubjectId(0); await transferQuery.refetch(); }
   }
 
   async function run(action: string, id: number, extra: Record<string, unknown> = {}) {
     setBusy(true);
-    await act(action, { id, ...extra });
+    const result = await act(action, { id, ...extra });
     setBusy(false);
+    if (result) await transferQuery.refetch();
   }
 
   return <div className="space-y-5 max-w-6xl mx-auto">
     <PageHeading eyebrow="تنظيم الانتقالات وتوثيقها" title="مركز الانتقالات" description="طلبات واضحة بموافقة الفريقين واعتماد إدارة البطولة، مع سجل محفوظ لمسيرة اللاعبين والأجهزة الفنية.">
       {canRequest && <button className="btn btn-primary" onClick={() => setShowForm(value => !value)}><Plus size={16} />طلب انتقال</button>}
     </PageHeading>
-    {!data.transferStorageReady && <div className="panel p-4 border-amber-500/40 text-amber-200 text-sm" role="status">ميزة الانتقالات تحتاج تطبيق ترحيل قاعدة البيانات قبل تفعيل الطلبات.</div>}
+    {transferQuery.data && !transferStorageReady && <div className="panel p-4 border-amber-500/40 text-amber-200 text-sm" role="status">ميزة الانتقالات تحتاج تطبيق ترحيل قاعدة البيانات قبل تفعيل الطلبات.</div>}
     {!data.me && <div className="panel p-4 text-sm muted">تسجيل الدخول مطلوب لتقديم الطلبات أو الموافقة عليها. يمكنك تصفح سجل الانتقالات المكتملة.</div>}
+
+    {isAdmin && <section className="panel p-5 space-y-3"><h2 className="panel-title"><Clock3 size={16} className="gold" />نافذة التسجيل</h2><p className="text-xs muted">افتراضياً تكون الانتقالات مفتوحة بلا مواعيد إلزامية. حدّد موعداً إذا كانت لائحتكم المحلية تتطلب ذلك.</p><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={windowOpen} onChange={event => setWindowOpen(event.target.checked)} />استقبال طلبات انتقال جديدة</label><div className="grid sm:grid-cols-2 gap-3"><FormField label="تبدأ في (اختياري)"><input type="date" className="input" value={windowStart} onChange={event => setWindowStart(event.target.value)} /></FormField><FormField label="تنتهي في (اختياري)"><input type="date" className="input" value={windowEnd} onChange={event => setWindowEnd(event.target.value)} /></FormField></div><button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => void saveWindow()}>حفظ إعدادات النافذة</button></section>}
 
     {showForm && canRequest && <form onSubmit={submit} className="panel p-5 sm:p-6 space-y-4">
       <h2 className="panel-title"><ArrowLeftRight size={17} className="mint" />طلب انتقال جديد</h2>
@@ -68,7 +84,7 @@ export function TransfersView() {
         <FormField label="ملاحظة (اختياري)"><input className="input" maxLength={500} value={requestNote} onChange={event => setRequestNote(event.target.value)} placeholder="تفاصيل أو اتفاق بين الفريقين" /></FormField>
       </div>
       <p className="text-xs muted">لن يتغير ارتباط اللاعب أو المدرب بالفريق حتى يوافق الفريقان وتعتمد إدارة البطولة الطلب.</p>
-      <div className="form-actions"><button type="button" className="btn btn-ghost" onClick={() => setShowForm(false)}>إلغاء</button><button className="btn btn-primary" disabled={busy || !data.transferStorageReady}>{busy ? 'جارٍ الإرسال…' : 'إرسال الطلب'}</button></div>
+      <div className="form-actions"><button type="button" className="btn btn-ghost" onClick={() => setShowForm(false)}>إلغاء</button><button className="btn btn-primary" disabled={busy || !transferStorageReady}>{busy ? 'جارٍ الإرسال…' : 'إرسال الطلب'}</button></div>
     </form>}
 
     <section className="space-y-3">
@@ -86,7 +102,7 @@ export function TransfersView() {
           {request.decisionNote && <p className="text-xs text-rose-300 mt-2">ملاحظة القرار: {request.decisionNote}</p>}
           <div className="mt-4 flex flex-wrap gap-2">
             {canApprove && <button className="btn btn-primary btn-sm" disabled={busy} onClick={() => void run('transfer.teamApprove', request.id)}><Check size={14} />موافقة فريقي</button>}
-            {isAdmin && request.status === 'awaiting_league' && <button className="btn btn-primary btn-sm" disabled={busy || !data.transferStorageReady} onClick={() => void run('transfer.finalize', request.id)}><ShieldCheck size={14} />اعتماد وإكمال الانتقال</button>}
+            {isAdmin && request.status === 'awaiting_league' && <button className="btn btn-primary btn-sm" disabled={busy || !transferStorageReady} onClick={() => void run('transfer.finalize', request.id)}><ShieldCheck size={14} />اعتماد وإكمال الانتقال</button>}
             {canReject && (isAdmin || teamInvolved) && <button className="btn btn-ghost btn-sm text-rose-300" disabled={busy} onClick={() => { const reason = window.prompt('سبب رفض الطلب (اختياري):') || ''; void run('transfer.reject', request.id, { reason }); }}><X size={14} />رفض الطلب</button>}
             {request.status === 'completed' && <span className="text-xs text-mint inline-flex items-center gap-1"><BadgeCheck size={14} />انتقال موثق</span>}
           </div>
