@@ -1,7 +1,6 @@
 import { desc, eq, sql } from 'drizzle-orm';
 import { db } from '@/db';
 import * as s from '@/db/schema';
-import { ensureSeeded } from './seed';
 import { getCurrentUser } from './auth';
 export { dateKey, shiftDate } from './seed';
 export { calculateTable, playerStats, positionLabels, statusLabels, arabicDate, arabicTime, getTeam, getPlayer } from './stats';
@@ -29,7 +28,6 @@ const teamsSafeSelect = () => db.select({
 }).from(s.teams);
 
 async function loadCore() {
-  await ensureSeeded();
   const [teams, players, tournaments, matches, events, lineups, news, gallery, comments, polls, pollVotes, motmVotes, referees, careers, users, invites, seasons, settingsRow, me] = await Promise.all([
     teamsSafeSelect(), db.select().from(s.players), db.select().from(s.tournaments), db.select().from(s.matches), db.select().from(s.matchEvents), db.select().from(s.lineups),
 
