@@ -310,11 +310,71 @@ function DeveloperControl() {
     {part === 'announcements' && <div className="detail-grid"><div className="panel p-6"><h2 className="panel-title mb-3"><Newspaper size={17} className="gold" />شريط إعلاني في الرئيسية</h2><p className="text-[11px] muted leading-7 mb-4">يظهر أعلى الصفحة الرئيسية لكل الزوار — استخدمه لإطلاق بطولة أو تنبيه جمهور أو إعلان موعد الجمعية.</p><textarea className="input" rows={3} maxLength={500} value={text} onChange={e => setText(e.target.value)} placeholder="مثال: فتح باب التسجيل في كأس الشهيد — آخر موعد الخميس" /><div className="flex gap-2 mt-3 items-center"><select className="input !w-auto" value={tone} onChange={e => setTone(e.target.value)} aria-label="لون الشريط"><option value="gold">ذهبي</option><option value="mint">أخضر</option></select><button className="btn btn-primary btn-sm" disabled={!text.trim()} onClick={async () => { const r = await act('announcement.save', { text, tone }); if (r) setText(''); }}><Save size={14} />نشر الإعلان</button></div></div>
       <div className="panel p-6"><h3 className="text-sm mb-3">الإعلانات الحالية</h3>{data.announcements.length ? data.announcements.map(a => <div key={a.id} className="flex items-start gap-3 py-3 border-b border-slate-600/30 last:border-0"><Megaphone size={16} className="gold mt-1 shrink-0" /><p className="text-[11px] leading-7 flex-1">{a.text}</p>{a.active ? <button className="btn btn-ghost btn-sm" onClick={() => act('announcement.save', { id: a.id, active: false })}>إخفاء</button> : <button className="btn btn-secondary btn-sm" onClick={() => act('announcement.save', { id: a.id, active: true })}>إظهار</button>}<button className="icon-btn !w-7 !h-7" aria-label="حذف الإعلان" onClick={() => act('announcement.save', { id: a.id })}><Trash2 size={13} /></button></div>) : <p className="text-[11px] muted">لا إعلانات منشورة الآن.</p>}</div></div>}
 
-    {part === 'interface' && <div className="detail-grid"><div className="panel p-6"><h2 className="panel-title mb-4"><Palette size={17} className="mint" />أسماء التبويبات والواجهة</h2><div className="form-grid">{navKeys.map(([key, def]) => <FormField key={key} label={def}><input className="input" value={labels[key] || ''} placeholder={def} onChange={e => setLabels(v => ({ ...v, [key]: e.target.value }))} /></FormField>)}</div><button className="btn btn-primary mt-5" onClick={() => act('settings.save', { ...Object.fromEntries(navKeys.map(([k]) => [`label_${k}`, labels[k] || ''])), moderatePosts: flags.posts, moderateStories: flags.stories, moderateComments: flags.comments, allowPosts: flags.allowPosts, allowComments: flags.allowComments, allowSignup: flags.allowSignup, followerLists: flags.followerLists, saveLabels: true })}><Save size={15} />حفظ أسماء الواجهة</button><p className="text-[10px] muted mt-3 leading-6">اترك أي حقل فارغاً ليعود الاسم الافتراضي. التعديل يظهر فوراً في القائمة الجانبية لكل الزوار — تحكم كامل بالتسمية والهوية.</p></div>
-      <div className="panel p-6"><h2 className="panel-title mb-4"><Lock size={17} className="gold" />خصوصية قوائم الأعضاء</h2>
-        <div className="flex flex-col gap-3">{([['logged', 'للأعضاء المسجّلين فقط', 'يشاهد الأعضاء قوائم بعضهم، والزائر لا شيء.'], ['public', 'للجميع', 'أي شخص يرى قوائم المتابعين والأصدقاء.'], ['self', 'لصاحب الحساب فقط', 'قفل تام لقوائم المتابعين والأصدقاء.']] as const).map(([v, label, hint]) => <label key={v} className={`flex gap-3 items-start p-3 rounded-lg border cursor-pointer ${flags.followerLists === v ? 'border-mint bg-mint/5' : 'border-slate-600/40'}`}><input type="radio" name="fl" checked={flags.followerLists === v} onChange={() => setFlags(st => ({ ...st, followerLists: v }))} /><span><b className="text-xs">{label}</b><span className="block text-[10px] muted mt-1">{hint}</span></span></label>)}</div>
+    {part === 'interface' && <div className="detail-grid">
+      <div className="panel p-6">
+        <h2 className="panel-title mb-4"><Palette size={17} className="mint" />التحكم بظهور التبويبات وأسمائها للجمهور</h2>
+        <p className="text-[11px] muted leading-6 mb-4">فعّل أو عطّل التبويبات التي تود إظهارها لجمهور المنار في القائمة والتنقل السفلي:</p>
+        <div className="space-y-3">
+          {navKeys.map(([key, def]) => {
+            const isHidden = labels[`hide_${key}`] === '1';
+            return (
+              <div key={key} className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-lg border border-slate-700/50 bg-slate-900/40">
+                <div className="flex items-center gap-3">
+                  <input
+                    type="checkbox"
+                    id={`toggle-${key}`}
+                    checked={!isHidden}
+                    onChange={e => setLabels(v => ({ ...v, [`hide_${key}`]: e.target.checked ? '0' : '1' }))}
+                    className="w-4 h-4 accent-mint cursor-pointer"
+                  />
+                  <label htmlFor={`toggle-${key}`} className="text-xs font-bold cursor-pointer">
+                    {def} {!isHidden ? <span className="text-[10px] text-mint mr-1">● معروض</span> : <span className="text-[10px] text-red-400 mr-1">✕ مخفي عن الجمهور</span>}
+                  </label>
+                </div>
+                <div className="flex items-center gap-2 w-full sm:w-auto">
+                  <span className="text-[10px] muted shrink-0">تغيير الاسم:</span>
+                  <input
+                    className="input !py-1 !text-xs !w-44"
+                    value={labels[key] || ''}
+                    placeholder={def}
+                    onChange={e => setLabels(v => ({ ...v, [key]: e.target.value }))}
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        <button
+          className="btn btn-primary mt-5"
+          onClick={() => act('settings.save', {
+            ...Object.fromEntries(navKeys.map(([k]) => [`label_${k}`, labels[k] || ''])),
+            ...Object.fromEntries(navKeys.map(([k]) => [`hide_${k}`, labels[`hide_${k}`] || '0'])),
+            moderatePosts: flags.posts,
+            moderateStories: flags.stories,
+            moderateComments: flags.comments,
+            allowPosts: flags.allowPosts,
+            allowComments: flags.allowComments,
+            allowSignup: flags.allowSignup,
+            followerLists: flags.followerLists,
+          })}
+        >
+          <Save size={15} />حفظ إعدادات التبويبات والظهور
+        </button>
+      </div>
+
+      <div className="panel p-6">
+        <h2 className="panel-title mb-4"><Lock size={17} className="gold" />خصوصية قوائم الأعضاء</h2>
+        <div className="flex flex-col gap-3">
+          {([['logged', 'للأعضاء المسجّلين فقط', 'يشاهد الأعضاء قوائم بعضهم، والزائر لا شيء.'], ['public', 'للجميع', 'أي شخص يرى قوائم المتابعين والأصدقاء.'], ['self', 'لصاحب الحساب فقط', 'قفل تام لقوائم المتابعين والأصدقاء.']] as const).map(([v, label, hint]) => (
+            <label key={v} className={`flex gap-3 items-start p-3 rounded-lg border cursor-pointer ${flags.followerLists === v ? 'border-mint bg-mint/5' : 'border-slate-600/40'}`}>
+              <input type="radio" name="fl" checked={flags.followerLists === v} onChange={() => setFlags(st => ({ ...st, followerLists: v }))} />
+              <span><b className="text-xs">{label}</b><span className="block text-[10px] muted mt-1">{hint}</span></span>
+            </label>
+          ))}
+        </div>
         <button className="btn btn-secondary w-full mt-4" onClick={() => act('settings.save', { moderatePosts: flags.posts, moderateStories: flags.stories, moderateComments: flags.comments, allowPosts: flags.allowPosts, allowComments: flags.allowComments, allowSignup: flags.allowSignup, followerLists: flags.followerLists })}><Save size={14} />حفظ إعدادات الخصوصية</button>
-        <p className="text-[10px] muted mt-3 leading-6">ولكل عضو مفتاح شخصي إضافي لإخفاء قوائمه من ملفه — احترام مزدوج للخصوصية.</p></div></div>}
+      </div>
+    </div>}
   </div>;
 }
 
