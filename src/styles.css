@@ -545,3 +545,187 @@ html, body, .panel, .sidebar, .topbar, .search-input, .search-results,
   .icon-btn, .btn-secondary, .btn-ghost, .input, .profile-menu,
   .theme-toggle svg { transition-duration: 0.01ms !important; }
 }
+
+/* Match-centred visual system inspired by the supplied mobile reference. */
+.app-main { margin-right: 258px; }
+@media (max-width: 1000px) { .app-main { margin-right: 190px; } }
+@media (max-width: 768px) { .app-main { margin-right: 0; } }
+:root {
+  --bg: #111827;
+  --panel: #1b2638;
+  --line: #2d394d;
+  --mint: #35c7b2;
+  --gold: #f0cb67;
+  --muted: #a0abc0;
+  --color-mint: #35c7b2;
+  --color-panel: #1b2638;
+  --color-muted: #a0abc0;
+  --surface-card: #1b2638;
+  --surface-card-soft: #252f45;
+  --text-main: #f4f6fb;
+  --text-soft: #a0abc0;
+  --line-soft: #2d394d;
+  --accent-blue: #7b9cf5;
+}
+html, body { background-color: var(--bg); color: var(--text-main); }
+body { background-image: radial-gradient(ellipse at 50% -8%, #27425566, transparent 54%); }
+.page-content { max-width: 1440px; }
+.panel, .match-card, .team-card, .player-card, .match-row, .news-card,
+.dashboard-stat, .poll-card, .post-card, .chat-room, .chat-row,
+.player-rank-panel, .player-career, .player-match-entry {
+  border-radius: 18px;
+  border-color: var(--line-soft);
+  box-shadow: 0 8px 24px #03071222;
+}
+.section-head { margin-bottom: 18px; }
+.section-head h2, .page-heading h1 { letter-spacing: -.2px; }
+.page-heading { margin-bottom: 24px; }
+.app-header {
+  height: 72px;
+  padding-inline: clamp(18px, 3vw, 38px);
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  border-bottom-color: var(--line-soft);
+  backdrop-filter: blur(18px);
+}
+.app-sidebar {
+  width: 258px;
+  padding: 24px 16px 18px;
+  background: linear-gradient(180deg, #172235, #131d2d);
+  border-left-color: var(--line-soft);
+}
+.sidebar-brand-wrapper { border-bottom-color: var(--line-soft); padding-bottom: 18px; }
+.sidebar-link { border-radius: 12px; padding: 11px 13px; color: #b5bfd0; }
+.sidebar-link.active { background: #35c7b21b; color: #5fe0cc; }
+.sidebar-link.active::before { content: ''; width: 3px; align-self: stretch; background: #35c7b2; border-radius: 5px; margin-right: -9px; }
+.sidebar-link.active svg, .sidebar-link:hover svg { color: #35c7b2; }
+.sidebar-link:hover { background: #ffffff09; }
+.sidebar-footer { border-color: var(--line-soft); }
+.mobile-bottom-bar {
+  min-height: 72px;
+  padding: 7px 10px max(7px, env(safe-area-inset-bottom));
+  background: color-mix(in srgb, var(--surface-card) 94%, transparent) !important;
+  border: 1px solid var(--line-soft) !important;
+  border-bottom: 0 !important;
+  border-radius: 22px 22px 0 0;
+  box-shadow: 0 -8px 28px #03071235 !important;
+  backdrop-filter: blur(20px);
+}
+.mobile-bottom-bar a, .mobile-bottom-bar button {
+  min-width: 56px;
+  min-height: 50px;
+  justify-content: center;
+  border-radius: 15px;
+  color: var(--text-soft) !important;
+  transition: background-color .18s ease, color .18s ease, transform .18s ease;
+}
+.mobile-bottom-bar a[aria-current="page"], .mobile-bottom-bar a.text-mint,
+.mobile-bottom-bar a:hover, .mobile-bottom-bar button:hover {
+  color: var(--mint) !important;
+  background: color-mix(in srgb, var(--mint) 12%, transparent);
+}
+.mobile-bottom-bar svg { width: 21px; height: 21px; }
+.btn, .tab, .icon-btn, .badge, .input { border-radius: 11px; }
+.btn-primary { background: var(--mint); color: #07352f; }
+.btn-primary:hover { background: #58dac7; }
+.icon-btn { width: 40px; height: 40px; border-radius: 13px; }
+.input { background: var(--surface-card-soft); border-color: var(--line-soft); color: var(--text-main); }
+.search-results { border-radius: 16px; }
+.match-card { overflow: hidden; }
+.match-card-top { padding-block: 8px; }
+.match-card-teams { padding-block: 10px; }
+.match-row { padding: 18px; }
+.news-card { transition: transform .2s ease, box-shadow .2s ease; }
+.news-card:hover, .team-card:hover, .player-card:hover { transform: translateY(-3px); box-shadow: 0 14px 32px #0307122b; }
+.news-image { border-radius: 13px; }
+.team-card { padding: 22px 16px 0; }
+.player-card { border-radius: 16px; }
+.data-toolbar, .tabs { scrollbar-width: none; }
+.tab.active { color: var(--mint); background: color-mix(in srgb, var(--mint) 13%, transparent); border-color: color-mix(in srgb, var(--mint) 28%, transparent); }
+.feature-match { border-radius: 22px; box-shadow: 0 16px 36px #0307123a; }
+.studio-card { border-radius: 22px; }
+
+[data-theme="light"] {
+  --bg: #f6f7fc;
+  --panel: #fff;
+  --line: #e5e8f1;
+  --mint: #14ae9a;
+  --gold: #d6a935;
+  --muted: #7e879c;
+  --color-mint: #14ae9a;
+  --color-panel: #fff;
+  --color-muted: #7e879c;
+  --surface-card: #fff;
+  --surface-card-soft: #f0f2f8;
+  --text-main: #182033;
+  --text-soft: #777f94;
+  --line-soft: #e7e9f1;
+  --accent-blue: #6488ef;
+}
+[data-theme="light"] body {
+  color: var(--text-main);
+  background: #f6f7fc;
+  background-image: radial-gradient(ellipse at 50% -12%, #e5eaf6 0%, #f7f8fc 52%);
+}
+[data-theme="light"] .app-header {
+  background: #ffffffeb;
+  border-bottom-color: #e7e9f1;
+  box-shadow: 0 4px 20px #29314b08;
+}
+[data-theme="light"] .app-sidebar {
+  background: linear-gradient(180deg, #fff, #f8f9fd);
+  border-left-color: #e5e8f1;
+  box-shadow: -8px 0 28px #2731490a;
+}
+[data-theme="light"] .sidebar-section-title { color: #8a91a4; }
+[data-theme="light"] .sidebar-link { color: #606b81; }
+[data-theme="light"] .sidebar-link:hover { background: #f1f3f9; color: #27354a; }
+[data-theme="light"] .sidebar-link.active { background: #d9f3ee; color: #079984; }
+[data-theme="light"] .sidebar-link.active svg, [data-theme="light"] .sidebar-link:hover svg { color: #0aa891; }
+[data-theme="light"] .sidebar-footer, [data-theme="light"] .sidebar-brand-wrapper { border-color: #e7e9f1; }
+[data-theme="light"] .mobile-bottom-bar {
+  background: #ffffffed !important;
+  border-color: #e5e8f1 !important;
+  box-shadow: 0 -8px 28px #29314b12 !important;
+}
+[data-theme="light"] .mobile-bottom-bar a, [data-theme="light"] .mobile-bottom-bar button { color: #747d92 !important; }
+[data-theme="light"] .mobile-bottom-bar a.text-mint,
+[data-theme="light"] .mobile-bottom-bar a:hover,
+[data-theme="light"] .mobile-bottom-bar button:hover { color: #0aa891 !important; background: #def4ef; }
+[data-theme="light"] .panel, [data-theme="light"] .match-card,
+[data-theme="light"] .team-card, [data-theme="light"] .player-card,
+[data-theme="light"] .match-row, [data-theme="light"] .news-card,
+[data-theme="light"] .dashboard-stat, [data-theme="light"] .poll-card,
+[data-theme="light"] .post-card, [data-theme="light"] .chat-room,
+[data-theme="light"] .chat-row, [data-theme="light"] .player-rank-panel,
+[data-theme="light"] .player-career, [data-theme="light"] .player-match-entry {
+  background-color: #fff;
+  border-color: #e7e9f1;
+  box-shadow: 0 5px 22px #29314b0c;
+}
+[data-theme="light"] .panel:hover, [data-theme="light"] .team-card:hover,
+[data-theme="light"] .player-card:hover, [data-theme="light"] .news-card:hover {
+  box-shadow: 0 12px 30px #29314b14;
+}
+[data-theme="light"] .btn-primary { background: #16b29e; color: #fff; }
+[data-theme="light"] .btn-primary:hover { background: #0c9d8a; }
+[data-theme="light"] .tab.active { background: #dff5f0; color: #078f7d; border-color: #bce9df; }
+[data-theme="light"] .match-card-top, [data-theme="light"] .match-row-info { color: #707a91; }
+[data-theme="light"] .badge-muted { background: #eff1f7; color: #68738b; border-color: #e3e6ef; }
+[data-theme="light"] .btn-secondary { background: #eff1f7; border-color: #e1e5ee; color: #344057; }
+[data-theme="light"] .input { background: #fff; border-color: #dfe3ed; color: #202a3e; }
+[data-theme="light"] .empty h3 { color: #273248; }
+
+@media (max-width: 768px) {
+  .app-header { height: 64px; padding-inline: 14px; }
+  .page-content { padding: 18px 14px 100px !important; }
+  .page-heading { margin-bottom: 19px; }
+  .page-heading h1 { font-size: 23px; }
+  .panel { border-radius: 17px; }
+  .mobile-bottom-bar { min-height: calc(67px + env(safe-area-inset-bottom)); }
+  .mobile-bottom-bar a, .mobile-bottom-bar button { min-width: 53px; }
+  .feature-match { border-radius: 19px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .news-card, .team-card, .player-card, .mobile-bottom-bar a,
+  .mobile-bottom-bar button { transition: none !important; }
+}
