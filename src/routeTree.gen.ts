@@ -25,6 +25,7 @@ import { Route as SiteStatisticsRouteImport } from './routes/_site/statistics'
 import { Route as SiteStudioRouteImport } from './routes/_site/studio'
 import { Route as SiteTeamAdminRouteImport } from './routes/_site/team-admin'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
+import { Route as ApiTeamLogoRouteImport } from './routes/api/team-logo'
 import { Route as SiteFansIdRouteImport } from './routes/_site/fans.$id'
 import { Route as SiteInviteTokenRouteImport } from './routes/_site/invite.$token'
 import { Route as SiteJoinTokenRouteImport } from './routes/_site/join.$token'
@@ -120,6 +121,11 @@ const SiteTeamAdminRoute = SiteTeamAdminRouteImport.update({
 const ApiHealthRoute = ApiHealthRouteImport.update({
   id: '/api/health',
   path: '/api/health',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiTeamLogoRoute = ApiTeamLogoRouteImport.update({
+  id: '/api/team-logo',
+  path: '/api/team-logo',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SiteFansIdRoute = SiteFansIdRouteImport.update({
@@ -225,6 +231,7 @@ export interface FileRoutesByFullPath {
   '/studio': typeof SiteStudioRoute
   '/team-admin': typeof SiteTeamAdminRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/team-logo': typeof ApiTeamLogoRoute
   '/fans/$id': typeof SiteFansIdRoute
   '/invite/$token': typeof SiteInviteTokenRoute
   '/join/$token': typeof SiteJoinTokenRoute
@@ -258,6 +265,7 @@ export interface FileRoutesByTo {
   '/studio': typeof SiteStudioRoute
   '/team-admin': typeof SiteTeamAdminRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/team-logo': typeof ApiTeamLogoRoute
   '/': typeof SiteIndexRoute
   '/fans/$id': typeof SiteFansIdRoute
   '/invite/$token': typeof SiteInviteTokenRoute
@@ -294,6 +302,7 @@ export interface FileRoutesById {
   '/_site/studio': typeof SiteStudioRoute
   '/_site/team-admin': typeof SiteTeamAdminRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/team-logo': typeof ApiTeamLogoRoute
   '/_site/': typeof SiteIndexRoute
   '/_site/fans/$id': typeof SiteFansIdRoute
   '/_site/invite/$token': typeof SiteInviteTokenRoute
@@ -331,6 +340,7 @@ export interface FileRouteTypes {
     | '/studio'
     | '/team-admin'
     | '/api/health'
+    | '/api/team-logo'
     | '/fans/$id'
     | '/invite/$token'
     | '/join/$token'
@@ -364,6 +374,7 @@ export interface FileRouteTypes {
     | '/studio'
     | '/team-admin'
     | '/api/health'
+    | '/api/team-logo'
     | '/'
     | '/fans/$id'
     | '/invite/$token'
@@ -399,6 +410,7 @@ export interface FileRouteTypes {
     | '/_site/studio'
     | '/_site/team-admin'
     | '/api/health'
+    | '/api/team-logo'
     | '/_site/'
     | '/_site/fans/$id'
     | '/_site/invite/$token'
@@ -423,6 +435,7 @@ export interface RootRouteChildren {
   SiteRoute: typeof SiteRouteWithChildren
   ResetPasswordRoute: typeof ResetPasswordRoute
   ApiHealthRoute: typeof ApiHealthRoute
+  ApiTeamLogoRoute: typeof ApiTeamLogoRoute
   ApiPublicJobsMatchRemindersRoute: typeof ApiPublicJobsMatchRemindersRoute
 }
 
@@ -538,6 +551,13 @@ declare module '@tanstack/react-router' {
       path: '/api/health'
       fullPath: '/api/health'
       preLoaderRoute: typeof ApiHealthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/team-logo': {
+      id: '/api/team-logo'
+      path: '/api/team-logo'
+      fullPath: '/api/team-logo'
+      preLoaderRoute: typeof ApiTeamLogoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_site/fans/$id': {
@@ -732,6 +752,7 @@ const rootRouteChildren: RootRouteChildren = {
   SiteRoute: SiteRouteWithChildren,
   ResetPasswordRoute: ResetPasswordRoute,
   ApiHealthRoute: ApiHealthRoute,
+  ApiTeamLogoRoute: ApiTeamLogoRoute,
   ApiPublicJobsMatchRemindersRoute: ApiPublicJobsMatchRemindersRoute,
 }
 export const routeTree = rootRouteImport

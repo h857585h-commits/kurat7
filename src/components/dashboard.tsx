@@ -14,7 +14,7 @@ import { socialMeta, resolveSocial, type SocialKey, type SocialMap } from './soc
 import type { Snapshot } from '@/lib/data';
 import { PERMISSION_GROUPS, ROLE_PRESETS, BADGES, type PermKey } from '@/lib/perms';
 import { Upload } from 'lucide-react';
-import { copyText, mediaFile } from '@/lib/utils';
+import { copyText, compressImage, formatFileSize } from '@/lib/utils';
 import { WeeklySummarySection } from './weekly-summary';
 
 function BackupsSection() {
@@ -197,9 +197,22 @@ function BrandingPanel() {
     primary: b.primary || '#78dfab', secondary: b.secondary || '#e9ce83', background: b.background || '#101c23', panel: b.panel || '#19272e', accent: b.accent || '#e9ce83', themeColor: b.themeColor || '#101c23',
     logo: b.logo || '', favicon: b.favicon || '', thumbnail: b.thumbnail || '', ogImage: b.ogImage || '', homeTitle: b.homeTitle, heroSubtitle: b.heroSubtitle,
   }));
+  const [compressing, setCompressing] = useState<string | null>(null);
+  const [compressionNotes, setCompressionNotes] = useState<Record<string, string>>({});
   const set = (key: string, value: string) => setV(old => ({ ...old, [key]: value }));
-  async function upload(key: string, file?: File) { if (!file) return; try { set(key, await mediaFile(file, 'image', 6)); notify('تمت الصورة — احفظ التغييرات لتطبيقها'); } catch (e) { notify((e as Error).message, true); } }
-  const uploaders: [string, string, string][] = [['logo', 'شعار المنصة', 'PNG شفاف يُنصح به — تبقى شفافيته'], ['favicon', 'أيقونة المتصفح (Favicon)', '32×32 أو SVG'], ['thumbnail', 'أيقونة التثبيت PWA', '512×512 تظهر عند إضافة الموقع لهاتفك'], ['ogImage', 'صورة المشاركة (OG)', '1200×630 عند النشر في فيسبوك/واتساب']];
+  async function upload(key: string, file?: File) {
+    if (!file) return;
+    setCompressing(key);
+    try {
+      const result = await compressImage(file);
+      set(key, result.dataUrl);
+      const saved = Math.max(0, Math.round((1 - result.compressedBytes / Math.max(1, result.originalBytes)) * 100));
+      setCompressionNotes(old => ({ ...old, [key]: `${formatFileSize(result.originalBytes)} ← ${formatFileSize(result.compressedBytes)}${saved > 0 ? ` · توفير ${saved}٪` : ''}` }));
+      notify('تم ضغط الصورة وتجهيزها — اضغط «حفظ ونشر الهوية» لتطبيقها');
+    } catch (e) { notify((e as Error).message, true); }
+    finally { setCompressing(null); }
+  }
+  const uploaders: [string, string, string][] = [['logo', 'شعار المنصة', 'يفضّل PNG أو WebP بخلفية شفافة'], ['favicon', 'أيقونة المتصفح (Favicon)', 'يفضّل شعار مربع وواضح'], ['thumbnail', 'أيقونة التثبيت PWA', 'شعار مربع يظهر عند إضافة الموقع للهاتف'], ['ogImage', 'صورة المشاركة (OG)', 'يفضّل صورة أفقية للمشاركة']];
   return <div className="flex flex-col gap-5">
     <div className="panel p-6">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
@@ -236,8 +249,9 @@ function BrandingPanel() {
         {uploaders.map(([key, label, hint]) => <div key={key} className="p-3 rounded-lg bg-[#14262a] border border-slate-600/40">
           <b className="text-[11px] block mb-2">{label}</b>
           <div className="h-20 rounded bg-[#0d1a20] border border-dashed border-slate-600/50 flex items-center justify-center overflow-hidden">{v[key] ? <img src={v[key]} alt="" className="max-h-full object-contain" style={{ background: 'transparent' }} /> : <span className="text-[10px] muted">{hint}</span>}</div>
-          <label className="btn btn-ghost btn-sm w-full mt-2 cursor-pointer"><Upload size={13} />رفع صورة<input type="file" accept="image/*" className="sr-only" onChange={e => { const f = e.target.files?.[0]; e.currentTarget.value = ''; void upload(key, f); }} /></label>
-          {v[key] && <button className="text-[10px] text-red-300 mt-1 block" onClick={() => set(key, '')}>إزالة</button>}
+          <label className="btn btn-ghost btn-sm w-full mt-2 cursor-pointer" aria-busy={compressing === key}>{compressing === key ? <Spinner /> : <Upload size={13} />}{compressing === key ? 'جارٍ ضغط الصورة…' : 'رفع صورة'}<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="sr-only" disabled={compressing !== null} onChange={e => { const f = e.target.files?.[0]; e.currentTarget.value = ''; void upload(key, f); }} /></label>
+          {compressionNotes[key] && <p className="text-[9px] text-emerald-500 mt-2" role="status">{compressionNotes[key]}</p>}
+          {v[key] && <button className="text-[10px] text-red-300 mt-1 block" onClick={() => { set(key, ''); setCompressionNotes(old => ({ ...old, [key]: '' })); }}>إزالة</button>}
         </div>)}
       </div>
       <p className="text-[10px] muted mt-4 leading-6">ملاحظة تقنية: الشعارات وصور PWA تُخزَّن مع إعدادات الموقع في قاعدة البيانات، وتُستخدم مباشرة في الاستوديو والتصدير (بما فيها العلامة المائية «{v.siteName || 'منصة المنار الرياضية'}»).</p>
