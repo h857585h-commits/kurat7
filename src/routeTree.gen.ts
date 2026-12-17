@@ -20,6 +20,7 @@ import { Route as SitePeopleRouteImport } from './routes/_site/people'
 import { Route as SitePollsRouteImport } from './routes/_site/polls'
 import { Route as SiteProfileRouteImport } from './routes/_site/profile'
 import { Route as SiteSetupRouteImport } from './routes/_site/setup'
+import { Route as SiteStaffRouteImport } from './routes/_site/staff'
 import { Route as SiteStandingsRouteImport } from './routes/_site/standings'
 import { Route as SiteStatisticsRouteImport } from './routes/_site/statistics'
 import { Route as SiteStudioRouteImport } from './routes/_site/studio'
@@ -42,6 +43,7 @@ import { Route as SiteTournamentsIdRouteImport } from './routes/_site/tournament
 import { Route as SiteSocialChatIndexRouteImport } from './routes/_site/social.chat.index'
 import { Route as SiteSocialChatIdRouteImport } from './routes/_site/social.chat.$id'
 import { Route as SiteSocialPostIdRouteImport } from './routes/_site/social.post.$id'
+import { Route as SiteStaffRoleIdRouteImport } from './routes/_site/staff.$role.$id'
 import { Route as ApiPublicJobsMatchRemindersRouteImport } from './routes/api/public/jobs/match-reminders'
 
 const SiteRoute = SiteRouteImport.update({
@@ -96,6 +98,11 @@ const SiteProfileRoute = SiteProfileRouteImport.update({
 const SiteSetupRoute = SiteSetupRouteImport.update({
   id: '/setup',
   path: '/setup',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteStaffRoute = SiteStaffRouteImport.update({
+  id: '/staff',
+  path: '/staff',
   getParentRoute: () => SiteRoute,
 } as any)
 const SiteStandingsRoute = SiteStandingsRouteImport.update({
@@ -208,6 +215,11 @@ const SiteSocialPostIdRoute = SiteSocialPostIdRouteImport.update({
   path: '/social/post/$id',
   getParentRoute: () => SiteRoute,
 } as any)
+const SiteStaffRoleIdRoute = SiteStaffRoleIdRouteImport.update({
+  id: '/$role/$id',
+  path: '/$role/$id',
+  getParentRoute: () => SiteStaffRoute,
+} as any)
 const ApiPublicJobsMatchRemindersRoute =
   ApiPublicJobsMatchRemindersRouteImport.update({
     id: '/api/public/jobs/match-reminders',
@@ -226,6 +238,7 @@ export interface FileRoutesByFullPath {
   '/polls': typeof SitePollsRoute
   '/profile': typeof SiteProfileRoute
   '/setup': typeof SiteSetupRoute
+  '/staff': typeof SiteStaffRouteWithChildren
   '/standings': typeof SiteStandingsRoute
   '/statistics': typeof SiteStatisticsRoute
   '/studio': typeof SiteStudioRoute
@@ -247,6 +260,7 @@ export interface FileRoutesByFullPath {
   '/tournaments/': typeof SiteTournamentsIndexRoute
   '/social/chat/$id': typeof SiteSocialChatIdRoute
   '/social/post/$id': typeof SiteSocialPostIdRoute
+  '/staff/$role/$id': typeof SiteStaffRoleIdRoute
   '/api/public/jobs/match-reminders': typeof ApiPublicJobsMatchRemindersRoute
   '/social/chat/': typeof SiteSocialChatIndexRoute
 }
@@ -260,6 +274,7 @@ export interface FileRoutesByTo {
   '/polls': typeof SitePollsRoute
   '/profile': typeof SiteProfileRoute
   '/setup': typeof SiteSetupRoute
+  '/staff': typeof SiteStaffRouteWithChildren
   '/standings': typeof SiteStandingsRoute
   '/statistics': typeof SiteStatisticsRoute
   '/studio': typeof SiteStudioRoute
@@ -282,6 +297,7 @@ export interface FileRoutesByTo {
   '/tournaments': typeof SiteTournamentsIndexRoute
   '/social/chat/$id': typeof SiteSocialChatIdRoute
   '/social/post/$id': typeof SiteSocialPostIdRoute
+  '/staff/$role/$id': typeof SiteStaffRoleIdRoute
   '/api/public/jobs/match-reminders': typeof ApiPublicJobsMatchRemindersRoute
   '/social/chat': typeof SiteSocialChatIndexRoute
 }
@@ -297,6 +313,7 @@ export interface FileRoutesById {
   '/_site/polls': typeof SitePollsRoute
   '/_site/profile': typeof SiteProfileRoute
   '/_site/setup': typeof SiteSetupRoute
+  '/_site/staff': typeof SiteStaffRouteWithChildren
   '/_site/standings': typeof SiteStandingsRoute
   '/_site/statistics': typeof SiteStatisticsRoute
   '/_site/studio': typeof SiteStudioRoute
@@ -319,6 +336,7 @@ export interface FileRoutesById {
   '/_site/tournaments/': typeof SiteTournamentsIndexRoute
   '/_site/social/chat/$id': typeof SiteSocialChatIdRoute
   '/_site/social/post/$id': typeof SiteSocialPostIdRoute
+  '/_site/staff/$role/$id': typeof SiteStaffRoleIdRoute
   '/api/public/jobs/match-reminders': typeof ApiPublicJobsMatchRemindersRoute
   '/_site/social/chat/': typeof SiteSocialChatIndexRoute
 }
@@ -335,6 +353,7 @@ export interface FileRouteTypes {
     | '/polls'
     | '/profile'
     | '/setup'
+    | '/staff'
     | '/standings'
     | '/statistics'
     | '/studio'
@@ -356,6 +375,7 @@ export interface FileRouteTypes {
     | '/tournaments/'
     | '/social/chat/$id'
     | '/social/post/$id'
+    | '/staff/$role/$id'
     | '/api/public/jobs/match-reminders'
     | '/social/chat/'
   fileRoutesByTo: FileRoutesByTo
@@ -369,6 +389,7 @@ export interface FileRouteTypes {
     | '/polls'
     | '/profile'
     | '/setup'
+    | '/staff'
     | '/standings'
     | '/statistics'
     | '/studio'
@@ -391,6 +412,7 @@ export interface FileRouteTypes {
     | '/tournaments'
     | '/social/chat/$id'
     | '/social/post/$id'
+    | '/staff/$role/$id'
     | '/api/public/jobs/match-reminders'
     | '/social/chat'
   id:
@@ -405,6 +427,7 @@ export interface FileRouteTypes {
     | '/_site/polls'
     | '/_site/profile'
     | '/_site/setup'
+    | '/_site/staff'
     | '/_site/standings'
     | '/_site/statistics'
     | '/_site/studio'
@@ -427,6 +450,7 @@ export interface FileRouteTypes {
     | '/_site/tournaments/'
     | '/_site/social/chat/$id'
     | '/_site/social/post/$id'
+    | '/_site/staff/$role/$id'
     | '/api/public/jobs/match-reminders'
     | '/_site/social/chat/'
   fileRoutesById: FileRoutesById
@@ -516,6 +540,13 @@ declare module '@tanstack/react-router' {
       path: '/setup'
       fullPath: '/setup'
       preLoaderRoute: typeof SiteSetupRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/staff': {
+      id: '/_site/staff'
+      path: '/staff'
+      fullPath: '/staff'
+      preLoaderRoute: typeof SiteStaffRouteImport
       parentRoute: typeof SiteRoute
     }
     '/_site/standings': {
@@ -672,6 +703,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SiteSocialPostIdRouteImport
       parentRoute: typeof SiteRoute
     }
+    '/_site/staff/$role/$id': {
+      id: '/_site/staff/$role/$id'
+      path: '/$role/$id'
+      fullPath: '/staff/$role/$id'
+      preLoaderRoute: typeof SiteStaffRoleIdRouteImport
+      parentRoute: typeof SiteStaffRoute
+    }
     '/api/public/jobs/match-reminders': {
       id: '/api/public/jobs/match-reminders'
       path: '/api/public/jobs/match-reminders'
@@ -682,6 +720,18 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface SiteStaffRouteChildren {
+  SiteStaffRoleIdRoute: typeof SiteStaffRoleIdRoute
+}
+
+const SiteStaffRouteChildren: SiteStaffRouteChildren = {
+  SiteStaffRoleIdRoute: SiteStaffRoleIdRoute,
+}
+
+const SiteStaffRouteWithChildren = SiteStaffRoute._addFileChildren(
+  SiteStaffRouteChildren,
+)
+
 interface SiteRouteChildren {
   SiteAboutRoute: typeof SiteAboutRoute
   SiteAdminRoute: typeof SiteAdminRoute
@@ -691,6 +741,7 @@ interface SiteRouteChildren {
   SitePollsRoute: typeof SitePollsRoute
   SiteProfileRoute: typeof SiteProfileRoute
   SiteSetupRoute: typeof SiteSetupRoute
+  SiteStaffRoute: typeof SiteStaffRouteWithChildren
   SiteStandingsRoute: typeof SiteStandingsRoute
   SiteStatisticsRoute: typeof SiteStatisticsRoute
   SiteStudioRoute: typeof SiteStudioRoute
@@ -723,6 +774,7 @@ const SiteRouteChildren: SiteRouteChildren = {
   SitePollsRoute: SitePollsRoute,
   SiteProfileRoute: SiteProfileRoute,
   SiteSetupRoute: SiteSetupRoute,
+  SiteStaffRoute: SiteStaffRouteWithChildren,
   SiteStandingsRoute: SiteStandingsRoute,
   SiteStatisticsRoute: SiteStatisticsRoute,
   SiteStudioRoute: SiteStudioRoute,

@@ -12,6 +12,7 @@ import { resolveBranding } from '@/lib/brand';
 const navigation = [
   { key: 'matches', href: '/matches', label: 'المباريات', icon: CalendarDays },
   { key: 'teams', href: '/teams', label: 'الفرق الشعبية', icon: Shield },
+  { key: 'staff', href: '/staff', label: 'الأجهزة الفنية والحكام', icon: Users },
   { key: 'tournaments', href: '/tournaments', label: 'البطولات', icon: Trophy },
   { key: 'standings', href: '/standings', label: 'جدول الترتيب', icon: ListOrdered },
   { key: 'statistics', href: '/statistics', label: 'الإحصاءات', icon: ChartNoAxesCombined },
