@@ -4,7 +4,7 @@ import Link from '@/lib/next-shims/link';
 import { 
   MapPin, CalendarDays, Trophy, Pencil, Plus, Download, UserRound, Shirt, 
   ArrowLeft, Clock3, Flag, Goal, RectangleVertical, ArrowLeftRight, Trash2, 
-  Share2, Users, History, Info, ListOrdered, Newspaper, Star, Sparkles, Shield, Award, RotateCcw, UploadCloud 
+  Share2, Users, History, Info, ListOrdered, Newspaper, Star, Sparkles, Shield, Award, RotateCcw, UploadCloud, X 
 } from 'lucide-react';
 import { useApp } from './context';
 import { PageHeading, TeamCrest, EmptyState, Modal, FullLink } from './ui';
@@ -19,6 +19,103 @@ function PlayerAvatar({ name, photo, className = '' }: { name: string; photo?: s
   return (
     <div className={`player-avatar ${className}`}>
       {photo ? <img src={photo} alt={name} /> : <span>{name.split(' ').slice(0, 2).map(n => n[0]).join('')}</span>}
+    </div>
+  );
+}
+
+/* ── نافذة وبطاقة الحكم الرسمية ── */
+export function RefereeCardModal({ refereeId, onClose }: { refereeId: number; onClose: () => void }) {
+  const { data } = useApp();
+  const ref = data.referees?.find(r => r.id === refereeId);
+  if (!ref) return null;
+
+  // استخراج جميع المباريات التي كُلف بها
+  const assignedMatches = data.matches.filter(m =>
+    m.refereeId === ref.id || m.referee === ref.name || (Array.isArray(m.refereeNames) && m.refereeNames.includes(ref.name))
+  );
+
+  // إحصائيات الكروت في مبارياته
+  const matchIds = new Set(assignedMatches.map(m => m.id));
+  const eventsInRefMatches = (data.events || []).filter(e => matchIds.has(e.matchId));
+  const yellowCards = eventsInRefMatches.filter(e => e.type === 'yellow').length;
+  const redCards = eventsInRefMatches.filter(e => e.type === 'red').length;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm" onClick={onClose}>
+      <div className="panel max-w-md w-full p-6 space-y-5 border border-slate-700/60 shadow-2xl animate-in fade-in zoom-in-95" onClick={e => e.stopPropagation()}>
+        <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+          <div className="flex items-center gap-2 text-mint font-bold text-sm">
+            <Flag size={16} />
+            <span>بطاقة الحكم المعتمد</span>
+          </div>
+          <button type="button" onClick={onClose} className="p-1 rounded-lg text-slate-400 hover:text-white bg-slate-800/50">
+            <X size={18} />
+          </button>
+        </div>
+
+        {/* رأس البطاقة: الصورة والاسم والشارة */}
+        <div className="flex items-center gap-4">
+          <div className="w-16 h-16 rounded-full overflow-hidden bg-slate-800 border-2 border-mint/40 shrink-0 shadow-lg">
+            <img src={ref.photo || '/placeholder.svg'} alt={ref.name} className="w-full h-full object-cover" />
+          </div>
+          <div>
+            <h3 className="text-base font-black text-white">{ref.name}</h3>
+            <p className="text-xs text-mint font-medium mt-0.5">
+              {ref.officialStatus === 'official' ? 'حكم ساحة معتمد' : ref.officialStatus === 'assistant' ? 'حكم مساعد (راية)' : ref.officialStatus === 'var' ? 'حكم تقنية الفيديو (VAR)' : 'طاقم تحكيم'}
+            </p>
+            <span className="inline-block mt-1 px-2 py-0.5 rounded text-[10px] bg-slate-800 text-gold border border-gold/20 font-mono">
+              الشارة: {ref.badgeNumber || 'REF-OFFICIAL'}
+            </span>
+          </div>
+        </div>
+
+        {/* شبكة الإحصائيات التحكيمية */}
+        <div className="grid grid-cols-3 gap-2 text-center pt-2">
+          <div className="p-2.5 rounded-lg bg-slate-900/80 border border-slate-800">
+            <span className="block text-xl font-black text-white font-mono">{assignedMatches.length}</span>
+            <span className="text-[10px] text-slate-400">مباراة مدارة</span>
+          </div>
+          <div className="p-2.5 rounded-lg bg-amber-950/30 border border-amber-500/20">
+            <span className="block text-xl font-black text-amber-400 font-mono">{yellowCards}</span>
+            <span className="text-[10px] text-amber-300">بطاقة صفراء</span>
+          </div>
+          <div className="p-2.5 rounded-lg bg-red-950/30 border border-red-500/20">
+            <span className="block text-xl font-black text-red-400 font-mono">{redCards}</span>
+            <span className="text-[10px] text-red-300">بطاقة حمراء</span>
+          </div>
+        </div>
+
+        {/* سجل المباريات الأخيرة المكلف بها */}
+        <div>
+          <h4 className="text-xs font-bold text-slate-300 mb-2.5 flex items-center justify-between">
+            <span>المباريات المكلّف بها ({assignedMatches.length})</span>
+            <span className="text-[10px] text-slate-500 font-normal">{ref.leagueName || 'دوري كرة المنار'}</span>
+          </h4>
+          <div className="max-h-48 overflow-y-auto space-y-2 pr-1">
+            {assignedMatches.length === 0 ? (
+              <p className="text-center text-xs text-slate-500 py-4">لم يتم تسجيل مباريات لهذا الحكم بعد.</p>
+            ) : (
+              assignedMatches.map(m => {
+                const home = data.teams.find(t => t.id === m.homeId)?.name || 'فريق';
+                const away = data.teams.find(t => t.id === m.awayId)?.name || 'فريق';
+                return (
+                  <Link
+                    key={m.id}
+                    href={`/matches/${m.id}`}
+                    onClick={onClose}
+                    className="flex items-center justify-between p-2 rounded-lg bg-slate-900/60 hover:bg-slate-800/80 border border-slate-800 text-xs transition"
+                  >
+                    <span className="font-semibold text-slate-200">{home} × {away}</span>
+                    <span className="font-mono text-mint font-bold">
+                      {m.status === 'scheduled' ? m.time : `${m.homeScore} - ${m.awayScore}`}
+                    </span>
+                  </Link>
+                );
+              })
+            )}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
@@ -186,6 +283,7 @@ export function MatchDetail({ id }: { id: number }) {
     match.status === 'scheduled' ? 'info' : 'events'
   );
   const [lineupTeam, setLineupTeam] = useState<number>(match.homeId);
+  const [selectedRefereeId, setSelectedRefereeId] = useState<number | null>(null);
 
   const firstHalfEvents = events.filter(e => e.minute > 0 && e.minute <= 45);
   const secondHalfEvents = events.filter(e => e.minute > 45);
@@ -564,9 +662,17 @@ export function MatchDetail({ id }: { id: number }) {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
                 <div className="p-3 rounded-lg bg-black/20 space-y-1">
                   <span className="text-xs text-slate-400 block">حكم الساحة المعتمد</span>
-                  <span className="font-bold text-slate-200">
-                    {data.referees?.find(r => r.id === match.refereeId)?.name || 'لم يُحدد'}
-                  </span>
+                  {match.refereeId ? (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedRefereeId(match.refereeId)}
+                      className="text-mint font-bold hover:underline cursor-pointer"
+                    >
+                      {data.referees?.find(r => r.id === match.refereeId)?.name || 'لم يُحدد'}
+                    </button>
+                  ) : (
+                    <span className="font-bold text-slate-200">لم يُحدد</span>
+                  )}
                 </div>
                 <div className="p-3 rounded-lg bg-black/20 space-y-1">
                   <span className="text-xs text-slate-400 block">مشرف المباراة</span>
@@ -635,6 +741,10 @@ export function MatchDetail({ id }: { id: number }) {
           </div>
         </div>
       </div>
+
+      {selectedRefereeId !== null && (
+        <RefereeCardModal refereeId={selectedRefereeId} onClose={() => setSelectedRefereeId(null)} />
+      )}
     </>
   );
 }
