@@ -340,7 +340,7 @@ export function TournamentStatsOverview({ tournamentId }: { tournamentId?: numbe
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {/* أقوى هجوم */}
           <div className="p-4 rounded-xl bg-[#16272e] border border-slate-700/50 flex items-center gap-4">
-            <TeamCrest team={bestAttackTeam} size={46} />
+            <TeamCrest team={bestAttackTeam || undefined} size={46} />
             <div className="flex-1 min-w-0">
               <span className="text-[10px] muted block mb-1">الأقوى هجوماً 🔥</span>
               <Link href={bestAttackTeam ? `/teams/${bestAttackTeam.id}` : '#'} className="font-bold text-sm truncate hover:text-mint block">
@@ -354,7 +354,7 @@ export function TournamentStatsOverview({ tournamentId }: { tournamentId?: numbe
 
           {/* أقوى دفاع */}
           <div className="p-4 rounded-xl bg-[#16272e] border border-slate-700/50 flex items-center gap-4">
-            <TeamCrest team={bestDefenseTeam} size={46} />
+            <TeamCrest team={bestDefenseTeam || undefined} size={46} />
             <div className="flex-1 min-w-0">
               <span className="text-[10px] muted block mb-1">الأقوى دفاعاً 🛡️</span>
               <Link href={bestDefenseTeam ? `/teams/${bestDefenseTeam.id}` : '#'} className="font-bold text-sm truncate hover:text-mint block">
@@ -368,7 +368,7 @@ export function TournamentStatsOverview({ tournamentId }: { tournamentId?: numbe
 
           {/* الأكثر شباكاً نظيفة */}
           <div className="p-4 rounded-xl bg-[#16272e] border border-slate-700/50 flex items-center gap-4">
-            <TeamCrest team={csTeam} size={46} />
+            <TeamCrest team={csTeam || undefined} size={46} />
             <div className="flex-1 min-w-0">
               <span className="text-[10px] muted block mb-1">الأكثر شباكاً نظيفة 🧤</span>
               <Link href={csTeam ? `/teams/${csTeam.id}` : '#'} className="font-bold text-sm truncate hover:text-mint block">
@@ -382,7 +382,7 @@ export function TournamentStatsOverview({ tournamentId }: { tournamentId?: numbe
 
           {/* أكبر فوز */}
           <div className="p-4 rounded-xl bg-[#16272e] border border-slate-700/50 flex items-center gap-4">
-            <TeamCrest team={biggestWinTeam} size={46} />
+            <TeamCrest team={biggestWinTeam || undefined} size={46} />
             <div className="flex-1 min-w-0">
               <span className="text-[10px] muted block mb-1">أعلى نتيجة فوز ⚡</span>
               {biggestWin ? (
@@ -402,7 +402,7 @@ export function TournamentStatsOverview({ tournamentId }: { tournamentId?: numbe
 
           {/* اللعب النظيف */}
           <div className="p-4 rounded-xl bg-[#16272e] border border-slate-700/50 flex items-center gap-4">
-            <TeamCrest team={fairTeam} size={46} />
+            <TeamCrest team={fairTeam || undefined} size={46} />
             <div className="flex-1 min-w-0">
               <span className="text-[10px] muted block mb-1">جائزة اللعب النظيف 🕊️</span>
               <Link href={fairTeam ? `/teams/${fairTeam.id}` : '#'} className="font-bold text-sm truncate hover:text-mint block">
