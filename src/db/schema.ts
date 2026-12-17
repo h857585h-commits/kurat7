@@ -100,6 +100,36 @@ export const invites = pgTable('invites', {
   id: integer().primaryKey().generatedByDefaultAsIdentity(), token: text().notNull().unique(), teamId: integer().notNull().references(() => teams.id, { onDelete: 'cascade' }),
   used: boolean().notNull().default(false), expiresAt: timestamp().notNull(),
 });
+export const transferRequests = pgTable('transfer_requests', {
+  id: integer().primaryKey().generatedByDefaultAsIdentity(),
+  subjectType: text().notNull(), // player | coach
+  subjectId: integer(),
+  subjectName: text().notNull(),
+  fromTeamId: integer().notNull().references(() => teams.id, { onDelete: 'restrict' }),
+  toTeamId: integer().notNull().references(() => teams.id, { onDelete: 'restrict' }),
+  initiatedBy: integer().notNull().references(() => users.id, { onDelete: 'restrict' }),
+  fromApprovedBy: integer().references(() => users.id, { onDelete: 'set null' }),
+  toApprovedBy: integer().references(() => users.id, { onDelete: 'set null' }),
+  leagueApprovedBy: integer().references(() => users.id, { onDelete: 'set null' }),
+  status: text().notNull().default('pending'), // pending | awaiting_league | completed | rejected
+  effectiveDate: text().notNull(),
+  requestNote: text().notNull().default(''),
+  decisionNote: text().notNull().default(''),
+  createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+});
+export const transferHistory = pgTable('transfer_history', {
+  id: integer().primaryKey().generatedByDefaultAsIdentity(),
+  requestId: integer().notNull().unique().references(() => transferRequests.id, { onDelete: 'restrict' }),
+  subjectType: text().notNull(),
+  subjectId: integer(),
+  subjectName: text().notNull(),
+  fromTeamName: text().notNull(),
+  toTeamName: text().notNull(),
+  effectiveDate: text().notNull(),
+  recordedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+});
+
 export const referees = pgTable('referees', {
   id: integer().primaryKey().generatedByDefaultAsIdentity(), name: text().notNull(), phone: text().notNull().default(''),
   userId: integer().unique().references(() => users.id, { onDelete: 'set null' }),

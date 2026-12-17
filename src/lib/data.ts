@@ -36,7 +36,8 @@ async function loadCore() {
     db.select().from(s.seasons).orderBy(desc(s.seasons.createdAt)), db.select().from(s.siteSettings).limit(1), getCurrentUser(),
   ]);
   const isSuper = me?.role === 'super';
-  const [postRows, interactionRows, storyRows, highlightRows, noteRows, followRows, requestRows, conversationRows, memberRows, messageRows, readRows, notificationRows, announcementRows, pinRows, typingRows] = await Promise.all([
+  let transferStorageReady = true;
+  const [postRows, interactionRows, storyRows, highlightRows, noteRows, followRows, requestRows, conversationRows, memberRows, messageRows, readRows, notificationRows, announcementRows, pinRows, typingRows, transferRows] = await Promise.all([
     db.select().from(s.posts).orderBy(desc(s.posts.createdAt)), db.select().from(s.interactions),
     db.select().from(s.stories).orderBy(desc(s.stories.createdAt)), db.select().from(s.highlights).orderBy(desc(s.highlights.createdAt)),
     db.select().from(s.notes), db.select().from(s.follows), db.select().from(s.friendRequests),
@@ -45,6 +46,7 @@ async function loadCore() {
     me ? db.select().from(s.notifications).where(eq(s.notifications.userId, me.id)).orderBy(desc(s.notifications.createdAt)).limit(isSuper ? 200 : 80) : Promise.resolve([] as (typeof s.notifications.$inferSelect)[]),
     db.select().from(s.announcements),
     db.select().from(s.pinnedMessages), db.select().from(s.typingSignals).where(sql`${s.typingSignals.at} > now() - interval '8 seconds'`),
+    db.select().from(s.transferRequests).catch(error => { transferStorageReady = false; console.warn('[manar] transfer tables are not migrated yet:', error instanceof Error ? error.message : String(error)); return []; }),
   ]);
   const now = Date.now();
   const settings = settingsRow[0];
@@ -115,6 +117,8 @@ async function loadCore() {
     members: memberRows.filter(m => myConversationIds.includes(m.conversationId) || isSuper),
     messages: myMessages.slice(0, 400), reads: readRows.filter(r => myMessages.some(m => m.id === r.messageId)),
     notifications: notificationRows, announcements: announcementRows.filter(a => a.active),
+    transfers: transferRows.filter(t => t.status === 'completed' || isSuper || Boolean(me && (t.initiatedBy === me.id || t.fromTeamId === me.teamId || t.toTeamId === me.teamId))),
+    transferStorageReady,
     branding: settings?.branding ?? {},
     pins: pinRows, typing: typingRows.map(t => ({ conversationId: t.conversationId, userId: t.userId })),
     profiles, followersOf, followingOf, myConversationIds, streaks, unreadConversations, friendIds,
@@ -132,7 +136,7 @@ const blankCore = (dbError: string): Snapshot => ({
   polls: [], pollVotes: [], motmVotes: [], referees: [], careers: [], users: [], invites: [], seasons: [],
   social: {}, labels: {}, moderation: { posts: false, stories: false, comments: true }, privacy: { followerLists: 'logged' },
   posts: [], interactions: [], stories: [], highlights: [], notes: [], follows: [], requests: [],
-  conversations: [], members: [], messages: [], reads: [], notifications: [], announcements: [],
+  conversations: [], members: [], messages: [], reads: [], notifications: [], announcements: [], transfers: [], transferStorageReady: false,
   profiles: [], followersOf: {}, followingOf: [], myConversationIds: [], streaks: {}, unreadConversations: {}, friendIds: [], myProfile: null,
   branding: {}, pins: [], typing: [],
   pending: { posts: [], stories: [], comments: [] }, ownerExists: false, me: null, dbError,

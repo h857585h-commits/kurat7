@@ -25,6 +25,7 @@ import { Route as SiteStandingsRouteImport } from './routes/_site/standings'
 import { Route as SiteStatisticsRouteImport } from './routes/_site/statistics'
 import { Route as SiteStudioRouteImport } from './routes/_site/studio'
 import { Route as SiteTeamAdminRouteImport } from './routes/_site/team-admin'
+import { Route as SiteTransfersRouteImport } from './routes/_site/transfers'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as ApiTeamLogoRouteImport } from './routes/api/team-logo'
 import { Route as SiteFansIdRouteImport } from './routes/_site/fans.$id'
@@ -124,6 +125,11 @@ const SiteStudioRoute = SiteStudioRouteImport.update({
 const SiteTeamAdminRoute = SiteTeamAdminRouteImport.update({
   id: '/team-admin',
   path: '/team-admin',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteTransfersRoute = SiteTransfersRouteImport.update({
+  id: '/transfers',
+  path: '/transfers',
   getParentRoute: () => SiteRoute,
 } as any)
 const ApiHealthRoute = ApiHealthRouteImport.update({
@@ -249,6 +255,7 @@ export interface FileRoutesByFullPath {
   '/statistics': typeof SiteStatisticsRoute
   '/studio': typeof SiteStudioRoute
   '/team-admin': typeof SiteTeamAdminRoute
+  '/transfers': typeof SiteTransfersRoute
   '/api/health': typeof ApiHealthRoute
   '/api/team-logo': typeof ApiTeamLogoRoute
   '/fans/$id': typeof SiteFansIdRoute
@@ -285,6 +292,7 @@ export interface FileRoutesByTo {
   '/statistics': typeof SiteStatisticsRoute
   '/studio': typeof SiteStudioRoute
   '/team-admin': typeof SiteTeamAdminRoute
+  '/transfers': typeof SiteTransfersRoute
   '/api/health': typeof ApiHealthRoute
   '/api/team-logo': typeof ApiTeamLogoRoute
   '/': typeof SiteIndexRoute
@@ -325,6 +333,7 @@ export interface FileRoutesById {
   '/_site/statistics': typeof SiteStatisticsRoute
   '/_site/studio': typeof SiteStudioRoute
   '/_site/team-admin': typeof SiteTeamAdminRoute
+  '/_site/transfers': typeof SiteTransfersRoute
   '/api/health': typeof ApiHealthRoute
   '/api/team-logo': typeof ApiTeamLogoRoute
   '/_site/': typeof SiteIndexRoute
@@ -366,6 +375,7 @@ export interface FileRouteTypes {
     | '/statistics'
     | '/studio'
     | '/team-admin'
+    | '/transfers'
     | '/api/health'
     | '/api/team-logo'
     | '/fans/$id'
@@ -402,6 +412,7 @@ export interface FileRouteTypes {
     | '/statistics'
     | '/studio'
     | '/team-admin'
+    | '/transfers'
     | '/api/health'
     | '/api/team-logo'
     | '/'
@@ -441,6 +452,7 @@ export interface FileRouteTypes {
     | '/_site/statistics'
     | '/_site/studio'
     | '/_site/team-admin'
+    | '/_site/transfers'
     | '/api/health'
     | '/api/team-logo'
     | '/_site/'
@@ -585,6 +597,13 @@ declare module '@tanstack/react-router' {
       path: '/team-admin'
       fullPath: '/team-admin'
       preLoaderRoute: typeof SiteTeamAdminRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/transfers': {
+      id: '/_site/transfers'
+      path: '/transfers'
+      fullPath: '/transfers'
+      preLoaderRoute: typeof SiteTransfersRouteImport
       parentRoute: typeof SiteRoute
     }
     '/api/health': {
@@ -765,6 +784,7 @@ interface SiteRouteChildren {
   SiteStatisticsRoute: typeof SiteStatisticsRoute
   SiteStudioRoute: typeof SiteStudioRoute
   SiteTeamAdminRoute: typeof SiteTeamAdminRoute
+  SiteTransfersRoute: typeof SiteTransfersRoute
   SiteIndexRoute: typeof SiteIndexRoute
   SiteFansIdRoute: typeof SiteFansIdRoute
   SiteInviteTokenRoute: typeof SiteInviteTokenRoute
@@ -798,6 +818,7 @@ const SiteRouteChildren: SiteRouteChildren = {
   SiteStatisticsRoute: SiteStatisticsRoute,
   SiteStudioRoute: SiteStudioRoute,
   SiteTeamAdminRoute: SiteTeamAdminRoute,
+  SiteTransfersRoute: SiteTransfersRoute,
   SiteIndexRoute: SiteIndexRoute,
   SiteFansIdRoute: SiteFansIdRoute,
   SiteInviteTokenRoute: SiteInviteTokenRoute,
