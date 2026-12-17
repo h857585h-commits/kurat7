@@ -33,8 +33,7 @@ export const snapshotQuery = (authKey: string) => queryOptions({
       throw err;
     }
   },
-  // Keep the shared site snapshot warm across route changes; mutations explicitly invalidate it.
-  staleTime: 5 * 60_000,
-  gcTime: 30 * 60_000,
+  staleTime: 120_000, // keep the shared snapshot warm during navigation
+  gcTime: 5 * 60_000,
   refetchOnWindowFocus: false, // منع تجميد الصفحة عند الرجوع للمتصفح
 });

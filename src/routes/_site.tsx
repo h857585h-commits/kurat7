@@ -27,7 +27,9 @@ function Loading() {
 function SiteLayout() {
   const authKey = useAuthKey();
   const initial = Route.useLoaderData();
-  const { data } = useQuery({ ...snapshotQuery(authKey), initialData: authKey === "anon" ? initial : undefined, placeholderData: keepPreviousData });
+  // The server loader already fetched the request's personalized snapshot. Reuse it for
+  // the browser auth-key query too, rather than immediately fetching the full snapshot twice.
+  const { data } = useQuery({ ...snapshotQuery(authKey), initialData: initial, placeholderData: keepPreviousData });
   if (!data) return <Loading />;
   const b = (data.branding || {}) as Record<string, string>;
   const vars = [
