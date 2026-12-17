@@ -19,7 +19,9 @@ export function PosterPitch({ positions, data, teamId, width, height, large = fa
 export const Poster = forwardRef<HTMLDivElement, { data: Snapshot; target: ExportTarget; settings: PosterSettings; size: string }>(function Poster({ data, target, settings, size }, ref) {
   const brand = resolveBranding(data.branding);
   const height = posterHeight(size), story = size === 'story'; const classic = settings.template === 'classic'; const fg = classic ? '#193a2d' : '#f0f5ef', muted = classic ? '#6a7f71' : '#a3bcb1', { primary, secondary, background } = settings;
-  const match = data.matches.find(m => m.id === target.id); const tournament = data.tournaments.find(t => t.id === (target.kind === 'table' ? target.id : match?.tournamentId)) || data.tournaments[0];
+  const match = data.matches.find(m => m.id === target.id);
+  const isTournamentKind = ['table', 'fixtures', 'results', 'cards'].includes(target.kind);
+  const tournament = data.tournaments.find(t => t.id === (isTournamentKind ? target.id : match?.tournamentId)) || data.tournaments[0];
   const teams = data.teams.filter(t => tournament?.teamIds.includes(t.id)); const table = calculateTable(data.matches, teams.length ? teams : data.teams, tournament?.id, target.group);
   const home = data.teams.find(t => t.id === match?.homeId), away = data.teams.find(t => t.id === match?.awayId);
   const teamId = target.teamId || match?.homeId || data.teams[0]?.id; const team = data.teams.find(t => t.id === teamId); const lineup = data.lineups.find(l => l.matchId === target.id && l.teamId === teamId);
@@ -33,6 +35,131 @@ export const Poster = forwardRef<HTMLDivElement, { data: Snapshot; target: Expor
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: 23, borderBottom: `1px solid ${primary}35`, position: 'relative', flexShrink: 0 }}><div style={{ display: 'flex', alignItems: 'center', gap: 13 }}><PosterMark color={primary} size={35} /><strong style={{ fontSize: 28, fontWeight: 800 }}>{brand.siteName}</strong></div><span style={{ color: muted, fontSize: 20 }}>{brand.location}</span></div>
     <div style={{ flex: 1, position: 'relative', paddingBottom: 25, display: 'flex', flexDirection: 'column', justifyContent: target.kind === 'table' ? 'flex-start' : 'center' }}>
       {target.kind === 'table' && <>{title('جدول الترتيب', `${tournament?.name || 'دوري الأحياء'} • موسم ${tournament?.season || '2026'}`)}<div style={{ border: `1px solid ${primary}30`, borderRadius: 9, overflow: 'hidden', background: classic ? '#ffffff65' : '#071a202a' }}><div style={{ display: 'grid', gridTemplateColumns: settings.details ? '48px 1fr 60px 60px 60px 60px 60px 60px 66px 80px' : '60px 1fr 100px 100px 110px', background: primary + '19', color: primary, padding: '15px 13px', fontSize: 20, textAlign: 'center', fontWeight: 700 }}><span>#</span><span style={{ textAlign: 'right' }}>الفريق</span><span>لعب</span>{settings.details && <><span>فاز</span><span>تعادل</span><span>خسر</span><span>له</span><span>عليه</span></>}<span>الفارق</span><span>نقاط</span></div>{table.map((row, index) => { const t = data.teams.find(t => t.id === row.teamId); return <div key={row.teamId} style={{ display: 'grid', gridTemplateColumns: settings.details ? '48px 1fr 60px 60px 60px 60px 60px 60px 66px 80px' : '60px 1fr 100px 100px 110px', alignItems: 'center', height: rowHeight, padding: '0 13px', fontSize: rowHeight < 42 ? 19 : 24, textAlign: 'center', borderTop: `1px solid ${primary}14`, background: index < 3 ? primary + '09' : 'transparent' }}><span style={{ color: index < 3 ? primary : muted, fontWeight: 800 }}>{index + 1}</span><span style={{ display: 'flex', alignItems: 'center', gap: 12, textAlign: 'right', fontWeight: 700, whiteSpace: 'nowrap' }}><TeamCrest team={t} size={rowHeight < 42 ? 26 : 36} />{t?.name}</span><span>{row.played}</span>{settings.details && <><span>{row.won}</span><span>{row.drawn}</span><span>{row.lost}</span><span>{row.gf}</span><span>{row.ga}</span></>}<span dir="ltr" style={{ color: row.gd > 0 ? primary : muted }}>{row.gd > 0 ? '+' : ''}{row.gd}</span><strong style={{ color: primary, fontSize: rowHeight < 42 ? 23 : 29 }}>{row.points}</strong></div>; })}</div>{settings.details && <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 18, color: muted, marginTop: 22 }}><span>الفوز 3 نقاط · التعادل نقطة واحدة</span><span>تُحدّث الإحصاءات بعد اعتماد النتائج</span></div>}{story && <div style={{ textAlign: 'center', marginTop: 100 }}><Trophy size={95} color={secondary} strokeWidth={1} style={{ margin: '0 auto 25px' }} /><div style={{ fontSize: 40, fontWeight: 800 }}>كل الأحياء. شغف واحد.</div><div style={{ color: muted, fontSize: 24, marginTop: 10 }}>من قلب المنار… إلى منصات التتويج</div></div>}</>}
+
+      {target.kind === 'fixtures' && (() => {
+        const upMatches = data.matches
+          .filter(m => (!target.id || m.tournamentId === target.id) && m.status === 'scheduled')
+          .slice(0, story ? 7 : 5);
+        return (
+          <>
+            {title('جدول المواجهات القادمة', `${tournament?.name || 'دوري المنار'} • الجولات المرتقبة`)}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: story ? 24 : 14, flex: 1, justifyContent: 'center' }}>
+              {upMatches.length ? upMatches.map(m => {
+                const h = data.teams.find(t => t.id === m.homeId);
+                const a = data.teams.find(t => t.id === m.awayId);
+                return (
+                  <div key={m.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: story ? '24px 30px' : '16px 22px', border: `1px solid ${primary}30`, borderRadius: 12, background: classic ? '#ffffff70' : '#071a2035' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 14, width: '38%' }}>
+                      <TeamCrest team={h} size={story ? 65 : 48} />
+                      <strong style={{ fontSize: story ? 28 : 22, fontWeight: 800 }}>{h?.name}</strong>
+                    </div>
+                    <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
+                      <span style={{ background: primary + '20', color: primary, padding: '4px 14px', borderRadius: 20, fontSize: story ? 20 : 16, fontWeight: 800 }}>VS</span>
+                      <span style={{ fontSize: story ? 18 : 14, color: muted }}>{arabicTime(m.time)}</span>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 14, width: '38%', textAlign: 'left' }}>
+                      <strong style={{ fontSize: story ? 28 : 22, fontWeight: 800 }}>{a?.name}</strong>
+                      <TeamCrest team={a} size={story ? 65 : 48} />
+                    </div>
+                  </div>
+                );
+              }) : (
+                <div style={{ textAlign: 'center', color: muted, fontSize: 24, padding: 40 }}>لا توجد مباريات قادمة مجدولة حالياً.</div>
+              )}
+            </div>
+            {settings.details && (
+              <div style={{ textAlign: 'center', color: secondary, fontSize: 21, marginTop: 15 }}>
+                كونوا في الموعد لمؤازرة فرقكم الشعبية
+              </div>
+            )}
+          </>
+        );
+      })()}
+
+      {target.kind === 'results' && (() => {
+        const finMatches = data.matches
+          .filter(m => (!target.id || m.tournamentId === target.id) && m.status === 'finished')
+          .sort((a, b) => b.date.localeCompare(a.date))
+          .slice(0, story ? 7 : 5);
+        return (
+          <>
+            {title('نتائج المواجهات الأخيرة', `${tournament?.name || 'دوري المنار'} • الحصاد المعتمد`)}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: story ? 24 : 14, flex: 1, justifyContent: 'center' }}>
+              {finMatches.length ? finMatches.map(m => {
+                const h = data.teams.find(t => t.id === m.homeId);
+                const a = data.teams.find(t => t.id === m.awayId);
+                return (
+                  <div key={m.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: story ? '22px 28px' : '15px 20px', border: `1px solid ${primary}35`, borderRadius: 12, background: classic ? '#ffffff70' : '#071a2035' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 14, width: '36%' }}>
+                      <TeamCrest team={h} size={story ? 62 : 46} />
+                      <strong style={{ fontSize: story ? 26 : 21, fontWeight: 800 }}>{h?.name}</strong>
+                    </div>
+                    <div style={{ textAlign: 'center' }}>
+                      <strong dir="ltr" style={{ fontSize: story ? 42 : 32, fontWeight: 900, color: primary, letterSpacing: 2 }}>
+                        {m.awayScore} - {m.homeScore}
+                      </strong>
+                      <div style={{ fontSize: 13, color: muted, marginTop: 2 }}>انتهت</div>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 14, width: '36%' }}>
+                      <strong style={{ fontSize: story ? 26 : 21, fontWeight: 800 }}>{a?.name}</strong>
+                      <TeamCrest team={a} size={story ? 62 : 46} />
+                    </div>
+                  </div>
+                );
+              }) : (
+                <div style={{ textAlign: 'center', color: muted, fontSize: 24, padding: 40 }}>لا توجد نتائج مباريات منتهية مسجلة بعد.</div>
+              )}
+            </div>
+          </>
+        );
+      })()}
+
+      {target.kind === 'cards' && (() => {
+        const pStats = playerStats(data, target.id)
+          .filter(p => (p.yellow || 0) > 0 || (p.red || 0) > 0)
+          .sort((a, b) => ((b.red * 3) + b.yellow) - ((a.red * 3) + a.yellow))
+          .slice(0, story ? 10 : 7);
+        return (
+          <>
+            {title('سجل الانضباط والإنذارات', `${tournament?.name || 'دوري المنار'} • البطاقات الملونة`)}
+            <div style={{ border: `1px solid ${primary}30`, borderRadius: 10, overflow: 'hidden', background: classic ? '#ffffff65' : '#071a202a' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '50px 1fr 120px 120px 120px', background: primary + '18', color: primary, padding: '14px 16px', fontSize: 20, fontWeight: 800, textAlign: 'center' }}>
+                <span>#</span>
+                <span style={{ textAlign: 'right' }}>اللاعب والفريق</span>
+                <span>🟨 صفراء</span>
+                <span>🟥 حمراء</span>
+                <span>النقاط الجزائية</span>
+              </div>
+              {pStats.length ? pStats.map((p, i) => {
+                const tm = data.teams.find(t => t.id === p.teamId);
+                return (
+                  <div key={p.id} style={{ display: 'grid', gridTemplateColumns: '50px 1fr 120px 120px 120px', alignItems: 'center', padding: '12px 16px', fontSize: 21, borderTop: `1px solid ${primary}12`, textAlign: 'center' }}>
+                    <span style={{ color: i < 3 ? secondary : muted, fontWeight: 800 }}>{i + 1}</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, textAlign: 'right' }}>
+                      <TeamCrest team={tm} size={28} />
+                      <div>
+                        <strong style={{ display: 'block' }}>{p.name}</strong>
+                        <span style={{ fontSize: 14, color: muted }}>{tm?.name}</span>
+                      </div>
+                    </div>
+                    <span style={{ color: '#e9ce83', fontWeight: 800, fontSize: 24 }}>{p.yellow}</span>
+                    <span style={{ color: '#ff6b6b', fontWeight: 800, fontSize: 24 }}>{p.red}</span>
+                    <span style={{ color: primary, fontWeight: 800, fontSize: 22 }}>{(p.red * 3) + p.yellow}</span>
+                  </div>
+                );
+              }) : (
+                <div style={{ padding: 30, textAlign: 'center', color: muted, fontSize: 20 }}>لا توجد بطاقات مسجلة في هذه البطولة.</div>
+              )}
+            </div>
+            {settings.details && (
+              <div style={{ textAlign: 'center', fontSize: 17, color: muted, marginTop: 18 }}>
+                يتم احتساب نقطة للبطاقة الصفراء و3 نقاط للبطاقة الحمراء وفق لائحة العقوبات المعتمدة
+              </div>
+            )}
+          </>
+        );
+      })()}
+
       {target.kind === 'match' && match && <>{title('المواجهة تنتظر الجميع', `${tournament?.name || 'مباراة ودية'}${match.round ? ` • ${match.round}` : ''}`)}<div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-around', margin: story ? '45px 0 75px' : '13px 0 30px' }}><div style={{ display: 'flex', alignItems: 'center', flexDirection: 'column', gap: 20, width: 310 }}><TeamCrest team={home} size={story ? 245 : 205} /><strong style={{ fontSize: 46, fontWeight: 800 }}>{home?.name}</strong><span style={{ color: muted, fontSize: 22 }}>{home?.neighborhood}</span></div><div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}><span style={{ fontFamily: 'Cairo', fontSize: 66, fontWeight: 900, color: secondary, fontStyle: 'italic' }}>VS</span>{match.status !== 'scheduled' ? <strong dir="ltr" style={{ fontSize: 62, fontWeight: 900 }}>{match.awayScore} - {match.homeScore}</strong> : <span style={{ width: 45, height: 3, background: primary }} />}{match.status === 'live' && <span style={{ color: primary, fontSize: 23 }}>مباشر • الدقيقة {match.minute}</span>}{match.status === 'finished' && <span style={{ color: muted, fontSize: 21 }}>النتيجة النهائية</span>}</div><div style={{ display: 'flex', alignItems: 'center', flexDirection: 'column', gap: 20, width: 310 }}><TeamCrest team={away} size={story ? 245 : 205} /><strong style={{ fontSize: 46, fontWeight: 800 }}>{away?.name}</strong><span style={{ color: muted, fontSize: 22 }}>{away?.neighborhood}</span></div></div><div style={{ display: 'flex', justifyContent: 'center', gap: 40, padding: '25px 10px', borderTop: `1px solid ${primary}35`, borderBottom: `1px solid ${primary}35`, background: primary + '07', borderRadius: 7 }}><div style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: 26 }}><CalendarDays size={29} color={primary} />{arabicDate(match.date)}</div><div style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: 27 }}><Clock3 size={29} color={primary} />{arabicTime(match.time)}</div></div>{settings.details && <div style={{ display: 'flex', justifyContent: 'center', gap: 36, marginTop: 29, fontSize: 23, color: muted }}><span style={{ display: 'flex', alignItems: 'center', gap: 10 }}><MapPin size={25} color={secondary} />{match.stadium}</span>{match.referee && <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}><Flag size={25} color={secondary} />{match.referee}</span>}</div>}<div style={{ textAlign: 'center', color: secondary, fontSize: story ? 33 : 24, marginTop: story ? 100 : 34, fontWeight: 600 }}>الكرة إلنا. والملعب يجمعنا.</div></>}
       {target.kind === 'lineup' && <>{title(`تشكيلة ${team?.name || 'الفريق'}`, `${match ? `${home?.name} × ${away?.name}` : 'اختيارات المدرب'} • خطة ${lineup?.formation || '4-3-3'}`)}<div style={{ display: 'flex', justifyContent: 'center' }}><PosterPitch positions={lineup?.positions || []} data={data} teamId={teamId ?? 0} width={story ? 830 : 690} height={story ? 1120 : 570} large color={team?.color} /></div>{settings.details && match && <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 28, fontSize: 21, color: muted, marginTop: 20 }}><span>{arabicDate(match.date)}</span><span>{arabicTime(match.time)}</span><span>{match.stadium}</span></div>}</>}
       {target.kind === 'team' && team && <>
