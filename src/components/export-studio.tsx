@@ -5,7 +5,7 @@ import { useApp } from './context';
 import { resolveBranding } from '@/lib/brand';
 import { Modal, Spinner, FormField } from './ui';
 import { Poster, drawCanvasBranding, posterHeight, type PosterSettings } from './poster';
-export type ExportTarget = { kind: 'table' | 'match' | 'lineup' | 'player' | 'team' | 'report' | 'news' | 'fixtures' | 'results' | 'cards'; id?: number; teamId?: number; group?: string };
+export type ExportTarget = { kind: 'table' | 'match' | 'lineup' | 'player' | 'team' | 'report' | 'news' | 'fixtures' | 'results' | 'cards'; id?: number; teamId?: number; group?: string; round?: string };
 export const kindLabels = {
   table: 'جدول الترتيب',
   fixtures: 'جدول المواجهات القادمة',
@@ -60,7 +60,53 @@ export function ExportStudio({ target, onClose }: { target: ExportTarget; onClos
     } catch (e) { setError(e instanceof Error && !e.message.includes('fetch') ? e.message : 'تعذّر التصدير. جرّب مرة أخرى أو اختر صورة محلية للفريق.'); } finally { setBusy(false); }
   }
   async function share() { if (!lastBlob) return; const file = new File([lastBlob], `Alfuhud-design.${size === 'pdf' ? 'pdf' : 'png'}`, { type: lastBlob.type }); try { if (navigator.canShare?.({ files: [file] })) await navigator.share({ title: brand.siteName, text: brand.tagline, files: [file] }); else { const url = URL.createObjectURL(lastBlob); const a = document.createElement('a'); a.href = url; a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 10000); notify('تم تنزيل التصميم؛ يمكنك إرفاقه في واتساب أو فيسبوك'); } } catch (e) { if ((e as Error).name !== 'AbortError') notify('تعذّرت المشاركة. يمكنك رفع الملف المحفوظ مباشرة.', true); } }
-  return <Modal title={`${brand.studioName} · صمّمها على ذوقك`} onClose={onClose} wide><div className="studio-layout"><div className="studio-controls"><div className="studio-control-section"><h3><Layers size={16} />ماذا تريد أن تصمّم؟</h3><select className="input" aria-label="نوع التصميم" value={current.kind} onChange={e => changeKind(e.target.value as ExportTarget['kind'])}>{Object.entries(kindLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select>{['fixtures', 'results', 'cards'].includes(current.kind) ? <select className="input mt-2" aria-label="البطولة" value={current.id} onChange={e => { setCurrent({ ...current, id: Number(e.target.value) }); setDone(false); }}>{data.tournaments.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select> : current.kind === 'team' ? <select className="input mt-2" aria-label="الفريق" value={current.teamId ?? current.id} onChange={e => { const v = Number(e.target.value); setCurrent({ ...current, teamId: v, id: v }); setDone(false); }}>{data.teams.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select> : current.kind === 'news' ? <select className="input mt-2" aria-label="الخبر" value={current.id} onChange={e => { setCurrent({ ...current, id: Number(e.target.value) }); setDone(false); }}>{data.news.map(n => <option key={n.id} value={n.id}>{n.title}</option>)}</select> : current.kind === 'report' ? <select className="input mt-2" aria-label="المباراة للتقرير" value={current.id} onChange={e => { setCurrent({ ...current, id: Number(e.target.value) }); setDone(false); }}>{data.matches.filter(m => m.status === 'finished').map(m => <option key={m.id} value={m.id}>{data.teams.find(t => t.id === m.homeId)?.name} × {data.teams.find(t => t.id === m.awayId)?.name}</option>)}</select> : current.kind === 'table' ? <select className="input mt-2" aria-label="بطولة الجدول" value={current.id} onChange={e => { setCurrent({ ...current, id: Number(e.target.value), group: undefined }); setDone(false); }}>{data.tournaments.filter(t => t.format !== 'cup' && t.status !== 'archived').map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select> : current.kind === 'player' ? <select className="input mt-2" aria-label="اللاعب" value={current.id} onChange={e => { setCurrent({ ...current, id: Number(e.target.value) }); setDone(false); }}>{data.players.map(p => <option key={p.id} value={p.id}>{p.name} · {data.teams.find(t => t.id === p.teamId)?.name}</option>)}</select> : <select className="input mt-2" aria-label="المباراة" value={current.id} onChange={e => { const m = data.matches.find(m => m.id === Number(e.target.value)); setCurrent({ ...current, id: Number(e.target.value), teamId: m?.homeId }); setDone(false); }}>{data.matches.map(m => <option key={m.id} value={m.id}>{data.teams.find(t => t.id === m.homeId)?.name} × {data.teams.find(t => t.id === m.awayId)?.name}</option>)}</select>}{current.kind === 'lineup' && <select className="input mt-2" aria-label="فريق التشكيلة" value={current.teamId} onChange={e => { setCurrent({ ...current, teamId: Number(e.target.value) }); setDone(false); }}>{data.teams.filter(t => [selectedMatch?.homeId, selectedMatch?.awayId].includes(t.id)).map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select>}</div>
+  return <Modal title={`${brand.studioName} · صمّمها على ذوقك`} onClose={onClose} wide><div className="studio-layout"><div className="studio-controls"><div className="studio-control-section"><h3><Layers size={16} />ماذا تريد أن تصمّم؟</h3><select className="input" aria-label="نوع التصميم" value={current.kind} onChange={e => changeKind(e.target.value as ExportTarget['kind'])}>{Object.entries(kindLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select>{['fixtures', 'results', 'cards'].includes(current.kind) ? (
+    <>
+      <select
+        className="input mt-2"
+        aria-label="البطولة"
+        value={current.id}
+        onChange={e => {
+          setCurrent({ ...current, id: Number(e.target.value), round: undefined });
+          setDone(false);
+        }}
+      >
+        {data.tournaments.map(t => (
+          <option key={t.id} value={t.id}>{t.name}</option>
+        ))}
+      </select>
+
+      {['fixtures', 'results'].includes(current.kind) && (() => {
+        const tourneyRounds = Array.from(
+          new Set(
+            data.matches
+              .filter(m => (!current.id || m.tournamentId === current.id) && m.round)
+              .map(m => m.round)
+          )
+        );
+        if (!tourneyRounds.length) return null;
+        return (
+          <select
+            className="input mt-2"
+            aria-label="الجولة أو الدور"
+            value={current.round || 'all'}
+            onChange={e => {
+              setCurrent({
+                ...current,
+                round: e.target.value === 'all' ? undefined : e.target.value,
+              });
+              setDone(false);
+            }}
+          >
+            <option value="all">كل الجولات المتاحة</option>
+            {tourneyRounds.map(r => (
+              <option key={r} value={r}>{r}</option>
+            ))}
+          </select>
+        );
+      })()}
+    </>
+  ) : current.kind === 'team' ? <select className="input mt-2" aria-label="الفريق" value={current.teamId ?? current.id} onChange={e => { const v = Number(e.target.value); setCurrent({ ...current, teamId: v, id: v }); setDone(false); }}>{data.teams.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select> : current.kind === 'news' ? <select className="input mt-2" aria-label="الخبر" value={current.id} onChange={e => { setCurrent({ ...current, id: Number(e.target.value) }); setDone(false); }}>{data.news.map(n => <option key={n.id} value={n.id}>{n.title}</option>)}</select> : current.kind === 'report' ? <select className="input mt-2" aria-label="المباراة للتقرير" value={current.id} onChange={e => { setCurrent({ ...current, id: Number(e.target.value) }); setDone(false); }}>{data.matches.filter(m => m.status === 'finished').map(m => <option key={m.id} value={m.id}>{data.teams.find(t => t.id === m.homeId)?.name} × {data.teams.find(t => t.id === m.awayId)?.name}</option>)}</select> : current.kind === 'table' ? <select className="input mt-2" aria-label="بطولة الجدول" value={current.id} onChange={e => { setCurrent({ ...current, id: Number(e.target.value), group: undefined }); setDone(false); }}>{data.tournaments.filter(t => t.format !== 'cup' && t.status !== 'archived').map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select> : current.kind === 'player' ? <select className="input mt-2" aria-label="اللاعب" value={current.id} onChange={e => { setCurrent({ ...current, id: Number(e.target.value) }); setDone(false); }}>{data.players.map(p => <option key={p.id} value={p.id}>{p.name} · {data.teams.find(t => t.id === p.teamId)?.name}</option>)}</select> : <select className="input mt-2" aria-label="المباراة" value={current.id} onChange={e => { const m = data.matches.find(m => m.id === Number(e.target.value)); setCurrent({ ...current, id: Number(e.target.value), teamId: m?.homeId }); setDone(false); }}>{data.matches.map(m => <option key={m.id} value={m.id}>{data.teams.find(t => t.id === m.homeId)?.name} × {data.teams.find(t => t.id === m.awayId)?.name}</option>)}</select>}{current.kind === 'lineup' && <select className="input mt-2" aria-label="فريق التشكيلة" value={current.teamId} onChange={e => { setCurrent({ ...current, teamId: Number(e.target.value) }); setDone(false); }}>{data.teams.filter(t => [selectedMatch?.homeId, selectedMatch?.awayId].includes(t.id)).map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select>}</div>
       <div className="studio-control-section"><h3><Smartphone size={16} />المقاس المناسب لك</h3><div className="studio-sizes">{[{ id: 'post', label: 'منشور', sub: '1080 × 1080', icon: Image }, { id: 'story', label: 'قصة', sub: '1080 × 1920', icon: Smartphone }, { id: 'pdf', label: 'PDF · A4', sub: '210 × 297 مم', icon: FileText }].map(option => <button key={option.id} className={`size-option ${size === option.id ? 'active' : ''}`} onClick={() => { setSize(option.id); setDone(false); }}><span className={`size-shape ${option.id}`} /><strong>{option.label}</strong><span className="text-[8px] opacity-70" dir="ltr">{option.sub}</span></button>)}</div></div>
       <div className="studio-control-section"><h3><Palette size={16} />نمط التصميم</h3><div className="template-options">{[['modern', 'عصري'], ['classic', 'كلاسيكي'], ['dark', 'داكن']].map(([id, label]) => <button key={id} className={`template-option ${settings.template === id ? 'active' : ''}`} onClick={() => { setSettings({ ...themes[id], details: settings.details }); setDone(false); }}>{label}</button>)}</div></div>
       <div className="studio-control-section"><h3><SlidersHorizontal size={16} />الألوان والتفاصيل</h3><div className="grid grid-cols-3 gap-2">{[['background', 'الخلفية'], ['primary', 'الأساسي'], ['secondary', 'الثانوي']].map(([key, label]) => <label key={key} className="flex flex-col gap-1 text-[10px] muted"><span>{label}</span><input className="input !p-1 !h-9" type="color" value={String(settings[key as keyof PosterSettings])} onChange={e => update(key as keyof PosterSettings, e.target.value)} aria-label={`لون ${label}`} /></label>)}</div><label className="flex items-center gap-2 text-xs mt-3 cursor-pointer"><input type="checkbox" checked={settings.details} onChange={e => update('details', e.target.checked)} />إظهار التفاصيل والإحصاءات الإضافية</label></div>
