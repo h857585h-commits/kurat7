@@ -14,5 +14,5 @@ export function ThemeToggle() {
     document.documentElement.classList.toggle('theme-light', next);
     localSet('manar-theme', next ? 'light' : 'dark');
   }
-  return <button onClick={toggle} className="icon-btn theme-toggle" aria-label={light ? 'تحويل إلى الوضع الليلي' : 'تحويل إلى الوضع النهاري'} title={light ? 'الوضع الليلي' : 'الوضع النهاري'}>{light ? <Moon size={17} /> : <Sun size={17} />}</button>;
+  return <button type="button" onClick={toggle} className="icon-btn theme-toggle" aria-label={light ? 'تحويل إلى الوضع الليلي' : 'تحويل إلى الوضع النهاري'} aria-pressed={light} title={light ? 'الوضع الليلي' : 'الوضع النهاري'}>{light ? <Moon size={17} aria-hidden="true" /> : <Sun size={17} aria-hidden="true" />}</button>;
 }
