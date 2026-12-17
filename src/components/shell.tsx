@@ -24,6 +24,13 @@ const navigation = [
   { key: 'about', href: '/about', label: 'من نحن', icon: Heart },
 ];
 
+const mobileBottomNav = [
+  { key: 'matches', href: '/matches', label: 'المباريات', icon: CalendarDays },
+  { key: 'standings', href: '/standings', label: 'الترتيب', icon: ListOrdered },
+  { key: 'news', href: '/news', label: 'الأخبار', icon: Newspaper },
+  { key: 'statistics', href: '/statistics', label: 'الإحصاءات', icon: ChartNoAxesCombined },
+];
+
 export function Shell({ children }: { children: ReactNode }) {
   const { data, act, openExport, openLogin } = useApp();
   const pathname = usePathname();
@@ -66,6 +73,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const me = data.me;
   const isSuper = me?.role === 'super';
   const isTeam = me?.role === 'team';
+  const isHidden = (key: string) => !isSuper && data.labels?.[`hide_${key}`] === '1';
 
   const searchResults = search.trim().length > 1
     ? [
@@ -136,7 +144,7 @@ export function Shell({ children }: { children: ReactNode }) {
           </Link>
 
           <div className="sidebar-section-title">المنافسات والفرق</div>
-          {navigation.slice(0, 5).map(item => {
+          {navigation.slice(0, 5).filter(item => !isHidden(item.key)).map(item => {
             const Icon = item.icon;
             const active = pathname.startsWith(item.href);
             return (
@@ -152,7 +160,7 @@ export function Shell({ children }: { children: ReactNode }) {
           })}
 
           <div className="sidebar-section-title">المجتمع والجمهور</div>
-          {navigation.slice(5).map(item => {
+          {navigation.slice(5).filter(item => !isHidden(item.key)).map(item => {
             const Icon = item.icon;
             const active = pathname.startsWith(item.href);
             return (
@@ -345,22 +353,20 @@ export function Shell({ children }: { children: ReactNode }) {
 
         {/* شريط التنقل السفلي للهواتف */}
         <nav className="mobile-bottom-bar md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#102027]/95 backdrop-blur-md border-t border-[#26373f] flex items-center justify-around px-2 py-1.5 shadow-[0_-4px_20px_rgba(0,0,0,0.4)]" aria-label="التنقل السريع">
-          <Link href="/matches" className={`flex flex-col items-center gap-1 py-1 px-2.5 rounded-lg transition-colors ${pathname.startsWith('/matches') ? 'text-mint font-bold' : 'text-[#8ea4ad] hover:text-white'}`}>
-            <CalendarDays size={20} strokeWidth={pathname.startsWith('/matches') ? 2.4 : 1.7} />
-            <span className="text-[10px]">المباريات</span>
-          </Link>
-          <Link href="/standings" className={`flex flex-col items-center gap-1 py-1 px-2.5 rounded-lg transition-colors ${pathname.startsWith('/standings') ? 'text-mint font-bold' : 'text-[#8ea4ad] hover:text-white'}`}>
-            <ListOrdered size={20} strokeWidth={pathname.startsWith('/standings') ? 2.4 : 1.7} />
-            <span className="text-[10px]">الترتيب</span>
-          </Link>
-          <Link href="/news" className={`flex flex-col items-center gap-1 py-1 px-2.5 rounded-lg transition-colors ${pathname.startsWith('/news') ? 'text-mint font-bold' : 'text-[#8ea4ad] hover:text-white'}`}>
-            <Newspaper size={20} strokeWidth={pathname.startsWith('/news') ? 2.4 : 1.7} />
-            <span className="text-[10px]">الأخبار</span>
-          </Link>
-          <Link href="/statistics" className={`flex flex-col items-center gap-1 py-1 px-2.5 rounded-lg transition-colors ${pathname.startsWith('/statistics') ? 'text-mint font-bold' : 'text-[#8ea4ad] hover:text-white'}`}>
-            <ChartNoAxesCombined size={20} strokeWidth={pathname.startsWith('/statistics') ? 2.4 : 1.7} />
-            <span className="text-[10px]">الإحصاءات</span>
-          </Link>
+          {mobileBottomNav.filter(item => !isHidden(item.key)).map(item => {
+            const Icon = item.icon;
+            const active = pathname.startsWith(item.href);
+            return (
+              <Link
+                key={item.key}
+                href={item.href}
+                className={`flex flex-col items-center gap-1 py-1 px-2.5 rounded-lg transition-colors ${active ? 'text-mint font-bold' : 'text-[#8ea4ad] hover:text-white'}`}
+              >
+                <Icon size={20} strokeWidth={active ? 2.4 : 1.7} />
+                <span className="text-[10px]">{item.label}</span>
+              </Link>
+            );
+          })}
           <button onClick={() => setMobile(true)} className="flex flex-col items-center gap-1 py-1 px-2.5 rounded-lg text-[#8ea4ad] hover:text-white transition-colors" aria-label="المزيد من القوائم">
             <Menu size={20} strokeWidth={1.7} />
             <span className="text-[10px]">المزيد</span>
