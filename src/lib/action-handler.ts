@@ -253,13 +253,37 @@ export async function POST(req: NextRequest) {
       }
       case 'settings.save': {
         requireSuper();
-        const branding = (p.branding || {}) as Record<string, unknown>;
-        const moderation = (p.moderation || {}) as Record<string, unknown>;
         const [existing] = await db.select().from(s.siteSettings).limit(1);
+        const currentLabels = (existing?.labels || {}) as Record<string, string>;
+        const nextLabels: Record<string, string> = { ...currentLabels };
+
+        // تخزين التسميات ومفاتيح إخفاء التبويبات hide_key
+        for (const [k, v] of Object.entries(p)) {
+          if (k.startsWith('label_') || k.startsWith('hide_')) {
+            nextLabels[k] = typeof v === 'boolean' ? (v ? '1' : '0') : String(v ?? '');
+          }
+        }
+
+        const moderation = {
+          ...(existing?.moderation || {}),
+          ...(typeof p.moderatePosts === 'boolean' ? { posts: p.moderatePosts } : {}),
+          ...(typeof p.moderateStories === 'boolean' ? { stories: p.moderateStories } : {}),
+          ...(typeof p.moderateComments === 'boolean' ? { comments: p.moderateComments } : {}),
+          ...(typeof p.allowPosts === 'boolean' ? { allowPosts: p.allowPosts } : {}),
+          ...(typeof p.allowComments === 'boolean' ? { allowComments: p.allowComments } : {}),
+          ...(typeof p.allowSignup === 'boolean' ? { allowSignup: p.allowSignup } : {}),
+          ...(p.halfMinutes ? { halfMinutes: Number(p.halfMinutes) } : {}),
+        };
+
+        const privacy = {
+          ...(existing?.privacy || {}),
+          ...(p.followerLists ? { followerLists: p.followerLists as 'public' | 'logged' | 'self' } : {}),
+        };
+
         if (existing) {
-          await db.update(s.siteSettings).set({ branding, moderation }).where(eq(s.siteSettings.id, existing.id));
+          await db.update(s.siteSettings).set({ labels: nextLabels, moderation, privacy }).where(eq(s.siteSettings.id, existing.id));
         } else {
-          await db.insert(s.siteSettings).values({ branding, moderation });
+          await db.insert(s.siteSettings).values({ labels: nextLabels, moderation, privacy });
         }
         break;
       }
