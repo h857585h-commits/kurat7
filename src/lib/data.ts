@@ -144,8 +144,12 @@ const blankCore = (dbError: string): Snapshot => ({
  * can explain and fix the deployment while every page stays renderable.
  */
 const loadSnapshot = async (): Promise<Snapshot> => {
+  const startedAt = Date.now();
   try {
-    return { ...(await loadCore()), dbError: null };
+    const snapshot = { ...(await loadCore()), dbError: null };
+    const elapsedMs = Date.now() - startedAt;
+    if (elapsedMs >= 1_000) console.warn(`[performance] snapshot loaded in ${elapsedMs}ms`);
+    return snapshot;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     console.error('[manar] database unavailable:', message);

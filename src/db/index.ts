@@ -36,6 +36,7 @@ export function inlineParams(query: string, params: unknown[]) {
 const returnsRows = (q: string) => /^\s*(select|with|values)\b/i.test(q) || /\breturning\b/i.test(q);
 
 async function run(query: string, params: unknown[], method: 'all' | 'execute' | string) {
+  const startedAt = Date.now();
   const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
   const q = inlineParams(query, params).trim().replace(/;\s*$/, '');
   const mode: Mode = !returnsRows(query) ? 'none' : method === 'all' ? 'array' : 'object';
@@ -45,6 +46,11 @@ async function run(query: string, params: unknown[], method: 'all' | 'execute' |
     try {
       const { data, error } = await (supabaseAdmin.rpc as unknown as (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }>)('app_exec', { q, mode });
       if (error) throw new Error(error.message);
+      const elapsedMs = Date.now() - startedAt;
+      if (elapsedMs >= 750) {
+        const operation = q.match(/^([a-z]+)/i)?.[1]?.toLowerCase() || 'query';
+        console.warn(`[performance] slow database ${operation}: ${elapsedMs}ms`);
+      }
       return { rows: (data as unknown[]) ?? [] };
     } catch (err) {
       lastErr = err as Error;
