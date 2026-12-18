@@ -22,6 +22,7 @@ const knowledge = {
 describe('comprehensive quiz knowledge facts', () => {
   it('includes public team, player, match, tournament, archive, news, and poll details', () => {
     const facts = buildQuizKnowledge(knowledge, [{ subjectName: 'حيدر', subjectType: 'player', fromTeamName: 'النصر', toTeamName: 'المنار', effectiveDate: '2026-01-01' }]);
+    expect(facts.length).toBeLessThanOrEqual(14 * 3000 + 26);
     for (const detail of ['ملعب المنار', 'إنجازات: بطل الدوري', 'الارتباطات النشطة', 'الشباب', 'تمريرات حاسمة', 'كأس الأحياء', 'تقرير المباراة', 'التشكيلات المنشورة', 'بطل المنار', 'تفاصيل الخبر', 'لقطة النهائي', 'حيدر (لاعب): النصر إلى المنار', 'من نجم الجولة؟', 'موعد نهائي البطولة', 'حكم المنار']) {
       expect(facts).toContain(detail);
     }
