@@ -22,7 +22,9 @@ export const askQuizAssistant = createServerFn({ method: 'POST' })
     const { transferHistory } = await import('@/db/schema');
     const [snapshot, completedTransfers] = await Promise.all([
       getSnapshot(),
-      db.select({ subjectName: transferHistory.subjectName, subjectType: transferHistory.subjectType, fromTeamName: transferHistory.fromTeamName, toTeamName: transferHistory.toTeamName, effectiveDate: transferHistory.effectiveDate }).from(transferHistory),
+      // Some deployments may not have applied the transfer-history migration yet.
+      // Transfers are supplementary knowledge, so their absence must not break chat.
+      db.select({ subjectName: transferHistory.subjectName, subjectType: transferHistory.subjectType, fromTeamName: transferHistory.fromTeamName, toTeamName: transferHistory.toTeamName, effectiveDate: transferHistory.effectiveDate }).from(transferHistory).catch(() => []),
     ]);
     const knowledge = buildQuizKnowledge(snapshot, completedTransfers);
     const stream = await streamResponse({

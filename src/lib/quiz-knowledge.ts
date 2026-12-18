@@ -68,5 +68,9 @@ export function buildQuizKnowledge(data: QuizKnowledge, completedTransfers: { su
   sections.push(`الحكام والطاقم المنشور (${data.referees.length}):\n${data.referees.map(referee => `${clean(referee.name, 100)} | الصفة: ${clean(referee.officialStatus, 80)} | رقم الشارة: ${clean(referee.badgeNumber, 50) || 'غير مسجل'} | الفئة العمرية: ${referee.age ?? 'غير مسجلة'} | الدوري/المنافسة: ${clean(referee.leagueName, 120) || 'غير محدد'}`).join('\\n') || 'لا يوجد طاقم منشور.'}`);
   sections.push(`الإعلانات الرياضية النشطة: ${data.announcements.filter(item => item.active).map(item => clean(item.text, 650)).join('\n') || 'لا توجد إعلانات نشطة.'}`);
 
-  return sections.join('\n\n');
+  // Keep the prompt within a predictable size even when the platform contains a
+  // large archive or many long news reports. Truncate each topic independently
+  // so that later topics (such as polls and referees) are not dropped entirely.
+  const maxSectionLength = 3000;
+  return sections.map(section => section.slice(0, maxSectionLength)).join('\n\n');
 }
