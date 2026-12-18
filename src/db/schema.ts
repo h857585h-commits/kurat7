@@ -92,6 +92,17 @@ export const users = pgTable('users', {
   preferences: jsonb().$type<{ favoriteTeams: number[]; favoritePlayers: number[]; settings: Record<string, boolean | string> }>().notNull().default({ favoriteTeams: [], favoritePlayers: [], settings: {} }),
   createdAt: timestamp().notNull().defaultNow(),
 });
+export const playerSquads = pgTable('player_squads', {
+  id: integer().primaryKey().generatedByDefaultAsIdentity(),
+  playerId: integer().notNull().references(() => players.id, { onDelete: 'cascade' }),
+  teamId: integer().notNull().references(() => teams.id, { onDelete: 'cascade' }),
+  affiliationType: text().notNull(), // club | academy | selection
+  squadCategory: text().notNull(), // first | youth | junior
+  season: text().notNull(),
+  active: boolean().notNull().default(true),
+  createdBy: integer().references(() => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+}, t => [uniqueIndex('player_squad_season_category').on(t.playerId, t.teamId, t.squadCategory, t.season)]);
 export const sessions = pgTable('sessions', {
   id: integer().primaryKey().generatedByDefaultAsIdentity(), tokenHash: text().notNull().unique(), userId: integer().notNull().references(() => users.id, { onDelete: 'cascade' }),
   expiresAt: timestamp().notNull(),

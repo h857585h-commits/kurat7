@@ -8,6 +8,7 @@ import { playerRp } from '@/lib/rp';
 import { recentPlayerMatches, rpProgress } from '@/lib/player-card';
 import { arabicDate, positionLabels } from '@/lib/stats';
 import { copyText } from '@/lib/utils';
+import { PlayerAffiliations } from './player-affiliations';
 
 export function PlayerProfile({ id }: { id: number }) {
   const { data, openExport, openForm, remove, notify } = useApp();
@@ -214,6 +215,8 @@ export function PlayerProfile({ id }: { id: number }) {
               )}
             </div>
           </section>
+
+          <PlayerAffiliations playerId={id} primaryTeamId={player.teamId} />
 
           {/* محطات المسيرة */}
           <section className="panel p-5 space-y-3">

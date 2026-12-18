@@ -14,6 +14,7 @@ export type Season = typeof s.seasons.$inferSelect;
 export type NewsItem = typeof s.news.$inferSelect;
 export type Post = typeof s.posts.$inferSelect;
 export type Story = typeof s.stories.$inferSelect;
+export type PlayerSquad = typeof s.playerSquads.$inferSelect;
 export type Profile = { id: number; name: string; username: string; avatar: string; bio: string; socials: Record<string, string>; verified: boolean; role: string; teamId: number | null; showFollowers: boolean; createdAt: string; badge: string; badgeTeamId: number | null; permissions: Record<string, boolean>; verifiedAt: string | null; verifiedNote: string; verifiedByName: string | null };
 
 const teamsSafeSelect = () => db.select({
@@ -36,7 +37,7 @@ async function loadCore() {
     db.select().from(s.seasons).orderBy(desc(s.seasons.createdAt)), db.select().from(s.siteSettings).limit(1), getCurrentUser(),
   ]);
   const isSuper = me?.role === 'super';
-  const [postRows, interactionRows, storyRows, highlightRows, noteRows, followRows, requestRows, conversationRows, memberRows, messageRows, readRows, notificationRows, announcementRows, pinRows, typingRows] = await Promise.all([
+  const [postRows, interactionRows, storyRows, highlightRows, noteRows, followRows, requestRows, conversationRows, memberRows, messageRows, readRows, notificationRows, announcementRows, pinRows, typingRows, playerSquadRows] = await Promise.all([
     db.select().from(s.posts).orderBy(desc(s.posts.createdAt)), db.select().from(s.interactions),
     db.select().from(s.stories).orderBy(desc(s.stories.createdAt)), db.select().from(s.highlights).orderBy(desc(s.highlights.createdAt)),
     db.select().from(s.notes), db.select().from(s.follows), db.select().from(s.friendRequests),
@@ -45,6 +46,7 @@ async function loadCore() {
     me ? db.select().from(s.notifications).where(eq(s.notifications.userId, me.id)).orderBy(desc(s.notifications.createdAt)).limit(isSuper ? 200 : 80) : Promise.resolve([] as (typeof s.notifications.$inferSelect)[]),
     db.select().from(s.announcements),
     db.select().from(s.pinnedMessages), db.select().from(s.typingSignals).where(sql`${s.typingSignals.at} > now() - interval '8 seconds'`),
+    db.select().from(s.playerSquads).catch(error => { console.warn('[manar] player squad links are unavailable; apply the multi-squad migration:', error instanceof Error ? error.message : String(error)); return []; }),
   ]);
   const now = Date.now();
   const settings = settingsRow[0];
@@ -100,7 +102,7 @@ async function loadCore() {
   followRows.forEach(f => { (followersOf[f.followingId] ||= []).push(f.followerId); if (f.followerId === me?.id) followingOf.push(f.followingId); });
 
   return {
-    teams, players, tournaments, matches, events, lineups, news, gallery,
+    teams, players, playerSquads: playerSquadRows.filter(link => teams.some(team => team.id === link.teamId && (team.approved || isSuper))), tournaments, matches, events, lineups, news, gallery,
     comments: comments.filter(c => c.status === 'approved' || (me && (me.id === c.userId || isSuper))),
     polls, pollVotes: pollVotes.map(({ pollId, optionId }) => ({ pollId, optionId })), motmVotes: motmVotes.map(({ matchId, playerId }) => ({ matchId, playerId })),
     referees: referees.map(r => ({ ...r, phone: isSuper || r.userId === me?.id ? r.phone : '' })), careers,
@@ -128,7 +130,7 @@ type Core = Awaited<ReturnType<typeof loadCore>>;
 export type Snapshot = Core & { dbError: string | null };
 
 const blankCore = (dbError: string): Snapshot => ({
-  teams: [], players: [], tournaments: [], matches: [], events: [], lineups: [], news: [], gallery: [], comments: [],
+  teams: [], players: [], playerSquads: [], tournaments: [], matches: [], events: [], lineups: [], news: [], gallery: [], comments: [],
   polls: [], pollVotes: [], motmVotes: [], referees: [], careers: [], users: [], invites: [], seasons: [],
   social: {}, labels: {}, moderation: { posts: false, stories: false, comments: true }, privacy: { followerLists: 'logged' },
   posts: [], interactions: [], stories: [], highlights: [], notes: [], follows: [], requests: [],

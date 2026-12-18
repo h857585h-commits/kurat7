@@ -5,6 +5,7 @@ import { useApp } from './context';
 import { Modal, FormField, Spinner, TeamCrest } from './ui';
 import { todayKey, compressImage, formatFileSize } from '@/lib/utils';
 import { positionLabels } from '@/lib/stats';
+import { playersForSquad } from '@/lib/player-squads';
 export type FormState = { type: string; initial: Record<string, unknown> };
 const titles: Record<string, string> = {
   playersBulk: 'إضافة قائمة لاعبين (نص أو ملف)',
@@ -48,7 +49,7 @@ function ImageUpload({ value, onChange, name = 'photo' }: { value: string; onCha
 export function EntityForm({ state, onClose }: { state: FormState; onClose: () => void }) {
   const { data, act, notify } = useApp(); const { type, initial } = state; const me = data.me; const isSuper = me?.role === 'super';
   const defaults: Record<string, unknown> = { founded: 2020, color: '#78dfab', awayColor: '#ffffff', emblem: 'shield', approved: true, age: 22, number: 10, position: 'MID', officialStatus: 'official', leagueName: 'دوري كرة المنار', teamId: me?.teamId || data.teams[0]?.id, homeId: data.teams[0]?.id, awayId: data.teams[1]?.id, date: todayKey(), time: '19:30', stadium: data.teams.find(t => t.id === me?.teamId)?.stadium || 'ملعب المنار الشعبي', status: 'scheduled', homeScore: 0, awayScore: 0, minute: 0, format: 'league', season: '2026', startDate: todayKey(), category: 'أخبار الفرق', image: '/images/stadium.jpg', type: 'image', active: true, fromYear: 2023, ...initial };
-  if (type === 'event') { const em = data.matches.find(m => m.id === Number(initial.matchId)); const tId = Number(initial.teamId || em?.homeId); Object.assign(defaults, { type: ['goal', 'yellow', 'red', 'own-goal', 'sub'].includes(String(initial.type)) ? initial.type : 'goal', teamId: tId, playerId: initial.playerId ?? data.players.find(p => p.teamId === tId)?.id, minute: initial.minute || 1, assistId: '' }); }
+  if (type === 'event') { const em = data.matches.find(m => m.id === Number(initial.matchId)); const tId = Number(initial.teamId || em?.homeId); Object.assign(defaults, { type: ['goal', 'yellow', 'red', 'own-goal', 'sub'].includes(String(initial.type)) ? initial.type : 'goal', teamId: tId, playerId: initial.playerId ?? playersForSquad(data, tId)[0]?.id, minute: initial.minute || 1, assistId: '' }); }
   const [values, setValues] = useState(defaults); const [busy, setBusy] = useState(false); const [error, setError] = useState('');
   const v = (key: string) => values[key] === undefined || values[key] === null ? '' : String(values[key]);
   const set = (key: string, value: unknown) => setValues(old => ({ ...old, [key]: value }));
@@ -109,21 +110,21 @@ export function EntityForm({ state, onClose }: { state: FormState; onClose: () =
   const appointment = (key: string, label: string, kind: string) => <><label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={!v(key)} onChange={e => set(key, e.target.checked ? '' : key === 'time' ? '14:00' : todayKey())} />{key === 'time' ? 'وقت غير محدد' : 'تاريخ غير محدد'}</label>{field(key, label, kind, { disabled: !v(key), required: !!v(key) })}</>;
   if (type === 'match') content = <>{select('homeId', 'الفريق الأول', teamOptions)}{select('awayId', 'الفريق الثاني', teamOptions)}{appointment('date', 'تاريخ المباراة', 'date')}{appointment('time', 'وقت البداية', 'time')}{field('stadium', 'الملعب', 'text', { required: true })}{select('tournamentId', 'البطولة', [{ value: '', label: 'مباراة ودية' }, ...data.tournaments.map(t => ({ value: t.id, label: t.name }))])}{select('refereeId', 'حكم المباراة', [{ value: '', label: 'يُحدد لاحقاً' }, ...data.referees.map(r => ({ value: r.id, label: `${r.name}${r.userId ? ' · رسمي معتمد' : ''}` }))])}{field('round', 'الجولة / الدور', 'text', { placeholder: 'الجولة الأولى' })}{area('report', 'تقرير المباراة', 3)}</>;
   if (type === 'score') {
-    const match = data.matches.find(m => m.id === Number(initial.id)); const tournament = data.tournaments.find(t => t.id === match?.tournamentId); const knockout = tournament && tournament.format !== 'league' && match?.stage !== 'group'; const matchPlayers = data.players.filter(p => p.teamId === match?.homeId || p.teamId === match?.awayId);
+    const match = data.matches.find(m => m.id === Number(initial.id)); const tournament = data.tournaments.find(t => t.id === match?.tournamentId); const knockout = tournament && tournament.format !== 'league' && match?.stage !== 'group'; const matchPlayers = [...new Map([...(match ? playersForSquad(data, match.homeId) : []), ...(match ? playersForSquad(data, match.awayId) : [])].map(player => [player.id, player])).values()];
     content = <><div className="full flex items-center justify-center gap-5 mb-2"><TeamCrest team={data.teams.find(t => t.id === match?.homeId)} size={48} /><strong>{match?.homeScore} - {match?.awayScore}</strong><TeamCrest team={data.teams.find(t => t.id === match?.awayId)} size={48} /></div>{field('homeScore', 'أهداف الفريق الأول', 'number', { min: 0, max: 99, required: true })}{field('awayScore', 'أهداف الفريق الثاني', 'number', { min: 0, max: 99, required: true })}{select('status', 'حالة المباراة', [{ value: 'scheduled', label: 'لم تبدأ' }, { value: 'live', label: 'مباشر الآن' }, { value: 'finished', label: 'انتهت المباراة' }], value => set('status', value))}{field('minute', 'دقيقة المباراة', 'number', { min: 0, max: 120, required: true })}{select('motmPlayerId', 'نجم المباراة (اختيار الرابطة)', [{ value: '', label: 'لم يُحدد بعد' }, ...matchPlayers.map(p => ({ value: p.id, label: `${p.name} (${data.teams.find(t => t.id === p.teamId)?.name || ''})` }))])}{knockout && v('status') === 'finished' && <><div className="full flex items-center gap-2 text-xs gold"><Info size={16} />في أدوار خروج المغلوب، تُحسم نتيجة التعادل بركلات الترجيح.</div>{field('penaltyHome', 'ترجيح الفريق الأول', 'number', { min: 0, max: 30 })}{field('penaltyAway', 'ترجيح الفريق الثاني', 'number', { min: 0, max: 30 })}</>}{area('report', 'تقرير المباراة النهائي', 4)}<p className="full text-xs muted">تأكيد النتيجة ينهي المباراة ويحدّث الترتيب ومسيرة الفائز في الكأس تلقائياً.</p></>;
   }
   if (type === 'event') {
     const match = data.matches.find(m => m.id === Number(initial.matchId));
     const teams = data.teams.filter(t => [match?.homeId, match?.awayId].includes(t.id));
     const teamId = Number(values.teamId || match?.homeId);
-    const players = data.players.filter(p => p.teamId === teamId);
+    const players = playersForSquad(data, teamId);
     const isSub = v('type') === 'sub';
     const isGoal = v('type') === 'goal';
 
     content = (
       <>
         {select('teamId', 'الفريق', teams.map(t => ({ value: t.id, label: t.name })), value => {
-          const p = data.players.find(p => p.teamId === Number(value));
+          const p = playersForSquad(data, Number(value))[0];
           set('playerId', p?.id);
           set('assistId', '');
         })}
