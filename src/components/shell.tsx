@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from '@/lib/next-shims/link';
 import { usePathname, useRouter } from '@/lib/next-shims/navigation';
-import { House, CalendarDays, Shield, Trophy, ListOrdered, ChartNoAxesCombined, Newspaper, Palette, LayoutDashboard, Search, Bell, ArrowLeftRight, ChevronLeft, MapPin, Menu, X, ArrowLeft, LogOut, UserRound, Vote, Sparkles, Clock3, Archive, Heart, Users, ShieldCheck, MessagesSquare, Send, WifiOff } from 'lucide-react';
+import { House, CalendarDays, Shield, Trophy, ListOrdered, ChartNoAxesCombined, Newspaper, Palette, LayoutDashboard, Search, Bell, ArrowLeftRight, ChevronLeft, MapPin, Menu, X, ArrowLeft, LogOut, UserRound, Vote, Sparkles, Clock3, Archive, Heart, Users, ShieldCheck, MessagesSquare, Send, WifiOff, Brain } from 'lucide-react';
 import { useApp } from './context';
 import { ThemeToggle } from './theme-toggle';
 import { TeamCrest } from './ui';
@@ -17,6 +17,7 @@ const navigation = [
   { key: 'tournaments', href: '/tournaments', label: 'البطولات', icon: Trophy },
   { key: 'standings', href: '/standings', label: 'جدول الترتيب', icon: ListOrdered },
   { key: 'statistics', href: '/statistics', label: 'الإحصاءات', icon: ChartNoAxesCombined },
+  { key: 'quiz', href: '/quiz', label: 'مسابقة المعلومات', icon: Brain },
   { key: 'news', href: '/news', label: 'الأخبار', icon: Newspaper },
   { key: 'notifications', href: '/notifications', label: 'الإشعارات', icon: Bell },
   { key: 'polls', href: '/polls', label: 'استفتاءات الجماهير', icon: Vote },
@@ -32,6 +33,7 @@ const mobileBottomNav = [
   { key: 'standings', href: '/standings', label: 'الترتيب', icon: ListOrdered },
   { key: 'news', href: '/news', label: 'الأخبار', icon: Newspaper },
   { key: 'statistics', href: '/statistics', label: 'الإحصاءات', icon: ChartNoAxesCombined },
+  { key: 'quiz', href: '/quiz', label: 'المسابقة', icon: Brain },
 ];
 
 export function Shell({ children }: { children: ReactNode }) {

@@ -19,6 +19,7 @@ import { Route as SiteNotificationsRouteImport } from './routes/_site/notificati
 import { Route as SitePeopleRouteImport } from './routes/_site/people'
 import { Route as SitePollsRouteImport } from './routes/_site/polls'
 import { Route as SiteProfileRouteImport } from './routes/_site/profile'
+import { Route as SiteQuizRouteImport } from './routes/_site/quiz'
 import { Route as SiteSetupRouteImport } from './routes/_site/setup'
 import { Route as SiteStaffRouteImport } from './routes/_site/staff'
 import { Route as SiteStandingsRouteImport } from './routes/_site/standings'
@@ -95,6 +96,11 @@ const SitePollsRoute = SitePollsRouteImport.update({
 const SiteProfileRoute = SiteProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteQuizRoute = SiteQuizRouteImport.update({
+  id: '/quiz',
+  path: '/quiz',
   getParentRoute: () => SiteRoute,
 } as any)
 const SiteSetupRoute = SiteSetupRouteImport.update({
@@ -249,6 +255,7 @@ export interface FileRoutesByFullPath {
   '/people': typeof SitePeopleRoute
   '/polls': typeof SitePollsRoute
   '/profile': typeof SiteProfileRoute
+  '/quiz': typeof SiteQuizRoute
   '/setup': typeof SiteSetupRoute
   '/staff': typeof SiteStaffRouteWithChildren
   '/standings': typeof SiteStandingsRoute
@@ -287,6 +294,7 @@ export interface FileRoutesByTo {
   '/people': typeof SitePeopleRoute
   '/polls': typeof SitePollsRoute
   '/profile': typeof SiteProfileRoute
+  '/quiz': typeof SiteQuizRoute
   '/setup': typeof SiteSetupRoute
   '/standings': typeof SiteStandingsRoute
   '/statistics': typeof SiteStatisticsRoute
@@ -327,6 +335,7 @@ export interface FileRoutesById {
   '/_site/people': typeof SitePeopleRoute
   '/_site/polls': typeof SitePollsRoute
   '/_site/profile': typeof SiteProfileRoute
+  '/_site/quiz': typeof SiteQuizRoute
   '/_site/setup': typeof SiteSetupRoute
   '/_site/staff': typeof SiteStaffRouteWithChildren
   '/_site/standings': typeof SiteStandingsRoute
@@ -369,6 +378,7 @@ export interface FileRouteTypes {
     | '/people'
     | '/polls'
     | '/profile'
+    | '/quiz'
     | '/setup'
     | '/staff'
     | '/standings'
@@ -407,6 +417,7 @@ export interface FileRouteTypes {
     | '/people'
     | '/polls'
     | '/profile'
+    | '/quiz'
     | '/setup'
     | '/standings'
     | '/statistics'
@@ -446,6 +457,7 @@ export interface FileRouteTypes {
     | '/_site/people'
     | '/_site/polls'
     | '/_site/profile'
+    | '/_site/quiz'
     | '/_site/setup'
     | '/_site/staff'
     | '/_site/standings'
@@ -555,6 +567,13 @@ declare module '@tanstack/react-router' {
       path: '/profile'
       fullPath: '/profile'
       preLoaderRoute: typeof SiteProfileRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/quiz': {
+      id: '/_site/quiz'
+      path: '/quiz'
+      fullPath: '/quiz'
+      preLoaderRoute: typeof SiteQuizRouteImport
       parentRoute: typeof SiteRoute
     }
     '/_site/setup': {
@@ -778,6 +797,7 @@ interface SiteRouteChildren {
   SitePeopleRoute: typeof SitePeopleRoute
   SitePollsRoute: typeof SitePollsRoute
   SiteProfileRoute: typeof SiteProfileRoute
+  SiteQuizRoute: typeof SiteQuizRoute
   SiteSetupRoute: typeof SiteSetupRoute
   SiteStaffRoute: typeof SiteStaffRouteWithChildren
   SiteStandingsRoute: typeof SiteStandingsRoute
@@ -812,6 +832,7 @@ const SiteRouteChildren: SiteRouteChildren = {
   SitePeopleRoute: SitePeopleRoute,
   SitePollsRoute: SitePollsRoute,
   SiteProfileRoute: SiteProfileRoute,
+  SiteQuizRoute: SiteQuizRoute,
   SiteSetupRoute: SiteSetupRoute,
   SiteStaffRoute: SiteStaffRouteWithChildren,
   SiteStandingsRoute: SiteStandingsRoute,
