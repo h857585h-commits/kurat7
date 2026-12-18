@@ -17,7 +17,7 @@ export function QuizView() {
   const [questionIndex, setQuestionIndex] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
   const [score, setScore] = useState(0);
-  const [chat, setChat] = useState<ChatMessage[]>([{ role: 'assistant', content: 'هلا بيك! آني مساعد المسابقة. اسألني عن الفرق والنتائج والهدافين، أو خلّ نسولف بمعلومة كروية ⚽' }]);
+  const [chat, setChat] = useState<ChatMessage[]>([{ role: 'assistant', content: 'هلا بيك! آني مساعد المسابقة. اسألني عن الفرق واللاعبين والبطولات والنتائج والتشكيلات والأرشيف والأخبار والانتقالات المكتملة. أجاوبك من المعلومات المسجلة بالموقع وباللهجة العراقية ⚽' }]);
   const [prompt, setPrompt] = useState('');
   const [sending, setSending] = useState(false);
   const [activeTab, setActiveTab] = useState<'quiz' | 'assistant'>('quiz');
@@ -27,6 +27,9 @@ export function QuizView() {
   const complete = questionIndex >= round.length;
 
   useEffect(() => { chatEnd.current?.scrollIntoView?.({ behavior: 'smooth', block: 'end' }); }, [chat, sending]);
+  useEffect(() => {
+    if (questionIndex === 0 && !selected) setRound(questions.slice(0, Math.min(8, questions.length)));
+  }, [questions, questionIndex, selected]);
 
   function choose(option: string) {
     if (selected || !current) return;

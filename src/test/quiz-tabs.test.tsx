@@ -15,6 +15,8 @@ mockData.events = [];
 mockData.lineups = [];
 mockData.playerSquads = [];
 mockData.tournaments = [];
+mockData.careers = [];
+mockData.seasons = [];
 
 describe('quiz section tabs', () => {
   it('switches between quiz and assistant without mixing their panels', () => {

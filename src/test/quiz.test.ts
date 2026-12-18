@@ -2,13 +2,13 @@ import { describe, expect, it } from 'vitest';
 import type { Snapshot } from '@/lib/data';
 import { buildQuiz } from '@/lib/quiz';
 
-const emptyData = { teams: [], players: [], matches: [], events: [], lineups: [], playerSquads: [], tournaments: [] } as unknown as Pick<Snapshot, 'teams' | 'players' | 'matches' | 'events' | 'lineups' | 'playerSquads' | 'tournaments'>;
+const emptyData = { teams: [], players: [], matches: [], events: [], lineups: [], playerSquads: [], tournaments: [], careers: [], seasons: [], news: [], referees: [] } as unknown as Pick<Snapshot, 'teams' | 'players' | 'matches' | 'events' | 'lineups' | 'playerSquads' | 'tournaments' | 'careers' | 'seasons' | 'news' | 'referees'>;
 
 describe('dynamic football quiz', () => {
   it('creates match questions from current finished results', () => {
     const data = {
       ...emptyData,
-      teams: [{ id: 1, name: 'المنار' }, { id: 2, name: 'النصر' }],
+      teams: [{ id: 1, name: 'المنار', approved: true }, { id: 2, name: 'النصر', approved: true }],
       matches: [{ id: 10, homeId: 1, awayId: 2, homeScore: 3, awayScore: 1, status: 'finished' }],
     } as typeof emptyData;
     const questions = buildQuiz(data);
