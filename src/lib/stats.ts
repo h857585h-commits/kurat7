@@ -61,7 +61,7 @@ export type PlayerStats = Player & {
 };
 
 export function playerStats(
-  data: Pick<Snapshot, 'players' | 'events' | 'matches' | 'lineups'>,
+  data: Pick<Snapshot, 'players' | 'playerSquads' | 'events' | 'matches' | 'lineups'>,
   tournamentId?: number
 ): PlayerStats[] {
   const matches = data.matches.filter(m => m.status === 'finished' && (!tournamentId || m.tournamentId === tournamentId));
@@ -69,31 +69,24 @@ export function playerStats(
 
   return data.players.map(p => {
     const pName = p.name.trim();
-    // مطابقة الحدث برقم اللاعب أو باسمه المسجل وفريقه
+    const teamIds = new Set([p.teamId, ...data.playerSquads.filter(link => link.playerId === p.id && link.active).map(link => link.teamId)].filter((id): id is number => id !== null));
     const isMyEvent = (e: (typeof data.events)[number]) =>
-      (e.playerId === p.id || (!e.playerId && e.teamId === p.teamId && e.recordedName?.trim() === pName)) &&
-      ids.has(e.matchId);
-
+      (teamIds.has(e.teamId) && (e.playerId === p.id || (!e.playerId && e.recordedName?.trim() === pName))) && ids.has(e.matchId);
     const events = data.events.filter(isMyEvent);
-    const appearances = data.lineups.filter(
-      l => l.teamId === p.teamId && ids.has(l.matchId) && l.positions.some(pos => pos.playerId === p.id)
-    );
+    const appearances = data.lineups.filter(l => ids.has(l.matchId) && l.positions.some(pos => pos.playerId === p.id));
     const eventAppearances = new Set(events.map(e => e.matchId));
     appearances.forEach(l => eventAppearances.add(l.matchId));
 
-    const cleanSheets = appearances.filter(l => {
-      const m = matches.find(m => m.id === l.matchId)!;
-      return ['GK', 'DEF'].includes(p.position) && (m.homeId === p.teamId ? m.awayScore : m.homeScore) === 0;
+    const cleanSheets = appearances.filter(lineup => {
+      const match = matches.find(item => item.id === lineup.matchId);
+      if (!match || !['GK', 'DEF'].includes(p.position)) return false;
+      return lineup.teamId === match.homeId ? match.awayScore === 0 : lineup.teamId === match.awayId && match.homeScore === 0;
     }).length;
 
     return {
       ...p,
       goals: events.filter(e => e.type === 'goal').length,
-      assists: data.events.filter(
-        e =>
-          (e.assistId === p.id || (!e.assistId && e.teamId === p.teamId && e.recordedName?.trim() === pName)) &&
-          ids.has(e.matchId)
-      ).length,
+      assists: data.events.filter(e => (e.assistId === p.id && teamIds.has(e.teamId) || (!e.assistId && teamIds.has(e.teamId) && e.recordedName?.trim() === pName)) && ids.has(e.matchId)).length,
       yellow: events.filter(e => e.type === 'yellow').length,
       red: events.filter(e => e.type === 'red').length,
       played: eventAppearances.size,

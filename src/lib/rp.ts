@@ -33,7 +33,7 @@ export function rpTier(points: number): RpTier {
 }
 
 export function playerRp(
-  data: Pick<Snapshot, 'players' | 'events' | 'matches' | 'lineups'>,
+  data: Pick<Snapshot, 'players' | 'playerSquads' | 'events' | 'matches' | 'lineups'>,
   tournamentId?: number
 ): PlayerRp[] {
   const matches = data.matches.filter(m => m.status === 'finished' && (!tournamentId || m.tournamentId === tournamentId));
@@ -42,24 +42,31 @@ export function playerRp(
   const rows = playerStats(data, tournamentId)
     .map(p => {
       const pName = p.name.trim();
+      const teamIds = new Set([p.teamId, ...data.playerSquads.filter(link => link.playerId === p.id && link.active).map(link => link.teamId)].filter((id): id is number => id !== null));
       const isMyEvent = (e: (typeof data.events)[number]) =>
-        (e.playerId === p.id || (!e.playerId && e.teamId === p.teamId && e.recordedName?.trim() === pName)) &&
-        byId.has(e.matchId);
-
+        teamIds.has(e.teamId) && (e.playerId === p.id || (!e.playerId && e.recordedName?.trim() === pName)) && byId.has(e.matchId);
       const mine = data.events.filter(isMyEvent);
       const appeared = new Set(mine.map(e => e.matchId));
-
-      data.lineups.forEach(l => {
-        if (l.teamId === p.teamId && byId.has(l.matchId) && l.positions.some(pos => pos.playerId === p.id)) {
-          appeared.add(l.matchId);
+      const teamsInMatch = new Map<number, Set<number>>();
+      mine.forEach(event => {
+        const teams = teamsInMatch.get(event.matchId) ?? new Set<number>();
+        teams.add(event.teamId);
+        teamsInMatch.set(event.matchId, teams);
+      });
+      data.lineups.forEach(lineup => {
+        if (byId.has(lineup.matchId) && lineup.positions.some(pos => pos.playerId === p.id)) {
+          appeared.add(lineup.matchId);
+          const teams = teamsInMatch.get(lineup.matchId) ?? new Set<number>();
+          teams.add(lineup.teamId);
+          teamsInMatch.set(lineup.matchId, teams);
         }
       });
-
       const wins = [...appeared].filter(id => {
-        const m = byId.get(id)!;
-        const gf = m.homeId === p.teamId ? m.homeScore : m.awayScore;
-        const ga = m.homeId === p.teamId ? m.awayScore : m.homeScore;
-        return (m.homeId === p.teamId || m.awayId === p.teamId) && gf > ga;
+        const match = byId.get(id)!;
+        return [...(teamsInMatch.get(id) || [])].some(teamId =>
+          (teamId === match.homeId && match.homeScore > match.awayScore) ||
+          (teamId === match.awayId && match.awayScore > match.homeScore)
+        );
       }).length;
 
       const motm = matches.filter(m => m.motmPlayerId === p.id).length;

@@ -5,6 +5,7 @@ import { useApp } from './context';
 import { TeamCrest, Spinner } from './ui';
 import { positionLabels } from '@/lib/stats';
 import type { Lineup } from '@/lib/data';
+import { playersForSquad } from '@/lib/player-squads';
 
 const formations: Record<string, number[]> = {
   '4-3-3': [4, 3, 3],
@@ -47,7 +48,7 @@ export function LineupBuilder({ matchId, teamId }: { matchId: number; teamId: nu
   const pitchRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{ id: number; x: number; y: number; moved: boolean } | null>(null);
 
-  const players = data.players.filter(p => p.teamId === teamId);
+  const players = playersForSquad(data, teamId);
   const coords = formationPositions(formation);
   const visible = editing ? positions : saved?.published ? saved.positions : [];
   const canShowPitch = editing || saved?.published;

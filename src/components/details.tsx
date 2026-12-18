@@ -13,6 +13,7 @@ import { Comments, ViewCounter } from './engagement';
 import { LineupBuilder } from './lineup';
 import { PlayerProfile } from './player-profile';
 import { calculateTable, positionLabels, arabicDate, arabicTime } from '@/lib/stats';
+import { playersForSquad } from '@/lib/player-squads';
 import { MatchClock } from './times';
 
 function PlayerAvatar({ name, photo, className = '' }: { name: string; photo?: string; className?: string }) {
@@ -128,7 +129,8 @@ export function TeamDetail({ id }: { id: number }) {
   const [photo, setPhoto] = useState<{ url: string; caption: string } | null>(null);
   const canEdit = data.me?.role === 'super' || (data.me?.role === 'team' && data.me.teamId === id);
   const stats = calculateTable(data.matches, [team])[0];
-  const roster = data.players.filter(p => p.teamId === id && (position === 'all' || p.position === position));
+  const squadPlayers = playersForSquad(data, id);
+  const roster = squadPlayers.filter(p => position === 'all' || p.position === position);
   const matches = data.matches.filter(m => m.homeId === id || m.awayId === id).sort((a, b) => b.date.localeCompare(a.date));
   const gallery = data.gallery.filter(g => g.teamId === id);
   const articles = data.news.filter(n => n.teamId === id);
@@ -176,7 +178,7 @@ export function TeamDetail({ id }: { id: number }) {
       </div>
 
       <div className="tabs">
-        <button className={`tab ${tab === 'players' ? 'active' : ''}`} onClick={() => setTab('players')}>قائمة اللاعبين ({data.players.filter(p => p.teamId === id).length})</button>
+        <button className={`tab ${tab === 'players' ? 'active' : ''}`} onClick={() => setTab('players')}>قائمة اللاعبين ({squadPlayers.length})</button>
         <button className={`tab ${tab === 'matches' ? 'active' : ''}`} onClick={() => setTab('matches')}>المباريات ({matches.length})</button>
         <button className={`tab ${tab === 'gallery' ? 'active' : ''}`} onClick={() => setTab('gallery')}>معرض الصور ({gallery.length})</button>
       </div>

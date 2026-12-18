@@ -52,7 +52,7 @@ const lineup = (overrides: Partial<TestLineup> = {}): TestLineup => ({
 
 const run = (
   data: Partial<Pick<Snapshot, 'players' | 'events' | 'matches' | 'lineups'>>,
-) => playerRp({ players: [], events: [], matches: [], lineups: [], ...data });
+) => playerRp({ players: [], playerSquads: [], events: [], matches: [], lineups: [], ...data });
 
 describe('RP', () => {
   it('appearance + goal + win', () => {

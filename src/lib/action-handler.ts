@@ -11,6 +11,7 @@ import { calculateTable, playerStats } from '@/lib/stats';
 import { handleSocial } from '@/lib/social-api';
 import type { Snapshot } from '@/lib/data';
 import { scheduleDate, scheduleTime, roundDate } from '@/lib/match-schedule';
+import { playerIsInSquad } from '@/lib/player-squads';
 
 type Payload = Record<string, unknown>;
 function text(p: Payload, key: string, max = 500, required = true) { const v = p[key]; if (v === undefined || v === null || v === '') { if (required) throw new Error('يرجى إكمال الحقل المطلوب: ' + key); return ''; } if (typeof v !== 'string' || v.length > max) throw new Error('قيمة غير صالحة أو طويلة جداً: ' + key); const result = v.trim(); if (required && !result) throw new Error('يرجى إكمال الحقل المطلوب'); return result; }
@@ -539,6 +540,40 @@ export async function POST(req: NextRequest) {
         await notifyTransferParties(request, `اكتمل انتقال ${request.subjectName} إلى الفريق الجديد.`);
         break;
       }
+      case 'player.squad.add': {
+        if (!me || (me.role !== 'team' && !superAdmin)) throw new Error('ربط اللاعب بفرق إضافية متاح لإداري الفريق أو مدير المنصة');
+        const playerId = num(p, 'playerId', 1);
+        const teamId = num(p, 'teamId', 1);
+        const player = await findPlayer(playerId);
+        const team = await findTeam(teamId);
+        if (!superAdmin && me.teamId !== teamId) throw new Error('يمكنك إضافة ارتباط للاعب إلى فريقك فقط');
+        if (!team.approved && !superAdmin) throw new Error('لا يمكن ربط لاعبين بفريق غير معتمد');
+        const affiliationType = text(p, 'affiliationType', 20);
+        const squadCategory = text(p, 'squadCategory', 20);
+        if (!['club', 'academy', 'selection'].includes(affiliationType)) throw new Error('نوع الجهة غير صالح');
+        if (!['first', 'youth', 'junior'].includes(squadCategory)) throw new Error('الفئة العمرية غير صالحة');
+        const season = text(p, 'season', 12);
+        if (!/^\\d{4}(?:-\\d{2,4})?$/.test(season)) throw new Error('صيغة الموسم غير صالحة');
+        if (player.teamId === teamId && squadCategory === 'first') throw new Error('هذا فريق اللاعب الأساسي ومسجل لديه بالفعل');
+        const [existingLink] = await db.select().from(s.playerSquads).where(and(eq(s.playerSquads.playerId, playerId), eq(s.playerSquads.teamId, teamId), eq(s.playerSquads.squadCategory, squadCategory), eq(s.playerSquads.season, season)));
+        if (existingLink) {
+          await db.update(s.playerSquads).set({ affiliationType, active: true }).where(eq(s.playerSquads.id, existingLink.id));
+          result.id = existingLink.id;
+        } else {
+          const [createdLink] = await db.insert(s.playerSquads).values({ playerId, teamId, affiliationType, squadCategory, season, active: true, createdBy: me.id }).returning();
+          result.id = createdLink.id;
+        }
+        break;
+      }
+      case 'player.squad.remove': {
+        if (!me || (me.role !== 'team' && !superAdmin)) throw new Error('إدارة ارتباطات اللاعب متاحة لإداري الفريق أو مدير المنصة');
+        const id = num(p, 'id', 1);
+        const [link] = await db.select().from(s.playerSquads).where(eq(s.playerSquads.id, id));
+        if (!link) throw new Error('الارتباط غير موجود');
+        if (!superAdmin && me.teamId !== link.teamId) throw new Error('يمكنك إدارة ارتباط لاعبي فريقك فقط');
+        await db.update(s.playerSquads).set({ active: false }).where(eq(s.playerSquads.id, id));
+        break;
+      }
       case 'player.save': {
         const teamId = num(p, 'teamId');
         ownedTeam(teamId);
@@ -709,6 +744,12 @@ export async function POST(req: NextRequest) {
         const type = text(p, 'type', 20);
         const minute = num(p, 'minute', 0, 150);
         const player = playerId ? await findPlayer(playerId) : null;
+        if (![m.homeId, m.awayId].includes(teamId)) throw new Error('الفريق ليس طرفاً في هذه المباراة');
+        if (playerId && !playerIsInSquad({ players: [player!], playerSquads: await db.select().from(s.playerSquads) }, playerId, teamId)) throw new Error('اللاعب غير مرتبط بالفريق الذي يسجل له الحدث');
+        if (assistId) {
+          const assister = await findPlayer(assistId);
+          if (!playerIsInSquad({ players: [assister], playerSquads: await db.select().from(s.playerSquads) }, assistId, teamId)) throw new Error('صانع الهدف غير مرتبط بالفريق المسجل للحدث');
+        }
 
         const [addedEvent] = await db.insert(s.matchEvents).values({
           matchId,
@@ -762,6 +803,11 @@ export async function POST(req: NextRequest) {
         if (![m.homeId, m.awayId].includes(teamId)) throw new Error('الفريق ليس طرفاً في هذه المباراة');
         if (!Array.isArray(p.positions) || p.positions.length > 11) throw new Error('التشكيلة غير صالحة');
         const positions = p.positions as { playerId: number; x: number; y: number }[];
+        const selectedPlayerIds = positions.map(position => position.playerId);
+        if (selectedPlayerIds.some(id => !Number.isInteger(id) || id < 1) || new Set(selectedPlayerIds).size !== selectedPlayerIds.length) throw new Error('قائمة لاعبي التشكيلة غير صالحة أو تحتوي تكراراً');
+        const selectedPlayers = await db.select().from(s.players).where(inArray(s.players.id, selectedPlayerIds));
+        const playerSquads = await db.select().from(s.playerSquads);
+        if (selectedPlayers.length !== selectedPlayerIds.length || selectedPlayers.some(player => !playerIsInSquad({ players: [player], playerSquads }, player.id, teamId))) throw new Error('تتضمن التشكيلة لاعباً غير مرتبط بالفريق');
         const values = { matchId, teamId, formation: text(p, 'formation', 15), published: p.published === true, positions };
         await db.insert(s.lineups).values(values).onConflictDoUpdate({ target: [s.lineups.matchId, s.lineups.teamId], set: { formation: values.formation, published: values.published, positions } });
         break;
