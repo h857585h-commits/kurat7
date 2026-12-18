@@ -17,7 +17,7 @@ const snapshot = (teams: Snapshot['teams'] = []): Snapshot => ({
 } as unknown as Snapshot);
 
 describe('developer dashboard teams tab', () => {
-  beforeEach(() => { mockContext.data = snapshot([{ id: 2, name: 'فريق الاختبار', shortName: 'الاختبار', neighborhood: 'المنار', founded: 2020, stadium: 'الملعب', manager: 'مسؤول', color: '#78dfab', awayColor: '#ffffff', emblem: 'shield', bio: '', achievements: [], logo: '', approved: true, views: 0 }]); });
+  beforeEach(() => { mockContext.data = snapshot([{ id: 2, name: 'فريق الاختبار', shortName: 'الاختبار', neighborhood: 'المنار', founded: 2020, stadium: 'الملعب', manager: 'مسؤول', color: '#78dfab', awayColor: '#ffffff', emblem: 'shield', bio: '', achievements: null, logo: '', approved: true, views: 0 } as unknown as Snapshot['teams'][number]]); });
 
   it('opens the teams panel and renders team rows when its tab is selected', () => {
     render(<DashboardView />);
