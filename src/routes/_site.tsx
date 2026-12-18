@@ -27,9 +27,10 @@ function Loading() {
 function SiteLayout() {
   const authKey = useAuthKey();
   const initial = Route.useLoaderData();
-  // The server loader already fetched the request's personalized snapshot. Reuse it for
-  // the browser auth-key query too, rather than immediately fetching the full snapshot twice.
-  const { data } = useQuery({ ...snapshotQuery(authKey), initialData: initial, placeholderData: keepPreviousData });
+  // The route loader runs before browser auth is known. Its anonymous snapshot must
+  // not seed a signed-in query after login; otherwise React Query treats it as fresh.
+  const initialMatchesAuth = authKey === 'anon';
+  const { data } = useQuery({ ...snapshotQuery(authKey), initialData: initialMatchesAuth ? initial : undefined, placeholderData: keepPreviousData });
   if (!data) return <Loading />;
   const b = (data.branding || {}) as Record<string, string>;
   const vars = [
