@@ -204,12 +204,31 @@ export function EntityForm({ state, onClose }: { state: FormState; onClose: () =
     if (type === 'poll') payload.active = document.querySelector<HTMLInputElement>('[name="active"]')?.checked ?? true;
     if (type === 'tournament') payload.teamIds = Array.from(document.querySelectorAll<HTMLInputElement>('[name="teamIds"]:checked')).map(el => Number(el.value));
     if (type === 'gallery' && values.type === 'image') payload.url = values.url;
-    const result = await act(action, payload, { silent: true });
-    if (!result) {
-      const msg = type === 'news'
-        ? 'تعذّر نشر الخبر. تأكد من إدخال عنوان الخبر ومن صلاحية حسابك.'
-        : 'تعذّر الحفظ. يرجى مراجعة الحقول المطلوبة والتأكد من عدم تكرار البيانات.';
+    let result: Awaited<ReturnType<typeof act>>;
+    try {
+      result = await act(action, payload, { silent: true, throwErrors: true });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '';
+      const databaseFailure = /failed query|sqlstate|database|relation .* does not exist|column .* does not exist|duplicate key|violates .* constraint/i.test(message);
+      const msg = databaseFailure
+        ? type === 'event'
+          ? 'تعذّر تسجيل الحدث بسبب مشكلة في قاعدة البيانات. أبلغ مدير المنصة مع ذكر المباراة ونوع الحدث.'
+          : 'تعذّر الحفظ بسبب مشكلة في قاعدة البيانات. أبلغ مدير المنصة.'
+        : message || (type === 'event'
+          ? 'تعذّر تسجيل الحدث. تحقق من صلاحية الحساب ومن ارتباط اللاعب بالفريق.'
+          : type === 'news'
+            ? 'تعذّر نشر الخبر. تأكد من إدخال عنوان الخبر ومن صلاحية حسابك.'
+            : 'تعذّر الحفظ. يرجى مراجعة الحقول المطلوبة والتأكد من عدم تكرار البيانات.');
       setError(msg);
+      setBusy(false);
+      return;
+    }
+    if (!result) {
+      setError(type === 'event'
+        ? 'تعذّر تسجيل الحدث. تحقق من صلاحية الحساب ومن ارتباط اللاعب بالفريق.'
+        : type === 'news'
+          ? 'تعذّر نشر الخبر. تأكد من إدخال عنوان الخبر ومن صلاحية حسابك.'
+          : 'تعذّر الحفظ. يرجى مراجعة الحقول المطلوبة والتأكد من عدم تكرار البيانات.');
       setBusy(false);
       return;
     }
