@@ -211,9 +211,19 @@ export function EntityForm({ state, onClose }: { state: FormState; onClose: () =
     } catch (error) {
       const message = error instanceof Error ? error.message : '';
       const databaseFailure = /failed query|sqlstate|database|relation .* does not exist|column .* does not exist|duplicate key|violates .* constraint/i.test(message);
+      const databaseCode = message.match(/^DATABASE_ERROR:([A-Z0-9]+)(?::([A-Za-z0-9_]+))?$/);
+      const databaseReasons: Record<string, string> = {
+        '23503': 'مرجع الفريق أو اللاعب غير موجود في قاعدة البيانات',
+        '23505': 'رقم الحدث مكرر في قاعدة البيانات',
+        '23502': 'هناك قيمة إلزامية ناقصة',
+        '42703': 'عمود مطلوب غير موجود؛ يلزم تطبيق ترحيل قاعدة البيانات',
+        '42P01': 'جدول مطلوب غير موجود؛ يلزم تطبيق ترحيل قاعدة البيانات',
+      };
       const msg = databaseFailure
         ? type === 'event'
-          ? 'تعذّر تسجيل الحدث بسبب مشكلة في قاعدة البيانات. أبلغ مدير المنصة مع ذكر المباراة ونوع الحدث.'
+          ? databaseCode
+            ? `تعذّر تسجيل الحدث (${databaseCode[1]}${databaseCode[2] ? `، ${databaseCode[2]}` : ''}): ${databaseReasons[databaseCode[1]] || 'أرسل رمز الخطأ لمدير المنصة حتى يحدد سبب قاعدة البيانات'}.`
+            : 'تعذّر تسجيل الحدث بسبب قاعدة البيانات. أبلغ مدير المنصة مع ذكر المباراة ونوع الحدث.'
           : 'تعذّر الحفظ بسبب مشكلة في قاعدة البيانات. أبلغ مدير المنصة.'
         : message || (type === 'event'
           ? 'تعذّر تسجيل الحدث. تحقق من صلاحية الحساب ومن ارتباط اللاعب بالفريق.'

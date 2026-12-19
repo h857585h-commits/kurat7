@@ -59,12 +59,14 @@ async function advanceMatch(matchId: number) {
   }
 }
 export async function POST(req: NextRequest) {
+  let currentAction = '';
   try {
     await ensureSeeded();
     const parsed: unknown = await req.json().catch(() => null);
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('صيغة الطلب غير صالحة');
     const body = parsed as Payload;
     const action = text(body, 'action');
+    currentAction = action;
     const rawPayload = body.payload;
     const p = rawPayload && typeof rawPayload === 'object' && !Array.isArray(rawPayload) ? rawPayload as Payload : {};
     const me = await getCurrentUser();
@@ -1000,7 +1002,16 @@ export async function POST(req: NextRequest) {
     }
     return NextResponse.json({ ok: true, message: 'تم الحفظ بنجاح', ...result });
   } catch (error) {
-    const e = error as Error;
+    const e = error as Error & { code?: string; cause?: { code?: string; constraint?: string; detail?: string } };
+    const cause = e.cause;
+    const databaseCode = cause?.code || e.code;
+    const databaseFailure = /failed query|sqlstate|database|relation .* does not exist|column .* does not exist|duplicate key|violates .* constraint/i.test(e.message);
+    if (currentAction === 'event.add' && databaseFailure) {
+      console.error('[manar] match event database failure:', { code: databaseCode, constraint: cause?.constraint, detail: cause?.detail, message: e.message });
+      const constraint = cause?.constraint ? `:${cause.constraint}` : '';
+      const msg = `DATABASE_ERROR:${databaseCode || 'unknown'}${constraint}`;
+      return NextResponse.json({ ok: false, error: msg, message: msg }, { status: 400 });
+    }
     const duplicate = e.message.includes('unique') || e.message.includes('duplicate');
     const msg = duplicate ? 'هذا العنصر مسجل مسبقاً' : (e.message || 'حدث خطأ أثناء معالجة الطلب');
     return NextResponse.json({ ok: false, error: msg, message: msg }, { status: 400 });
