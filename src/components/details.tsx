@@ -165,6 +165,17 @@ export function TeamDetail({ id }: { id: number }) {
           </div>
         </div>
 
+        <div className="grid sm:grid-cols-2 gap-3 mt-5">
+          <section className="rounded-xl bg-black/15 border border-slate-700/40 p-4">
+            <h2 className="text-xs font-bold text-mint mb-2">الإدارة</h2>
+            <p className="text-xs text-slate-300 leading-7">{(team.administrators || []).join('، ') || 'لم تُسجل أسماء الإداريين بعد'}</p>
+          </section>
+          <section className="rounded-xl bg-black/15 border border-slate-700/40 p-4">
+            <h2 className="text-xs font-bold text-mint mb-2">الكادر التدريبي</h2>
+            <p className="text-xs text-slate-300 leading-7">المدرب الرئيسي: {team.manager || 'غير مسجل'}{(team.assistantCoaches || []).length ? ` · مساعدو المدرب: ${team.assistantCoaches.join('، ')}` : ' · لا يوجد مساعد مدرب مسجل'}</p>
+          </section>
+        </div>
+
         {stats && (
           <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 mt-6 pt-6 border-t border-slate-700/40 text-center">
             <div className="p-2 rounded-lg bg-black/20"><div className="text-xs muted">لعب</div><div className="text-lg font-bold num">{stats.played}</div></div>

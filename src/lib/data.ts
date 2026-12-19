@@ -22,7 +22,7 @@ const teamsSafeSelect = () => db.select({
   neighborhood: s.teams.neighborhood, founded: s.teams.founded,
   stadium: s.teams.stadium, manager: s.teams.manager, color: s.teams.color,
   awayColor: s.teams.awayColor, emblem: s.teams.emblem, bio: s.teams.bio,
-  achievements: s.teams.achievements,
+  achievements: s.teams.achievements, administrators: s.teams.administrators, assistantCoaches: s.teams.assistantCoaches,
   logo: sql<string>`case when length(${s.teams.logo}) > 0 and length(${s.teams.logo}) <= 2000 then ${s.teams.logo} when length(${s.teams.logo}) > 2000 then '/api/team-logo?id=' || ${s.teams.id} else '/' || ${s.teams.id} || '.png' end`.as('logo'),
 
   approved: s.teams.approved, views: s.teams.views,

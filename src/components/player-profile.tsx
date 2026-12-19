@@ -138,6 +138,7 @@ export function PlayerProfile({ id }: { id: number }) {
         </div>
 
         <div className="md:col-span-2 space-y-6">
+          {!!player.achievements?.length && <section className="panel p-5"><h2 className="text-sm font-black text-white mb-3">إنجازات اللاعب</h2><ul className="space-y-2 text-xs text-slate-300">{player.achievements.map((achievement, index) => <li key={`${index}-${achievement}`}>• {achievement}</li>)}</ul></section>}
           <section className="panel p-5 space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-black text-white flex items-center gap-2">

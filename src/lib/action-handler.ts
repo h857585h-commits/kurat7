@@ -442,6 +442,8 @@ export async function POST(req: NextRequest) {
           emblem: text(p, 'emblem', 30),
           bio: text(p, 'bio', 1000, false),
           achievements: text(p, 'achievements', 2000, false).split(/\r?\n/).map(item => item.trim()).filter(Boolean),
+          administrators: text(p, 'administrators', 3000, false).split(/\r?\n/).map(item => item.trim()).filter(Boolean),
+          assistantCoaches: text(p, 'assistantCoaches', 2000, false).split(/\r?\n/).map(item => item.trim()).filter(Boolean),
           logo: mediaUrl(text(p, 'logo', 3000000, false)),
           approved: isNew ? (p.approved !== false) : undefined,
         };
@@ -586,7 +588,8 @@ export async function POST(req: NextRequest) {
         const position = text(p, 'position', 20);
         const bio = text(p, 'bio', 1000, false);
         const photo = mediaUrl(text(p, 'photo', 3000000, false));
-        const values = { teamId, name, age, number, position, bio, photo };
+        const achievements = text(p, 'achievements', 3000, false).split(/\r?\n/).map(item => item.trim()).filter(Boolean);
+        const values = { teamId, name, age, number, position, bio, photo, achievements };
         if (p.id) {
           await db.update(s.players).set(values).where(eq(s.players.id, num(p, 'id')));
         } else {
@@ -607,10 +610,11 @@ export async function POST(req: NextRequest) {
         ownedTeam(teamId);
         const raw = text(p, 'rawText', 50000);
         const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-        const existingTeamPlayers = await db.select({ name: s.players.name }).from(s.players).where(eq(s.players.teamId, teamId));
+        const existingTeamPlayers = await db.select({ id: s.players.id, name: s.players.name, achievements: s.players.achievements }).from(s.players).where(eq(s.players.teamId, teamId));
         const norm = (str: string) => str.replace(/[\u064B-\u065F\u0670]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim();
-        const existingSet = new Set(existingTeamPlayers.map(p => norm(p.name)));
-        const toInsert: { teamId: number; name: string; number: number; position: string; age: number }[] = [];
+        const existingByName = new Map(existingTeamPlayers.map(player => [norm(player.name), player] as const));
+        const toInsert: { teamId: number; name: string; number: number; position: string; age: number; achievements: string[] }[] = [];
+        const achievementUpdates: { id: number; achievements: string[] }[] = [];
         const skippedNames: string[] = [];
 
         for (const line of lines) {
@@ -619,31 +623,51 @@ export async function POST(req: NextRequest) {
           let name = clean;
           let number = 0;
           let position = 'MID';
+          let achievements: string[] = [];
 
-          const numMatch = clean.match(/^(\d{1,2})\s*[-–:]\s*(.+)$/);
-          if (numMatch && numMatch[1] && numMatch[2]) {
-            number = Number(numMatch[1]);
-            name = numMatch[2].trim();
+          if (clean.includes('|')) {
+            const columns = clean.split('|').map(value => value.trim());
+            name = columns[0] || '';
+            if (/^\d{1,2}$/.test(columns[1] || '')) number = Number(columns[1]);
+            const positionText = columns[2] || '';
+            if (/حارس|GK/i.test(positionText)) position = 'GK';
+            else if (/مدافع|DF/i.test(positionText)) position = 'DEF';
+            else if (/مهاجم|FW/i.test(positionText)) position = 'FWD';
+            achievements = (columns[3] || '').split(/[؛;]/).map(item => item.trim()).filter(Boolean);
+          } else {
+            const numMatch = clean.match(/^(\d{1,2})\s*[-–:]\s*(.+)$/);
+            if (numMatch && numMatch[1] && numMatch[2]) {
+              number = Number(numMatch[1]);
+              name = numMatch[2].trim();
+            }
+            if (name.includes('حارس') || name.includes('GK')) position = 'GK';
+            else if (name.includes('مدافع') || name.includes('DF')) position = 'DEF';
+            else if (name.includes('مهاجم') || name.includes('FW')) position = 'FWD';
+            name = name.replace(/\([^)]*\)/g, '').trim();
           }
+          if (!name) continue;
 
-          if (name.includes('حارس') || name.includes('GK')) position = 'GK';
-          else if (name.includes('مدافع') || name.includes('DF')) position = 'DEF';
-          else if (name.includes('مهاجم') || name.includes('FW')) position = 'FWD';
-          name = name.replace(/\([^)]*\)/g, '').trim();
-
-          if (existingSet.has(norm(name))) {
+          const existing = existingByName.get(norm(name));
+          if (existing) {
             skippedNames.push(name);
+            if (achievements.length) {
+              const mergedAchievements = [...new Set([...(existing.achievements || []), ...achievements])];
+              if (existing.id > 0) achievementUpdates.push({ id: existing.id, achievements: mergedAchievements });
+              else toInsert[-existing.id - 1].achievements = mergedAchievements;
+              existing.achievements = mergedAchievements;
+            }
             continue;
           }
-          existingSet.add(norm(name));
-          toInsert.push({ teamId, name, number, position, age: 0 });
+          const created = { teamId, name, number, position, age: 0, achievements };
+          existingByName.set(norm(name), { id: -toInsert.length - 1, name, achievements });
+          toInsert.push(created);
         }
 
-        if (toInsert.length > 0) {
-          await db.insert(s.players).values(toInsert);
-        }
+        if (toInsert.length > 0) await db.insert(s.players).values(toInsert);
+        for (const update of achievementUpdates) await db.update(s.players).set({ achievements: update.achievements }).where(eq(s.players.id, update.id));
         result.count = toInsert.length;
         result.skippedNames = skippedNames;
+        result.updatedAchievements = achievementUpdates.length;
         break;
       }
       case 'tournament.save': {
