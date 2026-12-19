@@ -759,6 +759,40 @@ export async function POST(req: NextRequest) {
         await advanceMatch(matchId);
         break;
       }
+      case 'match.clock': {
+        const matchId = num(p, 'id');
+        if (!can('canEditMatches') && !(await canOfficiate(matchId))) {
+          throw new Error('إدارة ساعة المباراة متاحة لمدير المنصة أو لحكم المباراة المعتمد');
+        }
+        const match = await findMatch(matchId);
+        const step = text(p, 'step', 20);
+        if (step === 'reset') {
+          if (match.status !== 'live') throw new Error('لا يمكن إلغاء مباراة لم تبدأ');
+          await db.update(s.matches).set({ status: 'scheduled', minute: 0, clockPeriod: '', clockStartedAt: null }).where(eq(s.matches.id, matchId));
+          break;
+        }
+        const [settings] = await db.select({ moderation: s.siteSettings.moderation }).from(s.siteSettings).limit(1);
+        const configuredHalf = Number(settings?.moderation?.halfMinutes || 45);
+        const halfMinutes = Number.isFinite(configuredHalf) ? Math.max(5, Math.min(60, configuredHalf)) : 45;
+        const now = new Date().toISOString();
+        if (step === 'first') {
+          if (match.status === 'finished' || match.clockPeriod) throw new Error('لا يمكن بدء الشوط الأول من حالة المباراة الحالية');
+          await db.update(s.matches).set({ status: 'live', minute: 0, clockPeriod: 'first', clockStartedAt: now }).where(eq(s.matches.id, matchId));
+        } else if (step === 'half') {
+          if (match.status !== 'live' || match.clockPeriod !== 'first') throw new Error('الشوط الأول غير مفعّل حالياً');
+          await db.update(s.matches).set({ minute: halfMinutes, clockPeriod: 'half', clockStartedAt: null }).where(eq(s.matches.id, matchId));
+        } else if (step === 'second') {
+          if (match.status !== 'live' || match.clockPeriod !== 'half') throw new Error('يجب إنهاء الشوط الأول قبل بدء الشوط الثاني');
+          await db.update(s.matches).set({ minute: halfMinutes, clockPeriod: 'second', clockStartedAt: now }).where(eq(s.matches.id, matchId));
+        } else if (step === 'end') {
+          if (match.status !== 'live' || match.clockPeriod !== 'second') throw new Error('يجب بدء الشوط الثاني قبل إنهاء المباراة');
+          await db.update(s.matches).set({ status: 'finished', minute: halfMinutes * 2, clockPeriod: 'end', clockStartedAt: null }).where(eq(s.matches.id, matchId));
+          await advanceMatch(matchId);
+        } else {
+          throw new Error('خطوة ساعة المباراة غير صالحة');
+        }
+        break;
+      }
       case 'event.add': {
         const matchId = num(p, 'matchId');
         if (!can('canEditMatches') && !(await canOfficiate(matchId))) {
