@@ -748,33 +748,47 @@ export async function POST(req: NextRequest) {
         const minute = num(p, 'minute', 0, 150);
         const player = playerId ? await findPlayer(playerId) : null;
         if (![m.homeId, m.awayId].includes(teamId)) throw new Error('الفريق ليس طرفاً في هذه المباراة');
-        if (playerId && !playerIsInSquad({ players: [player!], playerSquads: await db.select().from(s.playerSquads) }, playerId, teamId)) throw new Error('اللاعب غير مرتبط بالفريق الذي يسجل له الحدث');
+        const playerBelongsToTeam = async (candidate: NonNullable<typeof player>) => {
+          // The primary team is stored directly on players; don't require the
+          // optional multi-squad migration just to record ordinary match events.
+          if (candidate.teamId === teamId) return true;
+          const squadLinks = await db.select().from(s.playerSquads).catch(() => []);
+          return playerIsInSquad({ players: [candidate], playerSquads: squadLinks }, candidate.id, teamId);
+        };
+        if (player && !(await playerBelongsToTeam(player))) throw new Error('اللاعب غير مرتبط بالفريق الذي يسجل له الحدث');
         if (assistId) {
           const assister = await findPlayer(assistId);
-          if (!playerIsInSquad({ players: [assister], playerSquads: await db.select().from(s.playerSquads) }, assistId, teamId)) throw new Error('صانع الهدف غير مرتبط بالفريق المسجل للحدث');
+          if (!(await playerBelongsToTeam(assister))) throw new Error('صانع الهدف غير مرتبط بالفريق المسجل للحدث');
         }
 
-        const [addedEvent] = await db.insert(s.matchEvents).values({
-          matchId,
-          teamId,
-          playerId,
-          assistId,
-          type,
-          minute,
-        }).returning();
+        const addedEvent = await db.transaction(async tx => {
+          const [event] = await tx.insert(s.matchEvents).values({
+            matchId,
+            teamId,
+            playerId,
+            assistId,
+            type,
+            minute,
+          }).returning();
 
-        if (type === 'goal') {
-          const scoreKey = teamId === m.homeId ? 'homeScore' : 'awayScore';
-          await db.update(s.matches).set({ [scoreKey]: m[scoreKey] + 1 }).where(eq(s.matches.id, m.id));
-        } else if (type === 'own-goal') {
-          const scoreKey = teamId === m.homeId ? 'awayScore' : 'homeScore';
-          await db.update(s.matches).set({ [scoreKey]: m[scoreKey] + 1 }).where(eq(s.matches.id, m.id));
-        }
+          if (type === 'goal' || type === 'own-goal') {
+            const isHomeScoring = type === 'goal' ? teamId === m.homeId : teamId !== m.homeId;
+            const scoreKey = isHomeScoring ? 'homeScore' : 'awayScore';
+            await tx.update(s.matches).set({ [scoreKey]: m[scoreKey] + 1 }).where(eq(s.matches.id, m.id));
+          }
+          return event;
+        });
 
         if (player) {
           const fresh = await findMatch(m.id);
           const label = ({ goal: '⚽ هدف', 'own-goal': '⚽ هدف عكسي', yellow: '🟨 بطاقة صفراء', red: '🟥 بطاقة حمراء', sub: '🔁 تبديل' } as Record<string, string>)[type] || 'حدث';
-          await broadcastMatch(m.id, `${label} ${player.name} (${addedEvent.minute}′) — ${await matchTitle(fresh)}`);
+          // Notifications are best-effort; their failure must not report a saved
+          // match event as failed and invite duplicate goal submissions.
+          try {
+            await broadcastMatch(m.id, `${label} ${player.name} (${addedEvent.minute}′) — ${await matchTitle(fresh)}`);
+          } catch (error) {
+            console.warn('[manar] event saved but in-app notification failed:', error instanceof Error ? error.message : String(error));
+          }
           await safePush('matches', { title: 'منصة المنار الرياضية', body: `${label} ${player.name} (${addedEvent.minute}′)`, href: `/matches/${m.id}` }, `match:${m.id}:${addedEvent.id}`);
         }
         break;
