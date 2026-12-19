@@ -292,9 +292,10 @@ export function MatchDetail({ id }: { id: number }) {
   const events = (data.events || []).filter(e => e.matchId === id).sort((a, b) => a.minute - b.minute);
   const motmPlayer = match.motmPlayerId ? data.players.find(p => p.id === match.motmPlayerId) : null;
   const isSuper = data.me?.role === 'super';
-  // Referees may only edit events for matches assigned to their account; the server
-  // enforces this with match.refereeId === user.id, so mirror it in the UI.
-  const canEdit = isSuper || Boolean(data.me?.permissions?.canEditMatches) || (data.me?.role === 'referee' && match.refereeId === data.me.id);
+  // Match assignments store the referee profile ID; referee accounts use a
+  // separate user ID. Resolve the linked profile before showing event controls.
+  const refereeProfile = data.referees.find(referee => referee.userId === data.me?.id);
+  const canEdit = isSuper || Boolean(data.me?.permissions?.canEditMatches) || (data.me?.role === 'referee' && match.refereeId === refereeProfile?.id);
 
   const firstHalfEvents = events.filter(e => e.minute > 0 && e.minute <= 45);
   const secondHalfEvents = events.filter(e => e.minute > 45);

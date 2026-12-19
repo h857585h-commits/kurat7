@@ -103,7 +103,10 @@ export async function POST(req: NextRequest) {
       if (superAdmin) return true;
       if (me?.role !== 'referee') return false;
       const match = await findMatch(matchId);
-      return match.refereeId === me.id;
+      // matches.refereeId stores the referee profile ID (the match form uses
+      // referees.id), not the linked users.id account ID.
+      const [referee] = await db.select({ id: s.referees.id }).from(s.referees).where(eq(s.referees.userId, me.id)).limit(1);
+      return Boolean(referee && match.refereeId === referee.id);
     };
 
     const matchTitle = async (m: typeof s.matches.$inferSelect) => {
