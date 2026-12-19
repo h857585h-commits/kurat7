@@ -28,6 +28,23 @@ const teamsSafeSelect = () => db.select({
   approved: s.teams.approved, views: s.teams.views,
 }).from(s.teams);
 
+let schemaReady: Promise<void> | null = null;
+async function ensureRosterColumns() {
+  if (!schemaReady) {
+    schemaReady = (async () => {
+      try {
+        const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+        await supabaseAdmin.rpc('app_exec', { q: "ALTER TABLE public.players ADD COLUMN IF NOT EXISTS achievements jsonb NOT NULL DEFAULT '[]'::jsonb", mode: 'none' });
+        await supabaseAdmin.rpc('app_exec', { q: "ALTER TABLE public.teams ADD COLUMN IF NOT EXISTS administrators jsonb NOT NULL DEFAULT '[]'::jsonb", mode: 'none' });
+        await supabaseAdmin.rpc('app_exec', { q: "ALTER TABLE public.teams ADD COLUMN IF NOT EXISTS assistant_coaches jsonb NOT NULL DEFAULT '[]'::jsonb", mode: 'none' });
+      } catch (err) {
+        console.warn('[schema] auto-migration warning:', err);
+      }
+    })();
+  }
+  await schemaReady;
+}
+
 async function loadCore() {
   const [teams, players, tournaments, matches, events, lineups, news, gallery, comments, polls, pollVotes, motmVotes, referees, careers, users, invites, seasons, settingsRow, me] = await Promise.all([
     teamsSafeSelect(), db.select().from(s.players), db.select().from(s.tournaments), db.select().from(s.matches), db.select().from(s.matchEvents), db.select().from(s.lineups),
