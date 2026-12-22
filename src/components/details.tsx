@@ -4,7 +4,7 @@ import Link from '@/lib/next-shims/link';
 import { 
   MapPin, CalendarDays, Trophy, Pencil, Plus, Download, UserRound, Shirt, 
   ArrowLeft, Clock3, Flag, Goal, RectangleVertical, ArrowLeftRight, Trash2, 
-  Share2, Users, History, Info, ListOrdered, Newspaper, Star, Sparkles, Shield, Award, RotateCcw, UploadCloud, X 
+  Share2, Users, History, Info, ListOrdered, Newspaper, Star, Sparkles, Shield, Award, RotateCcw, UploadCloud, X, Scale 
 } from 'lucide-react';
 import { useApp } from './context';
 import { PageHeading, TeamCrest, EmptyState, Modal, FullLink } from './ui';
@@ -307,6 +307,9 @@ export function MatchDetail({ id }: { id: number }) {
   // separate user ID. Resolve the linked profile before showing event controls.
   const refereeProfile = data.referees.find(referee => referee.userId === data.me?.id);
   const canEdit = isSuper || Boolean(data.me?.permissions?.canEditMatches) || (data.me?.role === 'referee' && match.refereeId === refereeProfile?.id);
+  const isAdminDecision = Boolean(
+    match.report && (match.report.includes('خسارة الفريقين') || match.report.includes('قرار إداري'))
+  );
 
   const firstHalfEvents = events.filter(e => e.minute > 0 && e.minute <= 45);
   const secondHalfEvents = events.filter(e => e.minute > 45);
@@ -489,7 +492,15 @@ export function MatchDetail({ id }: { id: number }) {
             <Trophy size={14} className="text-gold" />
             {tournament?.name} {match.round ? `· ${match.round}` : ''}
           </span>
-          <MatchStatus match={match} />
+          <div className="flex items-center gap-2">
+            {isAdminDecision && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/35 text-amber-300 text-[11px] font-bold">
+                <Scale size={12} />
+                قرار إداري
+              </span>
+            )}
+            <MatchStatus match={match} />
+          </div>
         </div>
 
         <div className="grid grid-cols-3 items-center gap-4">
@@ -542,6 +553,32 @@ export function MatchDetail({ id }: { id: number }) {
             </span>
           </Link>
         </div>
+
+        {isAdminDecision && (
+          <div className="mt-5 mx-auto max-w-2xl rounded-xl bg-gradient-to-r from-amber-500/15 via-amber-400/10 to-orange-500/15 border border-amber-400/35 px-4 py-3 shadow-[0_0_24px_rgba(245,158,11,0.12)] flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div className="flex items-center gap-3 text-center sm:text-right">
+              <div className="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-400/30 text-amber-300 flex items-center justify-center shrink-0">
+                <Scale size={18} />
+              </div>
+              <div className="space-y-0.5">
+                <div className="text-xs font-black text-amber-200 flex items-center justify-center sm:justify-start gap-1.5">
+                  <span>قرار إداري — انسحاب الفريقين</span>
+                  <span className="px-1.5 py-0.5 rounded bg-black/30 text-[10px] font-mono text-amber-300">0 - 3</span>
+                </div>
+                <p className="text-[11px] text-amber-100/80">
+                  تُسجل خسارة كل فريق 0-3 دون منح نقاط أو فائز لأي طرف.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveTab('report')}
+              className="btn btn-sm bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/35 shrink-0 !text-xs"
+            >
+              قراءة التقرير
+            </button>
+          </div>
+        )}
 
         <div className="mt-6 pt-4 border-t border-white/10 flex items-center justify-center gap-6 text-xs text-slate-400 flex-wrap">
           <span className="flex items-center gap-1.5">
@@ -663,9 +700,16 @@ export function MatchDetail({ id }: { id: number }) {
                 {/* صافرة النهاية عند انتهاء اللقاء */}
                 {match.status === 'finished' && (
                   <div className="relative z-10 flex justify-center mt-5">
-                    <div className="px-5 py-2 rounded-full bg-gradient-to-r from-emerald-600/30 via-mint/20 to-emerald-600/30 border border-mint text-xs font-black text-white shadow-lg flex items-center gap-2">
+                    <div className={`px-5 py-2 rounded-full border text-xs font-black text-white shadow-lg flex items-center gap-2 ${
+                      isAdminDecision
+                        ? 'bg-gradient-to-r from-amber-700/35 via-amber-500/20 to-amber-700/35 border-amber-400/70'
+                        : 'bg-gradient-to-r from-emerald-600/30 via-mint/20 to-emerald-600/30 border-mint'
+                    }`}>
                       <span>🏁 صافرة النهاية والنتيجة المعتمدة</span>
-                      <span className="text-mint num">{match.homeScore} - {match.awayScore}</span>
+                      <span className={`${isAdminDecision ? 'text-amber-300' : 'text-mint'} num`}>
+                        {match.homeScore} - {match.awayScore}
+                      </span>
+                      {isAdminDecision && <span className="text-[10px] text-amber-200/90">(قرار إداري)</span>}
                     </div>
                   </div>
                 )}
