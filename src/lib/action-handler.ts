@@ -829,7 +829,7 @@ export async function POST(req: NextRequest) {
             assistId,
             type,
             minute,
-          }).returning();
+          }).returning({ id: s.matchEvents.id, matchId: s.matchEvents.matchId, teamId: s.matchEvents.teamId, playerId: s.matchEvents.playerId, assistId: s.matchEvents.assistId, type: s.matchEvents.type, minute: s.matchEvents.minute });
 
           if (type === 'goal' || type === 'own-goal') {
             const isHomeScoring = type === 'goal' ? teamId === m.homeId : teamId !== m.homeId;
