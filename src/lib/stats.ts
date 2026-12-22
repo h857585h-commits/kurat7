@@ -33,7 +33,16 @@ export function calculateTable(matches: Match[], teams: Team[], tournamentId?: n
         points: 0,
         form: [],
       };
-      played.forEach(m => {
+            played.forEach(m => {
+        // فحص حالة القرار الإداري بخسارة الفريقين المشتركة 0-3 (انسحاب)
+        const isDoubleForfeit = m.report && (m.report.includes('خسارة الفريقين') || m.report.includes('اعتبار الفريقين خاسرين'));
+        if (isDoubleForfeit) {
+          row.ga += 3;
+          row.lost++;
+          row.form.push('L');
+          return;
+        }
+
         const gf = m.homeId === t.id ? m.homeScore : m.awayScore;
         const ga = m.homeId === t.id ? m.awayScore : m.homeScore;
         row.gf += gf;
@@ -43,6 +52,7 @@ export function calculateTable(matches: Match[], teams: Team[], tournamentId?: n
         else row.drawn++;
         row.form.push(gf > ga ? 'W' : gf < ga ? 'L' : 'D');
       });
+
       row.form = row.form.slice(-5);
       row.gd = row.gf - row.ga;
       row.points = row.won * 3 + row.drawn;
