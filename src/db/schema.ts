@@ -8,16 +8,12 @@ export const teams = pgTable('teams', {
   color: text().notNull().default('#63dda2'), awayColor: text().notNull().default('#ffffff'),
   emblem: text().notNull().default('shield'), bio: text().notNull().default(''),
   achievements: jsonb('achievements').$type<string[]>().notNull().default([]),
-  administrators: jsonb('administrators').$type<string[]>().notNull().default([]),
-  assistantCoaches: jsonb('assistant_coaches').$type<string[]>().notNull().default([]),
   logo: text().notNull().default(''), approved: boolean().notNull().default(false), views: integer().notNull().default(0),
 });
 export const players = pgTable('players', {
   id: integer().primaryKey().generatedByDefaultAsIdentity(), teamId: integer().references(() => teams.id, { onDelete: 'cascade' }),
   name: text().notNull(), age: integer().notNull(), position: text().notNull(), number: integer().notNull(),
   photo: text().notNull().default(''), bio: text().notNull().default(''),
-  achievements: jsonb().$type<string[]>().notNull().default([]),
-});
 export const careers = pgTable('careers', {
   id: integer().primaryKey().generatedByDefaultAsIdentity(), playerId: integer().notNull().references(() => players.id, { onDelete: 'cascade' }),
   teamName: text().notNull(), fromYear: integer().notNull(), toYear: integer(),
