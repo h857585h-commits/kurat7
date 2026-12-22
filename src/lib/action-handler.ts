@@ -444,8 +444,6 @@ export async function POST(req: NextRequest) {
           emblem: text(p, 'emblem', 30),
           bio: text(p, 'bio', 1000, false),
           achievements: text(p, 'achievements', 2000, false).split(/\r?\n/).map(item => item.trim()).filter(Boolean),
-          administrators: text(p, 'administrators', 3000, false).split(/\r?\n/).map(item => item.trim()).filter(Boolean),
-          assistantCoaches: text(p, 'assistantCoaches', 2000, false).split(/\r?\n/).map(item => item.trim()).filter(Boolean),
           logo: mediaUrl(text(p, 'logo', 3000000, false)),
           approved: isNew ? (p.approved !== false) : undefined,
         };
@@ -591,7 +589,7 @@ export async function POST(req: NextRequest) {
         const bio = text(p, 'bio', 1000, false);
         const photo = mediaUrl(text(p, 'photo', 3000000, false));
         const achievements = text(p, 'achievements', 3000, false).split(/\r?\n/).map(item => item.trim()).filter(Boolean);
-        const values = { teamId, name, age, number, position, bio, photo, achievements };
+        const values = { teamId, name, age, number, position, bio, photo };
         if (p.id) {
           await db.update(s.players).set(values).where(eq(s.players.id, num(p, 'id')));
         } else {
@@ -616,7 +614,6 @@ export async function POST(req: NextRequest) {
         const norm = (str: string) => str.replace(/[\u064B-\u065F\u0670]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim();
         const existingByName = new Map(existingTeamPlayers.map(player => [norm(player.name), player] as const));
         const toInsert: { teamId: number; name: string; number: number; position: string; age: number; achievements: string[] }[] = [];
-        const achievementUpdates: { id: number; achievements: string[] }[] = [];
         const skippedNames: string[] = [];
 
         for (const line of lines) {
