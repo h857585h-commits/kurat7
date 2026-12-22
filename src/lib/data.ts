@@ -78,6 +78,75 @@ async function ensureRosterColumns() {
   }
   await schemaReady;
 }
+async function syncMatches26To28() {
+  try {
+    const [m26] = await db.select().from(s.matches).where(eq(s.matches.id, 99));
+    if (m26 && m26.sheetNumber !== 26) {
+      // 1. تحديث مباراة 26 (الصقر × الخلود)
+      let motm26 = await db.select({ id: s.players.id }).from(s.players).where(eq(s.players.name, 'باسم عبد الزهرة / محترف')).limit(1);
+      let motm26Id = motm26[0]?.id;
+      if (!motm26Id) {
+        const [p] = await db.insert(s.players).values({ teamId: 20, name: 'باسم عبد الزهرة / محترف', age: 0, position: 'وسط', number: 0, photo: '', bio: '' }).returning({ id: s.players.id });
+        motm26Id = p.id;
+      }
+      await db.update(s.matches).set({
+        sheetNumber: 26,
+        motmPlayerId: motm26Id,
+        referee: 'عباس فاخر',
+        refereeNames: ['عباس فاخر', 'كرار هادي', 'علي قصي'],
+        report: 'حكم الساحة: عباس فاخر\nحكم أول: كرار هادي\nحكم ثانٍ: علي قصي'
+      }).where(eq(s.matches.id, 99));
+
+      // أحداث كشف 26 (بطاقات الصقر والخلود)
+      await db.insert(s.matchEvents).values([
+        { matchId: 99, teamId: 12, playerId: 588, type: 'yellow', minute: 25, recordedName: 'عباس عدنان ضيدان' },
+        { matchId: 99, teamId: 12, playerId: 567, type: 'yellow', minute: 0, recordedName: 'علي بدر عبد الواحد' },
+        { matchId: 99, teamId: 20, playerId: 272, type: 'yellow', minute: 0, recordedName: 'حيدر راقي / مدرب' },
+        { matchId: 99, teamId: 20, playerId: null, type: 'yellow', minute: 0, recordedName: 'محمد لفته لعيوس' },
+        { matchId: 99, teamId: 20, playerId: 298, type: 'yellow', minute: 0, recordedName: 'مقتدى اياد خماط' },
+        { matchId: 99, teamId: 20, playerId: 564, type: 'red', minute: 0, recordedName: 'مصطفى فاضل' },
+      ]);
+
+      // 2. تحديث مباراة 27 (السلام × الوحدة)
+      let pAbbas = await db.select({ id: s.players.id }).from(s.players).where(eq(s.players.name, 'عباس يحيى / محترف')).limit(1);
+      let pAbbasId = pAbbas[0]?.id;
+      if (!pAbbasId) {
+        const [p] = await db.insert(s.players).values({ teamId: 17, name: 'عباس يحيى / محترف', age: 0, position: 'مهاجم', number: 0, photo: '', bio: '' }).returning({ id: s.players.id });
+        pAbbasId = p.id;
+      }
+      await db.update(s.matches).set({
+        sheetNumber: 27,
+        homeScore: 1,
+        awayScore: 1,
+        motmPlayerId: pAbbasId,
+        referee: 'رافد حميد شناوه',
+        refereeNames: ['رافد حميد شناوه', 'سلمان عبد', 'محمد وحيد يعقوب'],
+        supervisor: 'موسى تعبان',
+        report: 'حكم 1: رافد حميد شناوه · حكم 2: سلمان عبد · حكم 3: محمد وحيد يعقوب · مشرف المباراة: موسى تعبان'
+      }).where(eq(s.matches.id, 100));
+
+      await db.insert(s.matchEvents).values([
+        { matchId: 100, teamId: 17, playerId: pAbbasId, type: 'goal', minute: 0, recordedName: 'عباس يحيى / محترف' },
+        { matchId: 100, teamId: 18, playerId: 142, type: 'goal', minute: 0, recordedName: 'مهدي صالح شيال' },
+        { matchId: 100, teamId: 17, playerId: 213, type: 'yellow', minute: 0, recordedName: 'حسن محمد منشد' },
+        { matchId: 100, teamId: 17, playerId: 562, type: 'yellow', minute: 0, recordedName: 'أحمد زكي شنين' },
+        { matchId: 100, teamId: 17, playerId: 331, type: 'red', minute: 0, recordedName: 'أركان خماط منشد' },
+        { matchId: 100, teamId: 18, playerId: 287, type: 'yellow', minute: 0, recordedName: 'حيدر عبد جلاب' },
+      ]);
+
+      // 3. تحديث مباراة 28 (الاتحاد × النسور - قرار إداري بخسارة الفريقين 0-3)
+      await db.update(s.matches).set({
+        sheetNumber: 28,
+        homeScore: 0,
+        awayScore: 0,
+        status: 'finished',
+        report: 'قرار إداري من الرابطة — انسحاب الفريقين: تم اعتبار الفريقين خاسرين بنتيجة 3-0 لكل منهما دون فائز أو نقاط.'
+      }).where(eq(s.matches.id, 101));
+    }
+  } catch (err) {
+    console.warn('[manar] sync matches error:', err);
+  }
+}
 
 async function loadCore() {
   const [teams, players, tournaments, matches, events, lineups, news, gallery, comments, polls, pollVotes, motmVotes, referees, careers, users, invites, seasons, settingsRow, me] = await Promise.all([
