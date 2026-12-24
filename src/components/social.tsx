@@ -235,7 +235,7 @@ export function Composer() {
         const picked = Array.from(e.target.files || []); e.currentTarget.value = ''; if (!picked.length) return;
         const room = 10 - album.length; const usable = picked.slice(0, Math.max(0, room));
         try {
-          const encoded = await Promise.all(usable.map(f => mediaFile(f, 'image', 8)));
+          const encoded = await Promise.all(usable.map(f => mediaFile(f, 'image', 8, { scope: 'private' })));
           setAlbum(a => [...a, ...encoded].slice(0, 10));
           notify(`أُضيفت ${encoded.length} صورة${picked.length > usable.length ? ' — بقية الصور تجاوزت حد 10 فتم تجاهلها' : ''}`);
         } catch (err) { notify((err as Error).message, true); }
@@ -255,7 +255,7 @@ export function Composer() {
     </div>}
     {mediaUrl && type !== 'image' && <div className="post-media mt-3 !rounded-lg relative"><Media src={mediaUrl} kind="video" /><button className="icon-btn absolute top-2 left-2" onClick={() => setMediaUrl('')} aria-label="إزالة المرفق"><X size={14} /></button></div>}
     {type === 'poll' && <div className="mt-3"><FormField label="خيارات الاستطلاع · خيار كل سطر"><textarea className="input" rows={3} value={poll} onChange={e => setPoll(e.target.value)} placeholder={'المنار\nالشهيد'} /></FormField></div>}
-    {(type === 'video' || type === 'reel') && <label className="btn btn-secondary btn-sm mt-3 cursor-pointer self-start"><Video size={14} />{type === 'reel' ? 'اختيار فيديو ريلز' : 'اختيار فيديو'}<input id="manar-video-input" type="file" accept="video/*" className="sr-only" onChange={async e => { const f = e.target.files?.[0]; e.currentTarget.value = ''; if (!f) return; try { setMediaUrl(await mediaFile(f, 'video', 14)); notify('المرفق جاهز — راجعه ثم انشر'); } catch (err) { notify((err as Error).message, true); } }} /></label>}
+    {(type === 'video' || type === 'reel') && <label className="btn btn-secondary btn-sm mt-3 cursor-pointer self-start"><Video size={14} />{type === 'reel' ? 'اختيار فيديو ريلز' : 'اختيار فيديو'}<input id="manar-video-input" type="file" accept="video/*" className="sr-only" onChange={async e => { const f = e.target.files?.[0]; e.currentTarget.value = ''; if (!f) return; try { setMediaUrl(await mediaFile(f, 'video', 50, { scope: 'private' })); notify('المرفق جاهز — راجعه ثم انشر'); } catch (err) { notify((err as Error).message, true); } }} /></label>}
     <div className="flex flex-wrap items-center gap-2 mt-3 pt-3 border-t border-slate-600/30">
       <div className="composer-types">{types.map(([key, label, Icon]) => <button key={key} aria-pressed={type === key} className={`type-chip ${type === key ? 'active' : ''}`} onClick={() => setType(key)}><Icon size={13} />{label}</button>)}</div>
       <div className="flex items-center gap-2 mr-auto flex-wrap">
@@ -319,7 +319,7 @@ function StoryComposer({ onClose }: { onClose: () => void }) {
   return <Modal title="ستوري جديد" onClose={onClose}>
     <div className="flex flex-col gap-4">
       <div className="composer-types">{(['image', 'video'] as const).map(k => <button key={k} className={`type-chip ${type === k ? 'active' : ''}`} onClick={() => { setType(k); setUrl(''); }}>{k === 'image' ? 'صورة' : 'فيديو'}</button>)}</div>
-      <label className="btn btn-secondary cursor-pointer self-start"><Camera size={15} />{type === 'image' ? 'اختيار صورة' : 'اختيار فيديو'}<input type="file" accept={`${type}/*`} className="sr-only" onChange={async e => { const f = e.target.files?.[0]; e.currentTarget.value = ''; if (!f) return; try { setUrl(await mediaFile(f, type === 'image' ? 'image' : 'video', type === 'image' ? 8 : 12)); } catch (err) { notify((err as Error).message, true); } }} /></label>
+      <label className="btn btn-secondary cursor-pointer self-start"><Camera size={15} />{type === 'image' ? 'اختيار صورة' : 'اختيار فيديو'}<input type="file" accept={`${type}/*`} className="sr-only" onChange={async e => { const f = e.target.files?.[0]; e.currentTarget.value = ''; if (!f) return; try { setUrl(await mediaFile(f, type === 'image' ? 'image' : 'video', type === 'image' ? 8 : 50, { scope: 'private' })); } catch (err) { notify((err as Error).message, true); } }} /></label>
       {url && <div className="post-media !rounded-lg"><Media src={url} kind={type === 'video' ? 'video' : 'image'} /></div>}
       <FormField label="تعليق قصير (اختياري)"><input className="input" value={caption} onChange={e => setCaption(e.target.value)} maxLength={300} /></FormField>
       <FormField label="مدة الظهور" hint="تُحسب من لحظة النشر، وبعدها تختفي تلقائياً">

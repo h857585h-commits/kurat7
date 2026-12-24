@@ -2,6 +2,7 @@ import { desc, eq, sql } from 'drizzle-orm';
 import { db } from '@/db';
 import * as s from '@/db/schema';
 import { getCurrentUser } from './auth';
+import { signMediaReference } from './media.server';
 export { dateKey, shiftDate } from './seed';
 export { calculateTable, playerStats, positionLabels, statusLabels, arabicDate, arabicTime, getTeam, getPlayer } from './stats';
 export type { TeamStats, PlayerStats } from './stats';
@@ -134,27 +135,31 @@ async function loadCore() {
     verifiedByName: u.verifiedById ? (users.find(x => x.id === u.verifiedById)?.name || null) : null }));
   const followersOf: Record<string, number[]> = {}; const followingOf: number[] = [];
   followRows.forEach(f => { (followersOf[f.followingId] ||= []).push(f.followerId); if (f.followerId === me?.id) followingOf.push(f.followingId); });
+  const viewer = me?.id ?? null;
+  const signedPost = (post: typeof postRows[number]) => ({ ...post, mediaUrl: signMediaReference(post.mediaUrl, viewer), mediaUrls: post.mediaUrls.map(url => signMediaReference(url, viewer)) });
+  const signedStory = (story: typeof storyRows[number]) => ({ ...story, url: signMediaReference(story.url, viewer) });
+  const signedComment = (comment: typeof comments[number]) => ({ ...comment, mediaUrl: signMediaReference(comment.mediaUrl, viewer) });
 
   return {
     teams, players, playerSquads: playerSquadRows.filter(link => teams.some(team => team.id === link.teamId && (team.approved || isSuper))), tournaments, matches, events, lineups, news, gallery,
-    comments: comments.filter(c => c.status === 'approved' || (me && (me.id === c.userId || isSuper))),
+    comments: comments.filter(c => c.status === 'approved' || (me && (me.id === c.userId || isSuper))).map(signedComment),
     polls, pollVotes: pollVotes.map(({ pollId, optionId }) => ({ pollId, optionId })), motmVotes: motmVotes.map(({ matchId, playerId }) => ({ matchId, playerId })),
     referees: referees.map(r => ({ ...r, phone: isSuper || r.userId === me?.id ? r.phone : '' })), careers,
     users: isSuper ? users.map(({ passwordHash: _passwordHash, authId: _authId, ...u }) => u) : [],
     invites: isSuper ? invites : [], seasons,
     social: settings?.social ?? {}, labels: settings?.labels ?? {}, moderation, privacy,
-    posts: postRows.filter(visiblePost), interactions: interactionRows,
-    stories: visibleStories, highlights: highlightRows, notes: noteRows.filter(n => n.expiresAt.getTime() > now),
+    posts: postRows.filter(visiblePost).map(signedPost), interactions: interactionRows,
+    stories: visibleStories.map(signedStory), highlights: highlightRows.map(h => ({ ...h, coverUrl: signMediaReference(h.coverUrl, viewer) })), notes: noteRows.filter(n => n.expiresAt.getTime() > now),
     follows: followRows.map(f => ({ followerId: f.followerId, followingId: f.followingId })),
     requests: isSuper ? requestRows : requestRows.filter(r => r.toId === me?.id || r.fromId === me?.id),
-    conversations: conversationRows.filter(c => myConversationIds.includes(c.id) || isSuper),
+    conversations: conversationRows.filter(c => myConversationIds.includes(c.id) || isSuper).map(c => ({ ...c, avatarUrl: signMediaReference(c.avatarUrl, viewer) })),
     members: memberRows.filter(m => myConversationIds.includes(m.conversationId) || isSuper),
-    messages: myMessages.slice(0, 400), reads: readRows.filter(r => myMessages.some(m => m.id === r.messageId)),
+    messages: myMessages.slice(0, 400).map(m => ({ ...m, mediaUrl: signMediaReference(m.mediaUrl, viewer) })), reads: readRows.filter(r => myMessages.some(m => m.id === r.messageId)),
     notifications: notificationRows, announcements: announcementRows.filter(a => a.active),
     branding: settings?.branding ?? {},
     pins: pinRows, typing: typingRows.map(t => ({ conversationId: t.conversationId, userId: t.userId })),
     profiles, followersOf, followingOf, myConversationIds, streaks, unreadConversations, friendIds,
-    pending: { posts: postRows.filter(p => p.status === 'pending'), stories: storyRows.filter(x => x.status === 'pending'), comments: comments.filter(c => c.status === 'pending') },
+    pending: { posts: postRows.filter(p => p.status === 'pending' && (isSuper || me?.id === p.userId)).map(signedPost), stories: storyRows.filter(x => x.status === 'pending' && (isSuper || me?.id === x.userId)).map(signedStory), comments: comments.filter(c => c.status === 'pending' && (isSuper || me?.id === c.userId)).map(signedComment) },
     ownerExists: users.length > 0, me,
     myProfile: me ? { id: me.id, name: me.name, username: me.username, avatar: me.avatar, bio: '', socials: {}, verified: me.verified, role: me.role, teamId: me.teamId, showFollowers: true, createdAt: '' } : null,
   };

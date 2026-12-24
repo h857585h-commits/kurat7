@@ -4,6 +4,7 @@ import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { db } from '@/db';
 import * as s from '@/db/schema';
 import type { CurrentUser } from '@/lib/auth';
+import { mediaUrlIsLegacy, normalizeMediaReference, parseMediaReference } from '@/lib/media';
 
 type Payload = Record<string, unknown>;
 const str = (p: Payload, key: string, max = 2000, required = false) => {
@@ -17,10 +18,12 @@ const str = (p: Payload, key: string, max = 2000, required = false) => {
 };
 const int = (p: Payload, key: string, min = 0, max = 1e6) => { const v = Number(p[key]); if (!Number.isInteger(v) || v < min || v > max) throw new Error('رقم غير صالح: ' + key); return v; };
 const list = (p: Payload, key: string) => Array.isArray(p[key]) ? [...new Set((p[key] as unknown[]).map(Number).filter(n => Number.isInteger(n) && n > 0))] : [];
-const media = (value: string, kind: string) => {
+const media = (value: string, kind: string, ownerId?: number) => {
   if (!value) return '';
-  if (/^data:(image|video|audio)\/(png|jpeg|jpg|webp|gif|mp4|webm|ogg);base64,/i.test(value)) return value;
-  if (/^https?:\/\//i.test(value) && (kind !== 'file' || /\.(mp4|webm|mov|pdf|png|jpe?g|webp|gif|txt|docx?)$/i.test(value))) return value;
+  const ref = parseMediaReference(value);
+  if (ref) return normalizeMediaReference(value, ownerId);
+  if (mediaUrlIsLegacy(value, kind)) return value;
+  if (/^https?:\/\//i.test(value) && (kind !== 'file' || /\.(mp4|webm|mov|pdf|png|jpe?g|webp|gif|txt|docx?)(\?|$)/i.test(value))) return value;
   throw new Error('الرابط غير مدعوم — ارفع ملفاً أو استخدم رابطاً مباشراً يبدأ بـ https://');
 };
 const hashtags = (body: string) => [...new Set((body.match(/#[\u0600-\u064Fa-z0-9_]{2,30}/gi) || []).map(h => h.toLowerCase()))].slice(0, 8);
@@ -56,7 +59,7 @@ export async function handleSocial(action: string, p: Payload, me: CurrentUser |
     const singleMedia = str(p, 'mediaUrl', 8000000);
 
     const mediaKind = type === 'reel' || type === 'video' ? 'video' : 'image';
-    const mediaList = (rawList.length ? rawList : singleMedia ? [singleMedia] : []).map(u => media(u, mediaKind)).slice(0, 10);
+    const mediaList = (rawList.length ? rawList : singleMedia ? [singleMedia] : []).map(u => media(u, mediaKind, user.id)).slice(0, 10);
     if (rawList.length > 10) throw new Error('الحد الأقصى 10 صور في المنشور الواحد');
     const mediaUrl = mediaList[0] || '';
     if (type !== 'text' && type !== 'poll' && type !== 'repost' && !mediaUrl) throw new Error('أضف وسائط للمنشور أو اختر منشوراً نصياً');
@@ -86,7 +89,7 @@ export async function handleSocial(action: string, p: Payload, me: CurrentUser |
     const user = needsAccount(); const id = int(p, 'id', 1);
     const [post] = await db.select().from(s.posts).where(eq(s.posts.id, id)); if (!post || post.userId !== user.id) throw new Error('لا يمكنك تعديل منشور غيرك');
     const body = str(p, 'body', 4000, true);
-    const kept = Array.isArray(p.mediaUrls) ? (p.mediaUrls as unknown[]).map(v => String(v)).filter(Boolean).slice(0, 10).map(u => media(u, 'image')) : post.mediaUrls;
+    const kept = Array.isArray(p.mediaUrls) ? (p.mediaUrls as unknown[]).map(v => String(v)).filter(Boolean).slice(0, 10).map(u => media(u, 'image', user.id)) : post.mediaUrls;
     await db.update(s.posts).set({ body, hashtags: hashtags(body), mediaUrls: post.type === 'image' ? kept : post.mediaUrls, mediaUrl: post.type === 'image' ? (kept[0] || post.mediaUrl) : post.mediaUrl, privacy: str(p, 'privacy', 12) || post.privacy, audience: list(p, 'audience'), editedAt: new Date() }).where(eq(s.posts.id, id));
     return NextResponse.json({ ok: true, message: 'عُدّل منشورك' });
   }
@@ -141,7 +144,7 @@ export async function handleSocial(action: string, p: Payload, me: CurrentUser |
     if (cfg?.moderation?.allowComments === false && !isSuper) throw new Error('التعليقات متوقفة حالياً من إدارة المنصة');
     const targetType = str(p, 'targetType', 12, true); const targetId = int(p, 'targetId', 1);
     const body = str(p, 'body', 1000, false);
-    const mediaUrl = media(str(p, 'mediaUrl', 4000000), 'image');
+    const mediaUrl = media(str(p, 'mediaUrl', 4000000), 'image', user.id);
     if (!body && !mediaUrl) throw new Error('يرجى كتابة تعليق أو إرفاق صورة');
     const finalBody = body || '📷 صورة مرفقة';
     const parentId = p.parentId ? int(p, 'parentId', 1) : null;
@@ -173,7 +176,7 @@ export async function handleSocial(action: string, p: Payload, me: CurrentUser |
     const user = needsAccount(); await actor(user.id);
     const cfg = await settings();
     const type = str(p, 'type', 12) || 'image'; if (!['image', 'video'].includes(type)) throw new Error('نوع الستوري غير صالح');
-    const url = media(str(p, 'url', 900000, true), type === 'video' ? 'video' : 'image');
+    const url = media(str(p, 'url', 900000, true), type === 'video' ? 'video' : 'image', user.id);
     const durationHours = int(p, 'durationHours', 1, 24 * 30) || 24;
     const [row] = await db.insert(s.stories).values({
       userId: user.id, type, url, caption: str(p, 'caption', 300), durationHours,
@@ -204,7 +207,7 @@ export async function handleSocial(action: string, p: Payload, me: CurrentUser |
   }
   if (action === 'highlight.save') {
     const user = needsAccount(); const storyIds = list(p, 'storyIds'); if (!storyIds.length) throw new Error('اختر ستوري واحداً على الأقل');
-    const title = str(p, 'title', 40, true); const coverUrl = media(str(p, 'coverUrl', 900000), 'image');
+    const title = str(p, 'title', 40, true); const coverUrl = media(str(p, 'coverUrl', 900000), 'image', user.id);
     if (p.id) { const [h] = await db.select().from(s.highlights).where(eq(s.highlights.id, int(p, 'id', 1))); if (!h || h.userId !== user.id) throw new Error('أبرزاتك فقط'); await db.update(s.highlights).set({ title, coverUrl, storyIds }).where(eq(s.highlights.id, h.id)); }
     else await db.insert(s.highlights).values({ userId: user.id, title, coverUrl, storyIds });
     return NextResponse.json({ ok: true, message: 'حُدّثت الأبرزات ⭐' });
@@ -258,7 +261,7 @@ export async function handleSocial(action: string, p: Payload, me: CurrentUser |
     await db.update(s.users).set({
       bio: str(p, 'bio', 600), socials, showFollowers: p.showFollowers !== false,
       ...(p.name !== undefined ? { name: str(p, 'name', 70, true) } : {}),
-      ...(p.avatar !== undefined ? { avatar: media(str(p, 'avatar', 900000), 'image') } : {}),
+      ...(p.avatar !== undefined ? { avatar: media(str(p, 'avatar', 900000), 'image', user.id) } : {}),
     }).where(eq(s.users.id, user.id));
     return NextResponse.json({ ok: true, message: 'حُفظ ملفك الشخصي' });
   }
@@ -320,7 +323,7 @@ export async function handleSocial(action: string, p: Payload, me: CurrentUser |
     const user = needsAccount(); await actor(user.id);
     const title = str(p, 'title', 60, true); const memberIds = list(p, 'memberIds');
     const [conv] = await db.insert(s.conversations).values({
-      kind: 'group', title, description: str(p, 'description', 400), avatarUrl: media(str(p, 'avatarUrl', 900000), 'image'),
+      kind: 'group', title, description: str(p, 'description', 400), avatarUrl: media(str(p, 'avatarUrl', 900000), 'image', user.id),
       ownerId: user.id, inviteToken: randomBytes(12).toString('hex'),
     }).returning();
     await db.insert(s.conversationMembers).values([{ conversationId: conv.id, userId: user.id, role: 'owner' }, ...memberIds.filter(id => id !== user.id).map(id => ({ conversationId: conv.id, userId: id, role: 'member' as const }))]);
@@ -334,7 +337,7 @@ export async function handleSocial(action: string, p: Payload, me: CurrentUser |
     await db.update(s.conversations).set({
       ...(p.title !== undefined ? { title: str(p, 'title', 60, true) } : {}),
       ...(p.description !== undefined ? { description: str(p, 'description', 400) } : {}),
-      ...(p.avatarUrl !== undefined ? { avatarUrl: media(str(p, 'avatarUrl', 900000), 'image') } : {}),
+      ...(p.avatarUrl !== undefined ? { avatarUrl: media(str(p, 'avatarUrl', 900000), 'image', user.id) } : {}),
       ...(p.poll !== undefined ? { poll: p.poll ? { question: str(p, 'pollQuestion', 200, true), options: str(p, 'pollOptions', 1200, true).split('\n').map(v => v.trim()).filter(Boolean).slice(0, 6).map((label, i) => ({ id: i + 1, label, votes: [] as number[] })) } : null } : {}),
     }).where(eq(s.conversations.id, id));
     if (p.rotateInvite === true) await db.update(s.conversations).set({ inviteToken: randomBytes(12).toString('hex') }).where(eq(s.conversations.id, id));
@@ -369,7 +372,9 @@ export async function handleSocial(action: string, p: Payload, me: CurrentUser |
     const conversationId = int(p, 'conversationId', 1);
     const membership = await db.select().from(s.conversationMembers).where(and(eq(s.conversationMembers.conversationId, conversationId), eq(s.conversationMembers.userId, user.id)));
     if (!membership.length) throw new Error('لست ضمن هذه المحادثة');
-    const text = str(p, 'text', 4000); const mediaUrl = media(str(p, 'mediaUrl', 3000000), str(p, 'mediaType', 12) || 'image');
+    const text = str(p, 'text', 4000); const mediaUrl = media(str(p, 'mediaUrl', 3000000), str(p, 'mediaType', 12) || 'image', user.id);
+    const attachment = parseMediaReference(mediaUrl);
+    if (attachment && (attachment.scope !== 'private' || attachment.conversationId !== conversationId)) throw new Error('المرفق يجب أن يكون خاصاً بهذه المحادثة');
     if (!text && !mediaUrl) throw new Error('اكتب رسالة أو أرفق ملفاً');
     const [msg] = await db.insert(s.messages).values({ conversationId, userId: user.id, text, mediaType: str(p, 'mediaType', 12), mediaUrl, replyTo: p.replyTo ? int(p, 'replyTo', 1) : null }).returning();
     const others = await db.select({ userId: s.conversationMembers.userId }).from(s.conversationMembers).where(eq(s.conversationMembers.conversationId, conversationId));

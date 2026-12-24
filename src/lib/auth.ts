@@ -9,9 +9,10 @@ const fields = { id: s.users.id, name: s.users.name, role: s.users.role, teamId:
 type AuthIdentity = { id: string; email: string; emailConfirmed: boolean; name: string; invite: string };
 
 /** Verifies the Lovable Cloud bearer token sent by the browser. */
-export async function getAuthIdentity(): Promise<AuthIdentity | null> {
+export async function getAuthIdentity(authorization?: string | null): Promise<AuthIdentity | null> {
   let header: string | undefined;
-  try { header = getRequestHeader('authorization') || undefined; } catch { return null; }
+  if (authorization === undefined) { try { header = getRequestHeader('authorization') || undefined; } catch { return null; } }
+  else header = authorization || undefined;
   const token = header?.startsWith('Bearer ') ? header.slice(7) : '';
   if (!token) return null;
   const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
@@ -29,8 +30,8 @@ const usernameFor = (email: string) => `${(email.split('@')[0] || '').replace(/[
  * 2. imported user (same verified email, not yet linked) → link once, keeping their profile and data;
  * 3. otherwise create a row (first account ever becomes the owner; a valid invite grants team-admin).
  */
-export async function getCurrentUser() {
-  const identity = await getAuthIdentity();
+export async function getCurrentUser(authorization?: string | null) {
+  const identity = await getAuthIdentity(authorization);
   if (!identity) return null;
   const [linked] = await db.select(fields).from(s.users).where(eq(s.users.authId, identity.id)).limit(1);
   if (linked) return linked;

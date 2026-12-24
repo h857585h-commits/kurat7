@@ -56,28 +56,26 @@ export async function compressImage(file: File): Promise<CompressedImage> {
   }
 }
 
-export async function imageFile(file: File): Promise<string> {
-  return (await compressImage(file)).dataUrl;
+export async function imageFile(file: File, scope: 'public' | 'private' = 'public', conversationId?: number): Promise<string> {
+  const compressed = await compressImage(file);
+  const { uploadPreparedImage } = await import('@/lib/media-upload');
+  return uploadPreparedImage(compressed, file.name, scope, conversationId);
 }
 
 export function formatFileSize(bytes: number): string {
   return bytes < 1024 ? `${bytes} بايت` : bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(0)} كيلوبايت` : `${(bytes / (1024 * 1024)).toFixed(1)} ميغابايت`;
 }
 export type MediaKind = 'image' | 'video' | 'audio' | 'file';
-/** Images are normalized to small transparent-capable WebP; video/audio/file uploads remain intact. */
-export async function mediaFile(file: File, kind: MediaKind, maxMb = 12): Promise<string> {
-  if (kind === 'image') return imageFile(file);
+/** Images are normalized to small transparent-capable WebP; all media is uploaded to persistent object storage. */
+export async function mediaFile(file: File, kind: MediaKind, maxMb = 50, options: { scope?: 'public' | 'private'; conversationId?: number } = {}): Promise<string> {
+  if (kind === 'image') return imageFile(file, options.scope, options.conversationId);
   if (file.size > maxMb * 1024 * 1024) throw new Error(`حجم الملف يجب أن يكون أقل من ${maxMb} ميغابايت`);
   if (!file.type.startsWith(`${kind}/`) && kind !== 'file') throw new Error('نوع الملف غير مطابق للنوع المختار');
-  const buffer = await file.arrayBuffer();
-  const bytes = new Uint8Array(buffer);
-  // Encode in chunks so large media never blows the argument limit of String.fromCharCode.
-  const chunks: string[] = []; const step = 0x8000;
-  for (let i = 0; i < bytes.length; i += step) chunks.push(String.fromCharCode(...bytes.subarray(i, i + step)));
-  return `data:${file.type || 'application/octet-stream'};base64,${btoa(chunks.join(''))}`;
+  const { uploadMediaFile } = await import('@/lib/media-upload');
+  return uploadMediaFile(file, kind, options.scope, options.conversationId);
 }
 
-/** Records a voice note and returns it as a base64 webm payload. */
+/** Records a voice note and returns its data URL for immediate preview/upload. */
 export function recordVoice(maxSeconds = 60): Promise<{ url: string; duration: number }> {
   return new Promise((resolve, reject) => {
     if (!navigator.mediaDevices?.getUserMedia) { reject(new Error('المتصفح لا يدعم تسجيل الصوت')); return; }

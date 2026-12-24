@@ -1,5 +1,5 @@
 // PWA & Push Messaging Service Worker - منصة كرة المنار (Offline Supported)
-const CACHE_NAME = 'manar-pwa-v2';
+const CACHE_NAME = 'manar-pwa-v3';
 const STATIC_ASSETS = [
   '/',
   '/manifest.webmanifest',
@@ -20,7 +20,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
+      Promise.all(keys.filter(k => k.startsWith('manar-pwa-') && k !== CACHE_NAME).map(k => caches.delete(k)))
     ).then(() => self.clients.claim())
   );
 });
@@ -30,6 +30,9 @@ self.addEventListener('fetch', event => {
   const req = event.request;
   // دعم طلبات GET فقط للكاش (تجنب POST والخدمات الخارجية)
   if (req.method !== 'GET' || !req.url.startsWith(self.location.origin)) return;
+  const url = new URL(req.url);
+  // API responses and authenticated media must never enter the shared cache.
+  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/_serverFn/')) return;
 
   event.respondWith(
     fetch(req)

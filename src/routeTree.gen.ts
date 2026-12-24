@@ -27,6 +27,7 @@ import { Route as SiteStatisticsRouteImport } from './routes/_site/statistics'
 import { Route as SiteStudioRouteImport } from './routes/_site/studio'
 import { Route as SiteTeamAdminRouteImport } from './routes/_site/team-admin'
 import { Route as SiteTransfersRouteImport } from './routes/_site/transfers'
+import { Route as ApiBackupRouteImport } from './routes/api/backup'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as ApiTeamLogoRouteImport } from './routes/api/team-logo'
 import { Route as SiteFansIdRouteImport } from './routes/_site/fans.$id'
@@ -43,6 +44,7 @@ import { Route as SiteTeamsIndexRouteImport } from './routes/_site/teams.index'
 import { Route as SiteTeamsIdRouteImport } from './routes/_site/teams.$id'
 import { Route as SiteTournamentsIndexRouteImport } from './routes/_site/tournaments.index'
 import { Route as SiteTournamentsIdRouteImport } from './routes/_site/tournaments.$id'
+import { Route as ApiMediaSplatRouteImport } from './routes/api/media/$'
 import { Route as SiteSocialChatIndexRouteImport } from './routes/_site/social.chat.index'
 import { Route as SiteSocialChatIdRouteImport } from './routes/_site/social.chat.$id'
 import { Route as SiteSocialPostIdRouteImport } from './routes/_site/social.post.$id'
@@ -138,6 +140,11 @@ const SiteTransfersRoute = SiteTransfersRouteImport.update({
   path: '/transfers',
   getParentRoute: () => SiteRoute,
 } as any)
+const ApiBackupRoute = ApiBackupRouteImport.update({
+  id: '/api/backup',
+  path: '/api/backup',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiHealthRoute = ApiHealthRouteImport.update({
   id: '/api/health',
   path: '/api/health',
@@ -218,6 +225,11 @@ const SiteTournamentsIdRoute = SiteTournamentsIdRouteImport.update({
   path: '/tournaments/$id',
   getParentRoute: () => SiteRoute,
 } as any)
+const ApiMediaSplatRoute = ApiMediaSplatRouteImport.update({
+  id: '/api/media/$',
+  path: '/api/media/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SiteSocialChatIndexRoute = SiteSocialChatIndexRouteImport.update({
   id: '/social/chat/',
   path: '/social/chat/',
@@ -263,6 +275,7 @@ export interface FileRoutesByFullPath {
   '/studio': typeof SiteStudioRoute
   '/team-admin': typeof SiteTeamAdminRoute
   '/transfers': typeof SiteTransfersRoute
+  '/api/backup': typeof ApiBackupRoute
   '/api/health': typeof ApiHealthRoute
   '/api/team-logo': typeof ApiTeamLogoRoute
   '/fans/$id': typeof SiteFansIdRoute
@@ -273,6 +286,7 @@ export interface FileRoutesByFullPath {
   '/players/$id': typeof SitePlayersIdRoute
   '/teams/$id': typeof SiteTeamsIdRoute
   '/tournaments/$id': typeof SiteTournamentsIdRoute
+  '/api/media/$': typeof ApiMediaSplatRoute
   '/matches/': typeof SiteMatchesIndexRoute
   '/news/': typeof SiteNewsIndexRoute
   '/social/': typeof SiteSocialIndexRoute
@@ -301,6 +315,7 @@ export interface FileRoutesByTo {
   '/studio': typeof SiteStudioRoute
   '/team-admin': typeof SiteTeamAdminRoute
   '/transfers': typeof SiteTransfersRoute
+  '/api/backup': typeof ApiBackupRoute
   '/api/health': typeof ApiHealthRoute
   '/api/team-logo': typeof ApiTeamLogoRoute
   '/': typeof SiteIndexRoute
@@ -312,6 +327,7 @@ export interface FileRoutesByTo {
   '/players/$id': typeof SitePlayersIdRoute
   '/teams/$id': typeof SiteTeamsIdRoute
   '/tournaments/$id': typeof SiteTournamentsIdRoute
+  '/api/media/$': typeof ApiMediaSplatRoute
   '/matches': typeof SiteMatchesIndexRoute
   '/news': typeof SiteNewsIndexRoute
   '/social': typeof SiteSocialIndexRoute
@@ -343,6 +359,7 @@ export interface FileRoutesById {
   '/_site/studio': typeof SiteStudioRoute
   '/_site/team-admin': typeof SiteTeamAdminRoute
   '/_site/transfers': typeof SiteTransfersRoute
+  '/api/backup': typeof ApiBackupRoute
   '/api/health': typeof ApiHealthRoute
   '/api/team-logo': typeof ApiTeamLogoRoute
   '/_site/': typeof SiteIndexRoute
@@ -354,6 +371,7 @@ export interface FileRoutesById {
   '/_site/players/$id': typeof SitePlayersIdRoute
   '/_site/teams/$id': typeof SiteTeamsIdRoute
   '/_site/tournaments/$id': typeof SiteTournamentsIdRoute
+  '/api/media/$': typeof ApiMediaSplatRoute
   '/_site/matches/': typeof SiteMatchesIndexRoute
   '/_site/news/': typeof SiteNewsIndexRoute
   '/_site/social/': typeof SiteSocialIndexRoute
@@ -386,6 +404,7 @@ export interface FileRouteTypes {
     | '/studio'
     | '/team-admin'
     | '/transfers'
+    | '/api/backup'
     | '/api/health'
     | '/api/team-logo'
     | '/fans/$id'
@@ -396,6 +415,7 @@ export interface FileRouteTypes {
     | '/players/$id'
     | '/teams/$id'
     | '/tournaments/$id'
+    | '/api/media/$'
     | '/matches/'
     | '/news/'
     | '/social/'
@@ -424,6 +444,7 @@ export interface FileRouteTypes {
     | '/studio'
     | '/team-admin'
     | '/transfers'
+    | '/api/backup'
     | '/api/health'
     | '/api/team-logo'
     | '/'
@@ -435,6 +456,7 @@ export interface FileRouteTypes {
     | '/players/$id'
     | '/teams/$id'
     | '/tournaments/$id'
+    | '/api/media/$'
     | '/matches'
     | '/news'
     | '/social'
@@ -465,6 +487,7 @@ export interface FileRouteTypes {
     | '/_site/studio'
     | '/_site/team-admin'
     | '/_site/transfers'
+    | '/api/backup'
     | '/api/health'
     | '/api/team-logo'
     | '/_site/'
@@ -476,6 +499,7 @@ export interface FileRouteTypes {
     | '/_site/players/$id'
     | '/_site/teams/$id'
     | '/_site/tournaments/$id'
+    | '/api/media/$'
     | '/_site/matches/'
     | '/_site/news/'
     | '/_site/social/'
@@ -492,8 +516,10 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   SiteRoute: typeof SiteRouteWithChildren
   ResetPasswordRoute: typeof ResetPasswordRoute
+  ApiBackupRoute: typeof ApiBackupRoute
   ApiHealthRoute: typeof ApiHealthRoute
   ApiTeamLogoRoute: typeof ApiTeamLogoRoute
+  ApiMediaSplatRoute: typeof ApiMediaSplatRoute
   ApiPublicJobsMatchRemindersRoute: typeof ApiPublicJobsMatchRemindersRoute
 }
 
@@ -625,6 +651,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SiteTransfersRouteImport
       parentRoute: typeof SiteRoute
     }
+    '/api/backup': {
+      id: '/api/backup'
+      path: '/api/backup'
+      fullPath: '/api/backup'
+      preLoaderRoute: typeof ApiBackupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/health': {
       id: '/api/health'
       path: '/api/health'
@@ -736,6 +769,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/tournaments/$id'
       preLoaderRoute: typeof SiteTournamentsIdRouteImport
       parentRoute: typeof SiteRoute
+    }
+    '/api/media/$': {
+      id: '/api/media/$'
+      path: '/api/media/$'
+      fullPath: '/api/media/$'
+      preLoaderRoute: typeof ApiMediaSplatRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_site/social/chat/': {
       id: '/_site/social/chat/'
@@ -864,8 +904,10 @@ const SiteRouteWithChildren = SiteRoute._addFileChildren(SiteRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   SiteRoute: SiteRouteWithChildren,
   ResetPasswordRoute: ResetPasswordRoute,
+  ApiBackupRoute: ApiBackupRoute,
   ApiHealthRoute: ApiHealthRoute,
   ApiTeamLogoRoute: ApiTeamLogoRoute,
+  ApiMediaSplatRoute: ApiMediaSplatRoute,
   ApiPublicJobsMatchRemindersRoute: ApiPublicJobsMatchRemindersRoute,
 }
 export const routeTree = rootRouteImport

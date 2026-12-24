@@ -1,4 +1,17 @@
 import { createServerFn } from '@tanstack/react-start';
+import type { UploadRequest } from '@/lib/media.server';
+
+/** Authenticated direct upload; only a scoped, short-lived token leaves the server. */
+export const prepareMediaUpload = createServerFn({ method: 'POST' })
+  .inputValidator((input: UploadRequest) => {
+    if (!input || typeof input.name !== 'string' || input.name.length > 255 || typeof input.contentType !== 'string' || input.contentType.length > 160 || typeof input.size !== 'number') throw new Error('طلب رفع غير صالح');
+    return input;
+  })
+  .handler(async ({ data }) => {
+    const { prepareUpload } = await import('@/lib/media.server');
+    try { return { ok: true as const, data: await prepareUpload(data) }; }
+    catch (error) { return { ok: false as const, error: error instanceof Error ? error.message : 'تعذّر تجهيز رفع الملف' }; }
+  });
 
 /** Full site snapshot for the current visitor (anonymous or signed in). */
 export const fetchSnapshot = createServerFn({ method: 'POST' }).handler(async () => {
