@@ -18,48 +18,26 @@ export type PlayerSquad = typeof s.playerSquads.$inferSelect;
 export type Profile = { id: number; name: string; username: string; avatar: string; bio: string; socials: Record<string, string>; verified: boolean; role: string; teamId: number | null; showFollowers: boolean; createdAt: string; badge: string; badgeTeamId: number | null; permissions: Record<string, boolean>; verifiedAt: string | null; verifiedNote: string; verifiedByName: string | null };
 
 const teamsSafeSelect = async () => {
-  try {
-    return await db.select({
-      id: s.teams.id, name: s.teams.name, shortName: s.teams.shortName,
-      neighborhood: s.teams.neighborhood, founded: s.teams.founded,
-      stadium: s.teams.stadium, manager: s.teams.manager, color: s.teams.color,
-      awayColor: s.teams.awayColor, emblem: s.teams.emblem, bio: s.teams.bio,
-      achievements: s.teams.achievements, administrators: s.teams.administrators, assistantCoaches: s.teams.assistantCoaches,
-      logo: sql<string>`case when length(${s.teams.logo}) > 0 and length(${s.teams.logo}) <= 2000 then ${s.teams.logo} when length(${s.teams.logo}) > 2000 then '/api/team-logo?id=' || ${s.teams.id} else '/' || ${s.teams.id} || '.png' end`.as('logo'),
-      approved: s.teams.approved, views: s.teams.views,
-    }).from(s.teams);
-  } catch (error) {
-    console.warn('[manar] team roster columns unavailable; using empty staff lists until migration 0003 is applied:', error instanceof Error ? error.message : String(error));
-    return db.select({
-      id: s.teams.id, name: s.teams.name, shortName: s.teams.shortName,
-      neighborhood: s.teams.neighborhood, founded: s.teams.founded,
-      stadium: s.teams.stadium, manager: s.teams.manager, color: s.teams.color,
-      awayColor: s.teams.awayColor, emblem: s.teams.emblem, bio: s.teams.bio,
-      achievements: s.teams.achievements,
-      administrators: sql<string[]>`'[]'::jsonb`.as('administrators'),
-      assistantCoaches: sql<string[]>`'[]'::jsonb`.as('assistant_coaches'),
-      logo: sql<string>`case when length(${s.teams.logo}) > 0 and length(${s.teams.logo}) <= 2000 then ${s.teams.logo} when length(${s.teams.logo}) > 2000 then '/api/team-logo?id=' || ${s.teams.id} else '/' || ${s.teams.id} || '.png' end`.as('logo'),
-      approved: s.teams.approved, views: s.teams.views,
-    }).from(s.teams);
-  }
+  return db.select({
+    id: s.teams.id, name: s.teams.name, shortName: s.teams.shortName,
+    neighborhood: s.teams.neighborhood, founded: s.teams.founded,
+    stadium: s.teams.stadium, manager: s.teams.manager, color: s.teams.color,
+    awayColor: s.teams.awayColor, emblem: s.teams.emblem, bio: s.teams.bio,
+    achievements: s.teams.achievements,
+    administrators: sql<string[]>`'[]'::jsonb`.as('administrators'),
+    assistantCoaches: sql<string[]>`'[]'::jsonb`.as('assistant_coaches'),
+    logo: sql<string>`case when length(${s.teams.logo}) > 0 and length(${s.teams.logo}) <= 2000 then ${s.teams.logo} when length(${s.teams.logo}) > 2000 then '/api/team-logo?id=' || ${s.teams.id} else '/' || ${s.teams.id} || '.png' end`.as('logo'),
+    approved: s.teams.approved, views: s.teams.views,
+  }).from(s.teams);
 };
 
 const playersSafeSelect = async () => {
-  try {
-    return await db.select({
-      id: s.players.id, teamId: s.players.teamId, name: s.players.name,
-      age: s.players.age, position: s.players.position, number: s.players.number,
-      photo: s.players.photo, bio: s.players.bio, achievements: s.players.achievements,
-    }).from(s.players);
-  } catch (error) {
-    console.warn('[manar] player achievements column unavailable; defaulting to empty achievements until migration 0003 is applied:', error instanceof Error ? error.message : String(error));
-    return db.select({
-      id: s.players.id, teamId: s.players.teamId, name: s.players.name,
-      age: s.players.age, position: s.players.position, number: s.players.number,
-      photo: s.players.photo, bio: s.players.bio,
-      achievements: sql<string[]>`'[]'::jsonb`.as('achievements'),
-    }).from(s.players);
-  }
+  return db.select({
+    id: s.players.id, teamId: s.players.teamId, name: s.players.name,
+    age: s.players.age, position: s.players.position, number: s.players.number,
+    photo: s.players.photo, bio: s.players.bio,
+    achievements: sql<string[]>`'[]'::jsonb`.as('achievements'),
+  }).from(s.players);
 };
 
 let schemaReady: Promise<void> | null = null;
@@ -149,13 +127,9 @@ async function syncMatches26To28() {
 }
 
 async function loadCore() {
+  await syncMatches26To28();
   const [teams, players, tournaments, matches, events, lineups, news, gallery, comments, polls, pollVotes, motmVotes, referees, careers, users, invites, seasons, settingsRow, me] = await Promise.all([
     teamsSafeSelect(), playersSafeSelect(), db.select().from(s.tournaments), db.select().from(s.matches), db.select().from(s.matchEvents), db.select().from(s.lineups),
-
-async function loadCore() {
-  await syncMatches26To28();
-  const [teams, players, ...
-
     db.select().from(s.news).orderBy(desc(s.news.createdAt)), db.select().from(s.gallery), db.select().from(s.comments).orderBy(desc(s.comments.createdAt)), db.select().from(s.polls),
     db.select().from(s.pollVotes), db.select().from(s.motmVotes), db.select().from(s.referees), db.select().from(s.careers), db.select().from(s.users), db.select().from(s.invites),
     db.select().from(s.seasons).orderBy(desc(s.seasons.createdAt)), db.select().from(s.siteSettings).limit(1), getCurrentUser(),
