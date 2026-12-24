@@ -12,6 +12,7 @@ import { handleSocial } from '@/lib/social-api';
 import type { Snapshot } from '@/lib/data';
 import { scheduleDate, scheduleTime, roundDate } from '@/lib/match-schedule';
 import { playerIsInSquad } from '@/lib/player-squads';
+import { exportBackup, importBackup } from '@/lib/backup.server';
 
 type Payload = Record<string, unknown>;
 function text(p: Payload, key: string, max = 500, required = true) { const v = p[key]; if (v === undefined || v === null || v === '') { if (required) throw new Error('يرجى إكمال الحقل المطلوب: ' + key); return ''; } if (typeof v !== 'string' || v.length > max) throw new Error('قيمة غير صالحة أو طويلة جداً: ' + key); const result = v.trim(); if (required && !result) throw new Error('يرجى إكمال الحقل المطلوب'); return result; }
@@ -152,6 +153,16 @@ export async function POST(req: NextRequest) {
     if (socialRes) return socialRes;
 
     switch (action) {
+      case 'backup.export': {
+        requireSuper();
+        result.data = await exportBackup();
+        break;
+      }
+      case 'backup.import': {
+        requireSuper();
+        Object.assign(result, await importBackup(p.data));
+        break;
+      }
       case 'setup': {
         const [existing] = await db.select({ count: sql<number>`count(*)` }).from(s.users);
         if (Number(existing?.count || 0) > 0) throw new Error('الموقع مُطلق مسبقاً. سجل الدخول بالحساب المعتمد.');

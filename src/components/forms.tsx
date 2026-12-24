@@ -4,6 +4,7 @@ import { Save, UploadCloud, Info, Sparkles, ImagePlus, Flag } from 'lucide-react
 import { useApp } from './context';
 import { Modal, FormField, Spinner, TeamCrest } from './ui';
 import { todayKey, compressImage, formatFileSize } from '@/lib/utils';
+import { uploadPreparedImage } from '@/lib/media-upload';
 import { positionLabels } from '@/lib/stats';
 import { playersForSquad } from '@/lib/player-squads';
 export type FormState = { type: string; initial: Record<string, unknown> };
@@ -34,7 +35,7 @@ function ImageUpload({ value, onChange, name = 'photo' }: { value: string; onCha
         setBusy(true); setCompressionNote('');
         try {
           const compressed = await compressImage(file);
-          onChange(compressed.dataUrl);
+          onChange(await uploadPreparedImage(compressed, file.name));
           const saved = Math.max(0, Math.round((1 - compressed.compressedBytes / compressed.originalBytes) * 100));
           setCompressionNote(`تم ضغط الصورة إلى ${formatFileSize(compressed.compressedBytes)}${saved > 0 ? ` (توفير ${saved}٪)` : ''}`);
         } catch (error) { notify((error as Error).message, true); }

@@ -16,19 +16,25 @@ import type { Snapshot } from '@/lib/data';
 import { PERMISSION_GROUPS, ROLE_PRESETS, BADGES, type PermKey } from '@/lib/perms';
 import { Upload } from 'lucide-react';
 import { copyText, compressImage, formatFileSize } from '@/lib/utils';
+import { uploadPreparedImage } from '@/lib/media-upload';
+import { supabase } from '@/integrations/supabase/client';
 import { WeeklySummarySection } from './weekly-summary';
 
 function BackupsSection() {
   const { act, notify } = useApp(); const [busy, setBusy] = useState(false); const fileRef = useRef<HTMLInputElement>(null);
   async function exportBackup() {
     setBusy(true);
-    const result = await act('backup.export', {}, { silent: true, refresh: false });
-    setBusy(false);
-    const data = (result as { data?: unknown } | null)?.data;
-    if (!data) return;
-    const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob); const link = document.createElement('a'); link.href = url; link.download = `manar-backup-${new Date().toISOString().slice(0, 10)}.json`; document.body.appendChild(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 15000);
-    notify('تم تنزيل النسخة الاحتياطية الكاملة. احتفظ بها في مكان آمن.');
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) throw new Error('سجّل دخولك أولاً');
+      const response = await fetch('/api/backup', { headers: { Authorization: `Bearer ${session.access_token}` } });
+      if (!response.ok) { const error = await response.json().catch(() => ({})); throw new Error(error.error || 'تعذّر تصدير النسخة الاحتياطية'); }
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob); const link = document.createElement('a'); link.href = url; link.download = `manar-backup-${new Date().toISOString().slice(0, 10)}.json`; document.body.appendChild(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 15000);
+      const skipped = response.headers.get('X-Manar-Skipped-Tables');
+      notify(skipped ? `تم تنزيل النسخة؛ جداول اختيارية غير موجودة في قاعدة البيانات: ${skipped}` : 'تم تنزيل النسخة الاحتياطية. احتفظ بها في مكان آمن.');
+    } catch (error) { notify((error as Error).message, true); }
+    finally { setBusy(false); }
   }
   async function importBackup(file: File) {
     setBusy(true); const form = fileRef.current;
@@ -37,15 +43,9 @@ function BackupsSection() {
       if (!Array.isArray(parsed.teams) || (parsed.app !== 'manar-football' && parsed.app !== 'fuhud-football')) {
         throw new Error('هذا الملف ليس نسخة منصة المنار الرياضية الاحتياطية. اختر ملف JSON صادراً من المنصة.');
       }
-      if (Array.isArray(parsed.teams)) {
-        parsed.teams = (parsed.teams as Record<string, unknown>[]).map(t => ({
-          ...t,
-          logo: typeof t.logo === 'string' && t.logo.length > 2000 ? `/${t.id}.png` : (t.logo || `/${t.id}.png`),
-        }));
-      }
-      if (!window.confirm(`سيتم استبدال كل البيانات الحالية بمحتوى النسخة (${(parsed.teams as unknown[]).length} فرق). هل أنت متأكد تماماً؟`)) return;
-      const result = await act('backup.import', { data: parsed }, { silent: true });
-      if (result) { notify('استعادة ناجحة! يجري تحديث الصفحة…'); setTimeout(() => window.location.reload(), 1200); }
+      if (!window.confirm(`ستُضاف السجلات الناقصة من النسخة (${(parsed.teams as unknown[]).length} فرق). لن تُحذف البيانات الحالية ولن تُستبدل السجلات المتطابقة. هل تريد المتابعة؟`)) return;
+      const result = await act('backup.import', { data: parsed }, { silent: true, throwErrors: true });
+      if (result) { notify(`اكتمل الاستيراد: ${Number(result.imported || 0)} سجل جديد. يجري تحديث الصفحة…`); setTimeout(() => window.location.reload(), 1200); }
     } catch (error) { const e = error as Error; notify(e.message === 'Unexpected token' ? 'الملف ليس JSON صالحاً. اختر ملف النسخة الاحتياطية الصحيح.' : e.message, true); }
     finally { setBusy(false); if (form) form.value = ''; }
   }
@@ -62,7 +62,7 @@ function BackupsSection() {
     }
   }
   return <>
-    <div className="detail-grid"><div className="panel p-6"><h2 className="panel-title mb-2"><ShieldCheck size={19} className="mint" />قلعة البيانات الحصينة</h2><p className="text-[11px] muted leading-7 mb-5">نسخة واحدة تحفظ كل شيء: الفرق، اللاعبون، المباريات، البطولات، التشكيلات، الأخبار، الاستفتاءات، الأرشيف، وحتى الحسابات. صدّرها دورياً لتنام بقلب مطمئن.</p><div className="grid grid-cols-3 gap-3 mb-5 text-center">{[['فرق ولاعبون', Users], ['مباريات وبطولات', Trophy], ['حسابات واستفتاءات', Vote]].map(([label, Icon], i) => { const I = Icon as typeof Users; return <div key={i} className="p-3 rounded-lg bg-[#14262a] border border-slate-600/40 text-[10px] muted"><I size={18} className="mint mx-auto mb-2" />{String(label)}</div>; })}</div><button className="btn btn-primary w-full" onClick={exportBackup} disabled={busy}>{busy ? <Spinner /> : <ShieldCheck size={16} />}تصدير نسخة احتياطية كاملة (JSON)</button><p className="text-[9px] muted text-center mt-3">يُستثنى من التصدير: الجلسات النشطة فقط. كلمات المرور تُحفظ مشفرة كما هي.</p></div><div className="panel p-6 border-gold/30"><h2 className="panel-title mb-2"><Clock3 size={18} className="gold" />استعادة من نسخة</h2><p className="text-[11px] muted leading-7 mb-5">اختر ملف النسخة وسيفرغ المنصة من الأزمة كما كانت — نفس الأرقام والمعرفات والعلاقات. إذا حدث خطأ أثناء الاستعادة لن تتغير بياناتك الحالية.</p><label className="block p-8 border-2 border-dashed border-gold/40 rounded-xl text-center cursor-pointer hover:border-gold transition-colors"><input ref={fileRef} type="file" accept="application/json,.json" className="sr-only" onChange={e => { const file = e.target.files?.[0]; if (file) void importBackup(file); }} />{busy ? <Spinner size={30} /> : <Import size={30} className="gold mx-auto" />}<strong className="block text-sm mt-3">اختر ملف النسخة الاحتياطية</strong><span className="text-[10px] muted block mt-1">JSON · صادر من منصة المنار الرياضية فقط</span></label><p className="text-[9px] text-red-300/70 mt-3 leading-6">تحذير أخير: الاستعادة تكتب فوق البيانات الحالية بالكامل داخل معاملة واحدة آمنة — صدّر نسخة أولاً لضمان مضاعف.</p></div></div>
+    <div className="detail-grid"><div className="panel p-6"><h2 className="panel-title mb-2"><ShieldCheck size={19} className="mint" />قلعة البيانات الحصينة</h2><p className="text-[11px] muted leading-7 mb-5">نسخة واحدة تحفظ كل شيء: الفرق، اللاعبون، المباريات، البطولات، التشكيلات، الأخبار، الاستفتاءات، الأرشيف، وحتى الحسابات. صدّرها دورياً لتنام بقلب مطمئن.</p><div className="grid grid-cols-3 gap-3 mb-5 text-center">{[['فرق ولاعبون', Users], ['مباريات وبطولات', Trophy], ['حسابات واستفتاءات', Vote]].map(([label, Icon], i) => { const I = Icon as typeof Users; return <div key={i} className="p-3 rounded-lg bg-[#14262a] border border-slate-600/40 text-[10px] muted"><I size={18} className="mint mx-auto mb-2" />{String(label)}</div>; })}</div><button className="btn btn-primary w-full" onClick={exportBackup} disabled={busy}>{busy ? <Spinner /> : <ShieldCheck size={16} />}تصدير نسخة احتياطية كاملة (JSON)</button><p className="text-[9px] muted text-center mt-3">تُستثنى الجلسات المؤقتة وكلمات المرور. ملفات التخزين السحابي تبقى فيه وتُحفظ روابطها في النسخة.</p></div><div className="panel p-6 border-gold/30"><h2 className="panel-title mb-2"><Clock3 size={18} className="gold" />استعادة من نسخة</h2><p className="text-[11px] muted leading-7 mb-5">تُستعاد السجلات الناقصة بنفس المعرفات والعلاقات دون حذف البيانات الحالية. إذا تعذّر الاستيراد، يمكن إعادة المحاولة بأمان.</p><label className="block p-8 border-2 border-dashed border-gold/40 rounded-xl text-center cursor-pointer hover:border-gold transition-colors"><input ref={fileRef} type="file" accept="application/json,.json" className="sr-only" onChange={e => { const file = e.target.files?.[0]; if (file) void importBackup(file); }} />{busy ? <Spinner size={30} /> : <Import size={30} className="gold mx-auto" />}<strong className="block text-sm mt-3">اختر ملف النسخة الاحتياطية</strong><span className="text-[10px] muted block mt-1">JSON · صادر من منصة المنار الرياضية فقط</span></label><p className="text-[9px] text-red-300/70 mt-3 leading-6">لا تُستبدل السجلات الموجودة. إذا حدث خطأ بعد إضافة بعض السجلات، تبقى البيانات الحالية محفوظة ويمكن إعادة الاستيراد.</p></div></div>
     <div className="panel p-6 mt-6 border-mint/30">
       <h2 className="panel-title mb-2">
         <Users size={18} className="mint" />
@@ -206,7 +206,7 @@ function BrandingPanel() {
     setCompressing(key);
     try {
       const result = await compressImage(file);
-      set(key, result.dataUrl);
+      set(key, await uploadPreparedImage(result, file.name));
       const saved = Math.max(0, Math.round((1 - result.compressedBytes / Math.max(1, result.originalBytes)) * 100));
       setCompressionNotes(old => ({ ...old, [key]: `${formatFileSize(result.originalBytes)} ← ${formatFileSize(result.compressedBytes)}${saved > 0 ? ` · توفير ${saved}٪` : ''}` }));
       notify('تم ضغط الصورة وتجهيزها — اضغط «حفظ ونشر الهوية» لتطبيقها');
@@ -255,7 +255,7 @@ function BrandingPanel() {
           {v[key] && <button className="text-[10px] text-red-300 mt-1 block" onClick={() => { set(key, ''); setCompressionNotes(old => ({ ...old, [key]: '' })); }}>إزالة</button>}
         </div>)}
       </div>
-      <p className="text-[10px] muted mt-4 leading-6">ملاحظة تقنية: الشعارات وصور PWA تُخزَّن مع إعدادات الموقع في قاعدة البيانات، وتُستخدم مباشرة في الاستوديو والتصدير (بما فيها العلامة المائية «{v.siteName || 'منصة المنار الرياضية'}»).</p>
+      <p className="text-[10px] muted mt-4 leading-6">ملاحظة تقنية: تُحفظ الشعارات وصور PWA في التخزين السحابي وتُحفظ روابطها مع إعدادات الموقع؛ وتُستخدم في الاستوديو والتصدير (بما فيها العلامة المائية «{v.siteName || 'منصة المنار الرياضية'}»).</p>
     </div>
     <div className="panel p-6">
       <h3 className="text-sm mb-4">معاينة حيّة</h3>

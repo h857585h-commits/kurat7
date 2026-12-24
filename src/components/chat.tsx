@@ -5,6 +5,7 @@ import { Send, Paperclip, Mic, Square, Play, Pause, Flame, Users, Smile, Check, 
 import { useApp } from './context';
 import { Modal, Spinner, EmptyState, FormField } from './ui';
 import { mediaFile, copyText } from '@/lib/utils';
+import { uploadRecordedVoice } from '@/lib/media-upload';
 import { profileOf } from './social';
 import { ClockText } from './times';
 import type { Snapshot } from '@/lib/data';
@@ -77,7 +78,7 @@ export function ChatRoom({ id }: { id: number }) {
   }
   async function attach(kind: 'image' | 'video' | 'file') {
     const input = document.createElement('input'); input.type = 'file'; input.accept = kind === 'image' ? 'image/*' : kind === 'video' ? 'video/*' : '*/*';
-    input.onchange = async () => { const f = input.files?.[0]; if (!f) return; input.value = ''; try { const url = await mediaFile(f, kind === 'file' ? 'file' : kind, kind === 'file' ? 6 : 14); await act('message.send', { conversationId: id, text: '', mediaType: kind, mediaUrl: url }); notify('أُرسل المرفق'); } catch (e) { notify((e as Error).message, true); } };
+    input.onchange = async () => { const f = input.files?.[0]; if (!f) return; input.value = ''; try { const url = await mediaFile(f, kind, 50, { scope: 'private', conversationId: id }); const sent = await act('message.send', { conversationId: id, text: '', mediaType: kind, mediaUrl: url }); if (sent) notify('أُرسل المرفق'); } catch (e) { notify((e as Error).message, true); } };
     input.click();
   }
   async function voice() {
@@ -87,7 +88,8 @@ export function ChatRoom({ id }: { id: number }) {
       const { recordVoice } = await import('@/lib/utils');
       const result = await recordVoice(60);
       stopRef.current = () => (globalThis as unknown as { __manarStopVoice?: () => void }).__manarStopVoice?.();
-      await act('message.send', { conversationId: id, text: '', mediaType: 'audio', mediaUrl: result.url });
+      const url = await uploadRecordedVoice(result.url, id);
+      await act('message.send', { conversationId: id, text: '', mediaType: 'audio', mediaUrl: url });
     } catch (e) { notify((e as Error).message, true); } finally { setRecording(false); }
   }
   if (!conv || !data.me) return <div className="panel"><EmptyState title="المحادثة غير متاحة" description="ربما حُذفت أو أنك لست ضمن أعضائها." /></div>;
