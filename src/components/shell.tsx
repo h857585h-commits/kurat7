@@ -336,18 +336,18 @@ export function Shell({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        {/* رسالة هادئة عند تعذر الاتصال المؤقت */}
+        {/* اتصال البيانات: إعادة محاولة فعلية دون مسح آخر نسخة محفوظة */}
         {data.dbError && (
           <div className="bg-amber-500/10 border-b border-amber-500/20 text-amber-300 text-xs px-4 py-2 flex items-center justify-between gap-2" role="alert">
             <div className="flex items-center gap-2">
-              <span>⚠️ تعذّر الاتصال المؤقت بقاعدة البيانات. جاري التحديث التلقائي...</span>
+              <span>{data.fromCache ? '⚠️ تعذّر الاتصال بقاعدة البيانات. نعرض آخر نسخة محفوظة ونعيد المحاولة تلقائياً.' : '⚠️ تعذّر الاتصال بقاعدة البيانات. نعيد المحاولة تلقائياً.'}</span>
             </div>
             <button
               type="button"
               className="text-[11px] underline hover:text-white"
-              onClick={() => window.location.reload()}
+              onClick={() => router.refresh()}
             >
-              إعادة التحميل
+              إعادة المحاولة
             </button>
           </div>
         )}

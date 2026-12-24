@@ -1,4 +1,5 @@
 import type { Snapshot } from '@/lib/data';
+import { isSnapshotForAccount } from './snapshot-state';
 
 const LEGACY_KEY = 'manar-offline-snapshot';
 const DB_NAME = 'manar-offline';
@@ -23,10 +24,7 @@ export function compactSnapshot(snapshot: Snapshot, maxBytes = IDB_LIMIT): Snaps
 }
 
 function valid(value: unknown, authKey: string): value is Snapshot {
-  if (!value || typeof value !== 'object') return false;
-  const snap = value as Partial<Snapshot>;
-  if (snap.dbError || !Array.isArray(snap.teams) || !Array.isArray(snap.posts)) return false;
-  return authKey !== 'anon' || !snap.me;
+  return isSnapshotForAccount(value, authKey) && !value.dbError && !value.fromCache;
 }
 
 function database(): Promise<IDBDatabase | null> {

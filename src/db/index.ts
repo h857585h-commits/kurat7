@@ -73,6 +73,6 @@ const base = drizzle(run) as DbClient;
 (base as unknown as { transaction: (fn: (tx: DbClient) => Promise<unknown>) => Promise<unknown> }).transaction = async fn => fn(base);
 
 export const db = base;
-export function isDatabaseConfigured() { return true; }
+export function isDatabaseConfigured() { return Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY); }
 export class DatabaseNotConfiguredError extends Error {}
 export function resetDbClient() {}

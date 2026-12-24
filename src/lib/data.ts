@@ -1,8 +1,9 @@
-import { desc, eq, sql } from 'drizzle-orm';
-import { db } from '@/db';
+import { desc, eq, getTableColumns, sql } from 'drizzle-orm';
+import { db, isDatabaseConfigured } from '@/db';
 import * as s from '@/db/schema';
 import { getCurrentUser } from './auth';
 import { signMediaReference } from './media.server';
+import { emptySnapshot, SNAPSHOT_CONNECTION_ERROR } from './snapshot-state';
 export { dateKey, shiftDate } from './seed';
 export { calculateTable, playerStats, positionLabels, statusLabels, arabicDate, arabicTime, getTeam, getPlayer } from './stats';
 export type { TeamStats, PlayerStats } from './stats';
@@ -18,6 +19,11 @@ export type Story = typeof s.stories.$inferSelect;
 export type PlayerSquad = typeof s.playerSquads.$inferSelect;
 export type Profile = { id: number; name: string; username: string; avatar: string; bio: string; socials: Record<string, string>; verified: boolean; role: string; teamId: number | null; showFollowers: boolean; createdAt: string; badge: string; badgeTeamId: number | null; permissions: Record<string, boolean>; verifiedAt: string | null; verifiedNote: string; verifiedByName: string | null };
 
+const missingColumn = (error: unknown, columns: string[]) => {
+  const message = error instanceof Error ? error.message : String(error);
+  return /does not exist|undefined column|42703/i.test(message) && columns.some(column => message.toLowerCase().includes(column.toLowerCase()));
+};
+
 const teamsSafeSelect = async () => {
   try {
     return await db.select({
@@ -30,6 +36,7 @@ const teamsSafeSelect = async () => {
       approved: s.teams.approved, views: s.teams.views,
     }).from(s.teams);
   } catch (error) {
+    if (!missingColumn(error, ['administrators', 'assistant_coaches', 'assistantCoaches'])) throw error;
     console.warn('[manar] team roster columns unavailable; using empty staff lists until migration 0003 is applied:', error instanceof Error ? error.message : String(error));
     return db.select({
       id: s.teams.id, name: s.teams.name, shortName: s.teams.shortName,
@@ -53,6 +60,7 @@ const playersSafeSelect = async () => {
       photo: s.players.photo, bio: s.players.bio, achievements: s.players.achievements,
     }).from(s.players);
   } catch (error) {
+    if (!missingColumn(error, ['achievements'])) throw error;
     console.warn('[manar] player achievements column unavailable; defaulting to empty achievements until migration 0003 is applied:', error instanceof Error ? error.message : String(error));
     return db.select({
       id: s.players.id, teamId: s.players.teamId, name: s.players.name,
@@ -63,9 +71,37 @@ const playersSafeSelect = async () => {
   }
 };
 
+const matchesSafeSelect = async () => {
+  try { return await db.select().from(s.matches); }
+  catch (error) {
+    if (!missingColumn(error, ['sheetNumber', 'supervisor', 'refereeNames'])) throw error;
+    console.warn('[manar] optional match sheet columns unavailable; preserving all existing match data:', error instanceof Error ? error.message : String(error));
+    const { sheetNumber: _sheetNumber, supervisor: _supervisor, refereeNames: _refereeNames, ...base } = getTableColumns(s.matches);
+    return db.select({
+      ...base,
+      sheetNumber: sql<number | null>`(to_jsonb(${s.matches})->>'sheetNumber')::integer`.as('sheetNumber'),
+      supervisor: sql<string>`coalesce(to_jsonb(${s.matches})->>'supervisor', '')`.as('supervisor'),
+      refereeNames: sql<string[]>`coalesce(to_jsonb(${s.matches})->'refereeNames', '[]'::jsonb)`.as('refereeNames'),
+    }).from(s.matches);
+  }
+};
+
+const eventsSafeSelect = async () => {
+  try { return await db.select().from(s.matchEvents); }
+  catch (error) {
+    if (!missingColumn(error, ['recordedName'])) throw error;
+    console.warn('[manar] imported event names column unavailable; keeping existing events without that optional field:', error instanceof Error ? error.message : String(error));
+    return db.select({
+      id: s.matchEvents.id, matchId: s.matchEvents.matchId, teamId: s.matchEvents.teamId,
+      playerId: s.matchEvents.playerId, assistId: s.matchEvents.assistId, type: s.matchEvents.type,
+      minute: s.matchEvents.minute, recordedName: sql<string>`''`.as('recordedName'),
+    }).from(s.matchEvents);
+  }
+};
+
 async function loadCore() {
   const [teams, players, tournaments, matches, events, lineups, news, gallery, comments, polls, pollVotes, motmVotes, referees, careers, users, invites, seasons, settingsRow, me] = await Promise.all([
-    teamsSafeSelect(), playersSafeSelect(), db.select().from(s.tournaments), db.select().from(s.matches), db.select().from(s.matchEvents), db.select().from(s.lineups),
+    teamsSafeSelect(), playersSafeSelect(), db.select().from(s.tournaments), matchesSafeSelect(), eventsSafeSelect(), db.select().from(s.lineups),
 
     db.select().from(s.news).orderBy(desc(s.news.createdAt)), db.select().from(s.gallery), db.select().from(s.comments).orderBy(desc(s.comments.createdAt)), db.select().from(s.polls),
     db.select().from(s.pollVotes), db.select().from(s.motmVotes), db.select().from(s.referees), db.select().from(s.careers), db.select().from(s.users), db.select().from(s.invites),
@@ -166,35 +202,29 @@ async function loadCore() {
 }
 
 type Core = Awaited<ReturnType<typeof loadCore>>;
-export type Snapshot = Core & { dbError: string | null };
-
-const blankCore = (dbError: string): Snapshot => ({
-  teams: [], players: [], playerSquads: [], tournaments: [], matches: [], events: [], lineups: [], news: [], gallery: [], comments: [],
-  polls: [], pollVotes: [], motmVotes: [], referees: [], careers: [], users: [], invites: [], seasons: [],
-  social: {}, labels: {}, moderation: { posts: false, stories: false, comments: true }, privacy: { followerLists: 'logged' },
-  posts: [], interactions: [], stories: [], highlights: [], notes: [], follows: [], requests: [],
-  conversations: [], members: [], messages: [], reads: [], notifications: [], announcements: [],
-  profiles: [], followersOf: {}, followingOf: [], myConversationIds: [], streaks: {}, unreadConversations: {}, friendIds: [], myProfile: null,
-  branding: {}, pins: [], typing: [],
-  pending: { posts: [], stories: [], comments: [] }, ownerExists: false, me: null, dbError,
-} as unknown as Snapshot);
+export type Snapshot = Core & { dbError: string | null; fromCache?: boolean };
 
 /**
  * A missing/unreachable database must never crash the site into a generic
  * "server error" page — we return an empty snapshot plus `dbError` so the UI
  * can explain and fix the deployment while every page stays renderable.
  */
+let warnedMissingDatabase = false;
 const loadSnapshot = async (): Promise<Snapshot> => {
   const startedAt = Date.now();
   try {
-    const snapshot = { ...(await loadCore()), dbError: null };
+    if (!isDatabaseConfigured()) {
+      if (!warnedMissingDatabase) { console.warn('[manar] database configuration is missing; data was not replaced'); warnedMissingDatabase = true; }
+      return emptySnapshot();
+    }
+    const snapshot = { ...(await loadCore()), dbError: null, fromCache: false };
     const elapsedMs = Date.now() - startedAt;
     if (elapsedMs >= 1_000) console.warn(`[performance] snapshot loaded in ${elapsedMs}ms`);
     return snapshot;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     console.error('[manar] database unavailable:', message);
-    return blankCore(message.slice(0, 300));
+    return emptySnapshot(SNAPSHOT_CONNECTION_ERROR);
   }
 };
 export async function getSnapshot() { return loadSnapshot(); }

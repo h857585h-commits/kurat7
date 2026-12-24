@@ -6,11 +6,12 @@ export const Route = createFileRoute("/api/health")({
       GET: async () => {
         try {
           const { sql } = await import("drizzle-orm");
-          const { db } = await import("@/db");
+          const { db, isDatabaseConfigured } = await import("@/db");
+          if (!isDatabaseConfigured()) return Response.json({ ok: false, database: "unreachable", reason: "configuration" }, { status: 503 });
           await db.execute(sql`select 1`);
           return Response.json({ ok: true, database: "connected" });
         } catch {
-          return Response.json({ ok: false, database: "unreachable" }, { status: 503 });
+          return Response.json({ ok: false, database: "unreachable", reason: "query_failed" }, { status: 503 });
         }
       },
     },
