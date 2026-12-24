@@ -14,6 +14,7 @@ export const players = pgTable('players', {
   id: integer().primaryKey().generatedByDefaultAsIdentity(), teamId: integer().references(() => teams.id, { onDelete: 'cascade' }),
   name: text().notNull(), age: integer().notNull(), position: text().notNull(), number: integer().notNull(),
   photo: text().notNull().default(''), bio: text().notNull().default(''),
+});
 export const careers = pgTable('careers', {
   id: integer().primaryKey().generatedByDefaultAsIdentity(), playerId: integer().notNull().references(() => players.id, { onDelete: 'cascade' }),
   teamName: text().notNull(), fromYear: integer().notNull(), toYear: integer(),
